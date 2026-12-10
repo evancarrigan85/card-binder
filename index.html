@@ -141,6 +141,25 @@ th{font-size:13px;color:var(--mute)}
 .cropf{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,20,24,.55);pointer-events:none}
 .cropbox input[type=range]{flex:1;min-width:120px}
 .picrow{margin-top:10px;justify-content:center}
+/* about a set */
+.about h3{margin:0 0 8px}
+.about p{margin:6px 0}
+.about img.sym{height:22px;width:auto;vertical-align:middle;margin:0 2px}
+.mv{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.mv button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px 6px 6px;flex:1 1 200px;max-width:320px}
+.mv button img,.mv button .alt{width:44px;aspect-ratio:63/88;border-radius:4px;object-fit:cover;grid-row:span 2}
+.mv button .alt{font-size:9px;padding:2px}
+.web{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.web ul{margin:6px 0;padding-left:20px}
+.web .src{font-size:13px;color:var(--mute)}
+.web .src a{color:inherit}
+.ck{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.ck li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px;background:var(--page)}
+.ck li.on{border-color:#2e8b57;background:color-mix(in srgb,#2e8b57 8%,var(--page))}
+.ck .n{font-variant-numeric:tabular-nums;color:var(--mute);min-width:3.2em;font-size:13px}
+.ck b{flex:1;min-width:0}
+.ck .ok{color:#2e8b57;font-weight:800;font-size:13px}
+.ck .btn{min-height:36px;padding:6px 10px;font-size:14px}
 .have{color:#8a5300;font-weight:700}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
@@ -197,7 +216,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
 {
 const KEY = 'cardbinder.v1';
 const EUR_USD = 1.15; // only used when a card has no TCGplayer price; shown as an estimate
-const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 } });
+const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {} });
 
 /* ---------- saved collection ---------- */
 function load() {
@@ -216,6 +235,9 @@ let pics = (() => { try { const p = JSON.parse(localStorage.getItem(PICS)); retu
 const mine = id => okPic(pics[id]) ? pics[id] : '';
 function savePics() { try { localStorage.setItem(PICS, JSON.stringify(pics)); return true; } catch (e) { return false; } }
 // a picture of a card that has left the binder and the wishlist goes at the next start (not at once, so Undo keeps it)
+// what was found on the web about a set the library doesn't have goes once none of her cards are from it
+if (!db.info || typeof db.info !== 'object') db.info = {};
+for (const k of Object.keys(db.info)) if (k.startsWith('x-') && !Object.values(db.cards).some(o => o.c.set.id === k)) delete db.info[k];
 if (Object.keys(pics).some(id => !db.cards[id] && !db.wish[id])) { for (const id of Object.keys(pics)) if (!db.cards[id] && !db.wish[id]) delete pics[id]; savePics(); }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -816,6 +838,109 @@ async function readPhoto(img) {
   if (!out || !Array.isArray(out.cards)) throw new Error('The photo reader’s answer didn’t make sense. Try again.');
   return out;
 }
+/* ---------- finding out about a set on the web ----------
+   With the photo reader's key, Claude searches the web for a set: for one the card library doesn't have (its name, how
+   it came out and its card list, so she can see what she's missing), or, when she asks, for the story of one it has.
+   It answers through set_facts; only pages that actually came back from its searches and fetches are shown as sources.
+   About 10–30 US cents a set (searches are US$10 per 1,000, plus reading); each answer is kept, so a set is looked up once. */
+const SET_TOOL = { name: 'set_facts', strict: true,
+  description: 'Report what the web pages say about the set. Call it exactly once, at the end.',
+  input_schema: { type: 'object', additionalProperties: false, required: ['found', 'name', 'released', 'about', 'highlights', 'total', 'cards', 'sources'], properties: {
+    found: { type: 'boolean', description: 'true only if the pages clearly identify the set' },
+    name: { type: 'string', description: 'its official English name' },
+    released: { type: 'string', description: 'when it came out in English: YYYY-MM-DD, YYYY-MM or YYYY; empty if the pages do not say' },
+    about: { type: 'string', description: '2 to 4 short sentences for an 11-year-old: what the set is, what it is themed around, and how its cards were sold or given out' },
+    highlights: { type: 'array', items: { type: 'string' }, description: 'up to 3 short things that make it special or that collectors look for in it' },
+    total: { type: 'integer', description: 'how many cards are in it; 0 if the pages do not say' },
+    cards: { type: 'array', description: 'every card in it, as listed on the pages; empty when asked to leave it empty', items: { type: 'object', additionalProperties: false, required: ['number', 'name'],
+      properties: { number: { type: 'string', description: 'as printed, e.g. "008/015"' }, name: { type: 'string' } } } },
+    sources: { type: 'array', description: 'the pages these facts came from', items: { type: 'object', additionalProperties: false, required: ['title', 'url'],
+      properties: { title: { type: 'string' }, url: { type: 'string' } } } } } } };
+const SET_SYSTEM = `You look up Pokémon Trading Card Game sets on the web for a young collector's card binder, and report with the set_facts tool.
+- Use only what the pages you find say. Never fill a gap from memory or guess: leave a field empty, 0 or an empty list when the pages don't say.
+- Prefer the official Pokémon site and the big fan references (Bulbapedia, Serebii, PokéBeach, Limitless TCG, TCGplayer) to shops and forums. Use English-language releases.
+- Write about and highlights for an 11-year-old: short, plain sentences, and explain any collector word you use. No prices.
+- sources: the pages your facts came from, with their exact URLs.
+Call set_facts exactly once, at the end.`;
+async function askSet(question) {
+  const Anthropic = await loadSDK();
+  const client = new Anthropic({ apiKey: getKey(), dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 240000 });
+  const tools = [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3, max_content_tokens: 25000 }, SET_TOOL];
+  const messages = [{ role: 'user', content: question }], seen = [];
+  let r, container, nudged = false;
+  const answered = () => r.content.some(b => b.type === 'tool_use' && b.name === 'set_facts');
+  try {
+    for (let i = 0; i < 6; i++) {
+      r = await client.beta.messages.create({ model: PHOTO_MODEL, max_tokens: 16000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        output_config: { effort: 'medium' }, system: SET_SYSTEM, tools, messages, ...(container ? { container } : {}) });
+      if (r.container && r.container.id) container = r.container.id; // the search's workspace: kept for the rest of the turn
+      seen.push(JSON.stringify(r.content.filter(b => !(b.type === 'tool_use' && b.name === 'set_facts'))));
+      if (r.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: r.content }); continue; } // a long search pauses; sent back unchanged, it carries on
+      if (r.stop_reason === 'end_turn' && !answered() && !nudged) { // it wrote its answer out instead of filling in the form: ask once more
+        nudged = true;
+        messages.push({ role: 'assistant', content: r.content }, { role: 'user', content: 'Now report what you found with the set_facts tool (found false if the pages didn’t identify the set).' });
+        continue;
+      }
+      break;
+    }
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new Error('The photo reader key isn’t working, so the set couldn’t be looked up. A grown-up can check it on the Add page.');
+    if (e instanceof Anthropic.RateLimitError) throw new Error('Claude is busy or the spending limit has been reached. Try again later.');
+    if (e instanceof Anthropic.BadRequestError) throw new Error('Claude couldn’t search the web with this key. A grown-up can check that web search is turned on in the Claude Console.');
+    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach Claude. Check the internet and try again.');
+    throw new Error('Something went wrong looking the set up. Try again later.');
+  }
+  if (r.stop_reason === 'refusal') throw new Error('Claude wouldn’t look this set up.');
+  const call = r.content.find(b => b.type === 'tool_use' && b.name === 'set_facts');
+  if (!call || !call.input) throw new Error('Claude didn’t find an answer this time. Try again later.');
+  const f = call.input, str = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const pages = seen.join(' ');
+  const sources = (Array.isArray(f.sources) ? f.sources : []).map(x => ({ title: str(x && x.title, 140), url: str(x && x.url, 400) }))
+    .filter((x, i, a) => /^https:\/\/[^\s"'<>]+$/.test(x.url) && pages.includes(x.url) && a.findIndex(y => y.url === x.url) === i).slice(0, 6);
+  return { at: today(), found: !!f.found, name: str(f.name, 120), released: str(f.released, 10), about: str(f.about, 900),
+    highlights: (Array.isArray(f.highlights) ? f.highlights : []).map(x => str(x, 240)).filter(Boolean).slice(0, 3),
+    total: Math.max(0, Math.min(999, parseInt(f.total, 10) || 0)),
+    cards: (Array.isArray(f.cards) ? f.cards : []).slice(0, 400).map(k => ({ number: str(k && k.number, 16), name: str(k && k.name, 80) })).filter(k => k.number && k.name),
+    sources, unsourced: Array.isArray(f.sources) && f.sources.length > sources.length };
+}
+const asking = new Set(), askFail = new Map();
+function askFor(id) {
+  if (!getKey() || asking.has(id)) return;
+  let q;
+  if (id.startsWith('x-')) {
+    const mine = Object.values(db.cards).filter(o => o.c.set.id === id).map(o => o.c);
+    if (!mine.length) return;
+    const xs = mine[0].set;
+    q = `Some of my cards are from a set my card database doesn't have yet. Printed on them:
+- set code: ${xs.code || '(none)'}
+- numbered out of: ${xs.pt || '(no total printed)'}
+- cards: ${mine.map(c => `${c.name} ${(c.g && c.g.number) || c.no}`).join(', ')}
+Find out which English set or promotion this is: its official name, when and how it came out, what it is, and every card in it with its number. If the pages don't clearly identify it, set found to false.`;
+  } else {
+    const st = (allSets || []).find(a => a.id === id); if (!st) return;
+    q = `Tell me about the English Pokémon TCG set "${st.name}" (${st.series} series${st.date ? ', released ' + st.date : ''}${st.code ? ', set code ' + String(st.code).split(':')[0] : ''}; ${st.pt} numbered cards${st.t > st.pt ? ' plus ' + (st.t - st.pt) + ' secret cards' : ''}). In about: what it is and what it is themed around. In highlights: up to three things that make it special or that collectors look for in it. Leave cards empty: I already have its card list.`;
+  }
+  asking.add(id); askFail.delete(id); later();
+  askSet(q).then(f => {
+    db.info[id] = f; save(); // no message: it would replace the one with Undo on it
+  }).catch(e => askFail.set(id, e.message)).finally(() => { asking.delete(id); render(true); });
+}
+// what Claude found, with where it found it
+function webBlock(info, id) {
+  const when = /^\d{4}-\d\d-\d\d$/.test(info.released) ? longDate(info.released) : /^\d{4}-\d\d$/.test(info.released) ? monthYear(info.released) : info.released;
+  return `<div class="web">${info.about ? `<p>${esc(info.about)}</p>` : ''}${when && id.startsWith('x-') ? `<p>Came out: <b>${esc(when)}</b>${/^\d{4}-\d\d/.test(info.released) ? ', ' + ago(info.released) : ''}.</p>` : ''}
+    ${info.highlights.length ? `<ul>${info.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+    <p class="src">Found on the web by Claude, an AI, on ${esc(longDate(info.at))}. It can get things wrong: check it against your cards${info.sources.length ? ' and these pages' : ''}.
+    ${info.sources.map(x => `<br>· <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.url)}</a>`).join('')}
+    ${!info.sources.length ? '<br>Claude didn’t name pages it actually read, so treat this as unchecked.' : ''}
+    <br><button class="linkb" data-ask="${esc(id)}">Look it up again</button></p></div>`;
+}
+function askState(id, label) {
+  if (asking.has(id)) return `<p class="web"><span class="spin"></span> Claude is looking this set up on the web… This can take a minute.</p>`;
+  if (askFail.has(id)) return `<p class="web">${esc(askFail.get(id))} <button class="linkb" data-ask="${esc(id)}">Try again</button></p>`;
+  return getKey() ? `<p class="web"><button class="btn ghost" data-ask="${esc(id)}">${label}</button> <span class="small muted">Claude looks it up on the web; it costs a few cents.</span></p>` : '';
+}
+
 // "038/167" → numbers to try ["38"], set size 167; "TG05/TG30" → ["TG05", "TG5"]; "SVP 045" → ["45"] with set code SVP.
 function parseNo(raw, code) {
   const s = String(raw || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -940,12 +1065,14 @@ function photoAddAll() {
   snapshot(); save();
   ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching');
   render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection`, undo);
+  // a set the library doesn't have is looked up on the web once
+  for (const sid of new Set(picked.filter(it => it.card.x).map(it => it.card.set.id))) if (!db.info[sid]) askFor(sid);
 }
 function photoPanel() {
   const key = getKey();
   const setup = `<form id="pkForm" class="keyset"><label class="f">Photo reader key (a Claude API key)<input type="password" id="pkey" autocomplete="off" placeholder="sk-ant-…" ${key ? `value="${'•'.repeat(12)}"` : ''}></label>
       <div class="row"><button class="btn dark" type="submit">Save key</button>${key ? '<button class="btn ghost" type="button" id="pkDel">Remove key</button>' : ''}</div>
-      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read; this app doesn’t keep the photo.</p></form>`;
+      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when she asks, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read; this app doesn’t keep the photo.</p></form>`;
   return `<section class="panel snap" aria-labelledby="snapT">
     <div class="snaphead"><div><h3 id="snapT">Add by photo</h3><p class="small muted" style="margin:4px 0 0">Lay up to nine cards face up in good light, or open a binder page, and take one photo. Every card it can read comes up below to check, then add them all at once.</p></div>
     ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label><input type="file" id="snap" accept="image/*" capture="environment" hidden>
@@ -1035,7 +1162,7 @@ V.sets = () => {
   <p class="lead">Every card belongs to a set — the little symbol near the bottom of the card shows which. A set is complete when you have every number up to the total printed on the card (the <b>102</b> in 58/102). Cards numbered higher than that are <b>secret rares</b>: extra cards hidden in the set.</p>
   ${wish.length ? `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3>Sets I collect</h3>
-  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${esc(s.series)} ${esc((s.date || '').slice(0, 4))}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(s.id.startsWith('x-') && db.info[s.id] && db.info[s.id].found && db.info[s.id].name ? db.info[s.id].name : s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (db.info[s.id] && db.info[s.id].found ? 'found on the web · ' : '') + 'not in the card library yet' : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
 };
@@ -1043,13 +1170,26 @@ let setView = { id: '', show: 'all', cards: null, err: '' };
 V.set = (id) => {
   if (id.startsWith('x-')) {
     const mine = Object.values(db.cards).filter(o => o.c.set.id === id);
-    const xs = mine[0] ? mine[0].c.set : { name: 'This set' };
-    return `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(xs.name)}</h2>
+    const xs = mine[0] ? mine[0].c.set : { name: 'This set', code: '', pt: 0 };
+    const info = db.info[id], known = info && info.found;
+    if (!info && mine.length && getKey() && !asking.has(id) && !askFail.has(id)) setTimeout(() => askFor(id), 0);
+    const have = new Set(mine.map(o => numKey(o.c.no)));
+    const list = known ? info.cards.map((k, i) => ({ k, i, n: numKey(parseNo(k.number, xs.code).nums[0] || k.number) })) : [];
+    const got = list.filter(r => have.has(r.n)).length;
+    return `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(known && info.name ? info.name : xs.name)}</h2>
+    ${known && info.name ? `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''}</p>` : ''}
+    <div class="panel about" style="margin:14px 0"><h3>About this set</h3>
+      ${info ? (known ? webBlock(info, id) : `<p>Claude searched the web but couldn’t work out which set this is.</p>${webBlock(info, id)}`) : askState(id, 'Find out about this set')
+        || '<p class="small muted">A grown-up can set up the photo reader on the Add page; then Claude can look this set up on the web: its name, how it came out and every card in it.</p>'}
+      ${list.length ? `<p style="margin-top:12px"><b>Every card in it, as the web lists them</b> · you have ${got} of ${list.length}</p>
+        <ul class="ck">${list.map(r => `<li class="${have.has(r.n) ? 'on' : ''}"><span class="n">${esc(r.k.number)}</span><b>${esc(r.k.name)}</b>${have.has(r.n) ? '<span class="ok">✓ have it</span>' : `<button class="btn ghost" data-xadd="${esc(id)}:${r.i}" aria-label="I have ${esc(r.k.name)}">＋ I have it</button>`}</li>`).join('')}</ul>` : ''}
+    </div>
     <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Refresh prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
     <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
   }
   if (setView.id !== id) {
     setView = { id, show: 'all', cards: null, err: '', open: false };
+    setDetail(id).then(() => later()).catch(() => {}); // for the letters printed on its cards
     setCards(id).then(c => { if (setView.id !== id) return; setView.cards = remember(c); render(); fill(c); })
       .catch(() => { if (setView.id === id) { setView.err = 'Could not load this set. Check the internet and try again.'; render(); } });
   }
@@ -1071,10 +1211,28 @@ V.set = (id) => {
   <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
   <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
   <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : 'if you bought every missing numbered card'}</span></div></div>
+  ${setAbout(s, cs)}
   <details class="panel rarb" style="margin-bottom:16px" ${setView.open ? 'open' : ''}><summary style="cursor:pointer;font-weight:800">How rare is each kind of card in this set?</summary>${counted ? '' : '<p class="small muted"><span class="spin"></span> Counting the rarities…</p>'}<div class="bars">${!counted ? '' : Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
   <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
   <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
 };
+
+// what a set is, from the card library's own facts; Claude's story of it on request
+function setAbout(s, cs) {
+  const ser = (allSets || []).filter(a => a.series === s.series), yrs = ser.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
+  const span = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? yrs[0] : `${yrs[0]}–${yrs[yrs.length - 1]}`) : '';
+  const code = String(s.code || '').split(':')[0], printed = code && (s.date || '') >= '2023-03-31'; // set letters are printed on cards from Scarlet & Violet on
+  const sym = safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
+  const loading = cs.some(c => c.lite), top = cs.filter(c => !c.lite && priceOf(c)).sort((a, b) => priceOf(b).usd - priceOf(a).usd).slice(0, 3);
+  const info = db.info[s.id];
+  return `<div class="panel about" style="margin-bottom:16px"><h3>About ${esc(s.name)}</h3>
+    <p>Part of the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}${ser.length > 1 ? `, one of ${ser.length} sets in it` : ''}. It came out on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.</p>
+    ${sym || printed ? `<p>To spot its cards, look for ${sym ? `this symbol <img class="sym" src="${esc(sym)}" alt="the ${esc(s.name)} symbol" data-ph="">` : ''}${sym && printed ? ' and ' : ''}${printed ? `the letters <b>${esc(code)}</b>` : ''} near the bottom of the card.</p>` : ''}
+    <p>It has <b>${s.pt || cs.length}</b> numbered cards${secs.length ? `, plus <b>${secs.length}</b> secret card${secs.length === 1 ? '' : 's'} numbered past ${s.pt} (like ${esc(secs[0].no)}/${s.pt})` : ''}.</p>
+    ${loading ? '<p class="small muted"><span class="spin"></span> Finding its most valuable cards…</p>' : top.length ? `<p style="margin-top:12px"><b>Its most valuable cards right now</b> <span class="small muted">(TCGplayer market price)</span></p>
+      <div class="mv">${top.map(c => `<button data-card="${esc(c.id)}">${pic(c)}<b>${esc(c.name)}</b><span class="small muted">${esc(c.no)}/${s.pt} · ${money(priceOf(c).usd)}${own(c.id) ? ' · <span class="have">you have it!</span>' : ''}</span></button>`).join('')}</div>` : ''}
+    ${info ? webBlock(info, s.id) : askState(s.id, 'Tell me more about this set')}</div>`;
+}
 
 /* value */
 function bars(rows, fmt) {
@@ -1167,6 +1325,14 @@ V.rarity = () => {
   </tbody></table>`;
 };
 
+// "2024-05" as "May 2024"; how long ago a date was, in words
+const monthYear = d => { const m = /^(\d{4})[-/](\d\d)/.exec(d || ''); return m ? new Date(Date.UTC(+m[1], m[2] - 1, 15)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : (d || ''); };
+function ago(d) {
+  const m = /^(\d{4})[-/](\d\d)(?:[-/](\d\d))?/.exec(d || ''); if (!m) return '';
+  const mo = Math.round((Date.now() - Date.UTC(+m[1], m[2] - 1, +(m[3] || 15))) / (30.44 * 864e5));
+  if (mo < 0) return 'not out yet'; if (mo < 1) return 'just weeks ago'; if (mo < 12) return `about ${mo} month${mo === 1 ? '' : 's'} ago`;
+  const y = Math.round(mo / 12); return `about ${y} year${y === 1 ? '' : 's'} ago`;
+}
 // "2024-05-24" or "2024/05/24" as "24 May 2024"
 function longDate(d) {
   const m = /^(\d{4})[-/](\d\d)[-/](\d\d)/.exec(d || ''); if (!m) return d || '';
@@ -1422,6 +1588,14 @@ document.addEventListener('click', e => {
   if (t.dataset.quick) { e.stopPropagation(); addCard(t.dataset.quick); render(); return; }
   if (t.dataset.card) { openCard(t.dataset.card); return; }
   if (t.id === 'mClose' || t.hasAttribute('data-close')) { closeModal(); return; }
+  if (t.dataset.ask) { askFor(t.dataset.ask); render(); return; }
+  if (t.dataset.xadd) {
+    const [sid, i] = t.dataset.xadd.split(':'), info = db.info[sid], k = info && info.cards[+i];
+    const o = Object.values(db.cards).find(o => o.c.set.id === sid); if (!k || !o) return;
+    const xs = o.c.set, no = parseNo(k.number, xs.code).nums[0] || k.number;
+    const c = asWritten({ name: k.name, number: `${no}${xs.pt ? '/' + xs.pt : ''}`, set_code: xs.code, finish: 'unsure' });
+    found.set(c.id, c); addCard(c.id); render(); return;
+  }
   if (t.id === 'picDel' && modalId) { delete pics[modalId]; savePics(); render(); toast('Picture removed'); return; }
   if (t.dataset.addm) { addCard(t.dataset.addm, modalVer); render(); return; }
   if (t.dataset.wish) { const c = found.get(t.dataset.wish) || db.wish[t.dataset.wish]; if (db.wish[c.id]) delete db.wish[c.id]; else db.wish[c.id] = c; save(); render(); return; }

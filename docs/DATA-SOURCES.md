@@ -30,6 +30,17 @@ prices** looks for it again each time, swapping in the real card once the librar
 read from a photo only if its own printed code is at most one letter from the code read, so the 2024 Eevee 13/15
 (`MCD24`) is never put in place of a 2026 one (`M26`).
 
+**Looking a set up on the web.** For a set TCGdex doesn't have, the app asks Claude (the photo reader's key) to
+search the web for it, with Anthropic's web search and web fetch tools: its name, how it came out and its card list.
+It is the only source here that is an AI reading other pages, so the page says so, names the pages, shows only
+addresses that actually came back from those searches, and calls the answer something to check against the cards.
+Web search is US$10 per 1,000 searches plus reading, about 10–30 cents a set, and each answer is kept. It is on for
+Claude API accounts unless an admin turns it off in the Claude Console (Settings → Capabilities). Not tried here with a
+real key: the checks answer for Claude.
+
+**TCGdex's tournament flags are out of date.** Its `legal.standard` is false even for Delta Reign, the newest set (6 Nov
+2026), so the app doesn't say whether a set is legal.
+
 **If TCGdex ever falls short,** Scrydex is the paid alternative (below).
 
 ## Paid price APIs (reported, not tried)

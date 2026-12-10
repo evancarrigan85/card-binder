@@ -37,6 +37,18 @@ Some cards are from sets the card library doesn't have yet (often promos: this y
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture, price
 or rarity — and every **Refresh prices** looks for them again, swapping in the real card once the library has it.
 
+**About each set.** Every set page says what the set is, from the card library's own facts: its series and the years
+the series ran, when it came out and how long ago, how to spot its cards (its symbol, and from Scarlet & Violet on the
+letters printed on the card), how many secret cards it has, and its three most valuable cards right now. With the photo
+reader's key, **Tell me more about this set** asks Claude to read up on it on the web (web search and web fetch, at most
+five searches): what it is themed around and what collectors look for in it. A set the library doesn't have — this
+year's McDonald's cards — is looked up by itself the first time cards from it are added from a photo, or its page is
+opened: its real name, when and how it came out, and every card in it, each with **＋ I have it** to add it as printed.
+Claude answers through a tool with a fixed shape; the page shows only sources whose address came back from its own
+searches and fetches, says the answer was found on the web by an AI and can be wrong, and keeps it with the collection
+(and its backups), so a set is looked up once. TCGdex's flag for whether a set is still legal in tournaments is out of
+date (it lists brand-new sets as not legal), so the page doesn't use it.
+
 **Her own pictures.** A card in the binder or wishlist that has no picture — added as printed, or one the library has
 no picture of — can show her own: **Add a picture** on the card opens the camera or her photos, and she moves and zooms
 the photo under a card-shaped frame (drag, pinch, the zoom slider, or **Turn** for a sideways photo). What is inside

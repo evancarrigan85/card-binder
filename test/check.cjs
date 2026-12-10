@@ -90,6 +90,10 @@ const srv = http.createServer((q, r) => {
     await page.click('details.rarb summary');
     await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
     ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
+    const ab = await page.textContent('.about');
+    ok(`${label}: the set page says what the set is`, /Part of the Base series/.test(ab) && /came out on 9 January 1999, about \d+ years ago/.test(ab) && !/the letters/.test(ab));
+    ok(`${label}: and its most valuable cards right now`, await page.locator('.about .mv button').count() === 3 && /TCGplayer market price/.test(ab));
+    ok(`${label}: without the photo reader's key nothing offers to ask Claude`, await page.locator('[data-ask]').count() === 0);
     ok(`${label}: the rarity panel stays open while they come in`, await page.locator('details.rarb[open] .bar').count() >= 3 && /Rare Holo/.test(await page.textContent('details.rarb')));
     await page.click('[data-show=miss]');
     ok(`${label}: missing filter`, await page.locator('.grid > .tile').count() === 101);
@@ -100,6 +104,9 @@ const srv = http.createServer((q, r) => {
     await page.goto(base + '#set-sv06');
     await page.waitForSelector('.sethead >> text=/secret/', { timeout: 60000 });
     ok(`${label}: a set with secret cards says how many`, /226 cards \(167 numbered \+ 59 secret\)/.test(await page.textContent('.sethead p')));
+    await page.waitForSelector('.about >> text=the letters TWM', { timeout: 60000 });
+    const ab6 = await page.textContent('.about');
+    ok(`${label}: a newer set says how to spot its cards`, /look for this symbol\s+and the letters TWM/.test(ab6) && await page.locator('.about img.sym').count() === 1 && /plus 59 secret cards numbered past 167 \(like 168\/167\)/.test(ab6));
     await page.goto(base + '#set-swsh11tg');
     await page.waitForSelector('[data-card="swsh11tg-TG05"]', { timeout: 60000 });
     const tg = page.locator('[data-card="swsh11tg-TG05"] img'); await tg.scrollIntoViewIfNeeded();
@@ -144,7 +151,8 @@ const srv = http.createServer((q, r) => {
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
     const pctx = await browser.newContext(opts);
-    let mode = 'ok'; const sent = [];
+    let mode = 'ok'; const sent = [], setReqs = [];
+    const PAGE = { title: 'A page the stand-in search returned', url: 'https://example.org/set-page' };
     const READING = { note: 'The bottom row has some glare.', cards: [
       { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo', where: 'top left', confidence: 'high' },
       { name: 'Pikachu', number: '58/102', set_code: '', finish: 'normal', where: 'top middle', confidence: 'medium' },
@@ -158,7 +166,23 @@ const srv = http.createServer((q, r) => {
       const rq = route.request();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
       if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-      sent.push({ headers: await rq.allHeaders(), body: rq.postDataJSON(), url: rq.url() });
+      const body = rq.postDataJSON();
+      if (body && Array.isArray(body.tools) && body.tools.some(t => t.name === 'set_facts')) {
+        setReqs.push(body);
+        const ans = (content, stop, container) => route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({
+          id: 'msg_set', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 9000, output_tokens: 400 }, ...(container ? { container } : {}) }) });
+        const unknown = /M26/.test(JSON.stringify(body.messages[0].content));
+        if (body.messages.length === 1) return ans([{ type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: { query: 'stand-in' } },
+          { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_1', content: [{ type: 'web_search_result', url: PAGE.url, title: PAGE.title, encrypted_content: 'x', page_age: null }] }], 'pause_turn', { id: 'container_set_1', expires_at: '2099-01-01T00:00:00Z' });
+        // the set the library has: the answer comes back written out the first time, and only on being asked again with the tool
+        if (!unknown && body.messages.length === 2) return ans([{ type: 'text', text: 'Twilight Masquerade is a set from 2024.' }], 'end_turn');
+        return ans([{ type: 'tool_use', id: 'toolu_1', name: 'set_facts', input: unknown
+          ? { found: true, name: 'Stand-in Promo Set', released: '2026-02', about: 'A stand-in answer for the checks.', highlights: ['First stand-in highlight'], total: 15,
+              cards: Array.from({ length: 15 }, (_, i) => ({ number: String(i + 1).padStart(3, '0') + '/015', name: i === 12 ? 'Eevee' : i === 7 ? 'Tyranitar' : 'Stand-in card ' + (i + 1) })),
+              sources: [PAGE, { title: 'A page nobody searched', url: 'https://made-up.example/page' }] }
+          : { found: true, name: 'Twilight Masquerade', released: '2024-05-24', about: 'A stand-in story of the set.', highlights: ['A stand-in highlight'], total: 0, cards: [], sources: [PAGE] } }], 'tool_use');
+      }
+      sent.push({ headers: await rq.allHeaders(), body, url: rq.url() });
       if (mode === '401') return route.fulfill({ status: 401, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
       const refusal = mode === 'refusal';
       return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({
@@ -241,6 +265,17 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
     await pg.goto(base + '#set-x-m26-15');
     ok(`${label}: its set page says the library doesn't have the set yet`, /doesn’t have this set yet/.test(await pg.textContent('#main')) && (await pg.locator('.grid > .tile').count()) === 1);
+    await pg.waitForSelector('.about .web .src', { timeout: 60000 });
+    const q0 = setReqs[0] || { tools: [], messages: [{}] }, q1 = setReqs[1] || { messages: [] };
+    ok(`${label}: a set the library doesn't have is looked up on the web by itself (${setReqs.length} requests)`, setReqs.length === 2 && q0.model === 'claude-opus-5-5'
+      && q0.tools.some(t => t.type === 'web_search_20260318' && t.max_uses === 5) && q0.tools.some(t => t.name === 'set_facts' && t.strict === true)
+      && /set code: M26/.test(q0.messages[0].content) && /Eevee 013\/015/.test(q0.messages[0].content));
+    ok(`${label}: a paused search is sent back as it was, and carries on in the same workspace`, q1.messages.length === 2 && q1.messages[1].role === 'assistant' && q1.messages[1].content.some(b => b.type === 'server_tool_use')
+      && q1.container === 'container_set_1' && !q0.container);
+    const xm = await pg.textContent('#main');
+    ok(`${label}: its page shows what was found, with the set's real name`, /Stand-in Promo Set/.test(await pg.textContent('h2')) && /A stand-in answer for the checks/.test(xm) && /Came out: February 2026/.test(xm) && /Found on the web by Claude, an AI/.test(xm));
+    ok(`${label}: only pages that came back from the search are shown as sources`, await pg.locator('.about .src a[href="https://example.org/set-page"]').count() === 1 && await pg.locator('.about a[href*="made-up.example"]').count() === 0);
+    ok(`${label}: and every card in it, with the ones she has ticked`, await pg.locator('.ck li').count() === 15 && await pg.locator('.ck li.on').count() === 1 && /✓ have it/.test(await pg.textContent('.ck li.on')));
     // her own picture for a card the library has no picture of: pick a photo, fit the frame, keep it
     const EV = 'x-m26-15-13-eevee';
     await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
@@ -300,6 +335,26 @@ const srv = http.createServer((q, r) => {
       && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv06-038'].q === 2 && !!c['x-m26-15-13-eevee']; }));
     ok(`${label}: her picture of a swapped card goes with it, and the library's own picture still shows`, await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('cardbinder.pics')); return !p['x-twm-167-38-chandelure'] && /^data:image/.test(p['sv06-038'] || '') && /^data:image/.test(p['x-m26-15-13-eevee'] || ''); })
       && await pg.evaluate(() => { location.hash = 'binder'; return new Promise(r => setTimeout(() => r(/assets\.tcgdex\.net/.test((document.querySelector('.pocket[data-card="sv06-038"] img') || {}).src || '')), 300)); }));
+    await pg.goto(base + '#set-x-m26-15'); await pg.waitForSelector('.ck li');
+    const nb = +(await pg.textContent('#nCards'));
+    await pg.click('[data-xadd="x-m26-15:7"]');
+    ok(`${label}: “I have it” adds a card from the list as printed`, await pg.locator('.ck li.on').count() === 2 && +(await pg.textContent('#nCards')) === nb + 1
+      && await pg.evaluate(() => !!JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar']));
+    await pg.reload(); await pg.waitForSelector('.ck li');
+    ok(`${label}: the set isn't looked up again once it's known`, setReqs.length === 2);
+    await pg.screenshot({ path: `${out}/${label}-xset.png`, fullPage: true });
+    await pg.goto(base + '#sets'); await pg.waitForSelector('.setcard');
+    ok(`${label}: the Sets tab uses the name that was found`, /Stand-in Promo Set/.test(await pg.textContent('.setlist')));
+    // a set the library has: its story, on request
+    await pg.goto(base + '#set-sv06'); await pg.waitForSelector('[data-ask="sv06"]', { timeout: 60000 });
+    await pg.click('[data-ask="sv06"]');
+    await pg.waitForSelector('.about .web >> text=A stand-in story of the set', { timeout: 60000 });
+    const s3 = setReqs[setReqs.length - 1];
+    ok(`${label}: “Tell me more” asks about the set by name and shows the answer with its source`, setReqs.length === 5 && /"Twilight Masquerade"/.test(setReqs[2].messages[0].content) && /Leave cards empty/.test(setReqs[2].messages[0].content)
+      && await pg.locator('.about .src a[href="https://example.org/set-page"]').count() === 1);
+    ok(`${label}: an answer written out instead of filled in is asked for once more, with the tool`, s3.messages.length === 4 && s3.messages[2].role === 'assistant' && s3.messages[3].role === 'user'
+      && /set_facts/.test(s3.messages[3].content) && s3.container === 'container_set_1');
+    await pg.screenshot({ path: `${out}/${label}-about.png`, fullPage: true });
     await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });
