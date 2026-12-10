@@ -132,6 +132,15 @@ th{font-size:13px;color:var(--mute)}
 .alt.xc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;padding:4px;border:2px dashed #b9b3a3;border-radius:6px;font-size:12px;font-weight:800;line-height:1.2;text-align:center;background:var(--sleeve)}
 .alt.xc span{font-weight:600}
 .alt.xc.np{border-style:solid;border-color:#d8d2c2}
+/* her own picture of a card: the cropper */
+.crop{position:fixed;inset:0;background:rgba(10,20,24,.75);z-index:30;display:flex;align-items:center;justify-content:center;padding:12px}
+.cropbox{background:var(--page);border-radius:20px;padding:16px;width:100%;max-width:560px;max-height:calc(100vh - 24px);overflow:auto}
+.cropbox h3{margin:0 0 4px}
+.cropv{position:relative;width:100%;overflow:hidden;border-radius:12px;background:#1b2125;touch-action:none;cursor:grab;margin:10px 0}
+.cropv canvas{display:block;width:100%;height:100%}
+.cropf{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,20,24,.55);pointer-events:none}
+.cropbox input[type=range]{flex:1;min-width:120px}
+.picrow{margin-top:10px;justify-content:center}
 .have{color:#8a5300;font-weight:700}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
@@ -199,6 +208,15 @@ function load() {
   return blank();
 }
 let db = load();
+// Her own pictures of cards the library has no picture of, cut to card shape on this device. Kept under a key of their
+// own so saving the collection stays quick; written into backups and read back from them. Never sent anywhere.
+const PICS = 'cardbinder.pics';
+const okPic = u => typeof u === 'string' && u.length < 600000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
+let pics = (() => { try { const p = JSON.parse(localStorage.getItem(PICS)); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } })();
+const mine = id => okPic(pics[id]) ? pics[id] : '';
+function savePics() { try { localStorage.setItem(PICS, JSON.stringify(pics)); return true; } catch (e) { return false; } }
+// a picture of a card that has left the binder and the wishlist goes at the next start (not at once, so Undo keeps it)
+if (Object.keys(pics).some(id => !db.cards[id] && !db.wish[id])) { for (const id of Object.keys(pics)) if (!db.cards[id] && !db.wish[id]) delete pics[id]; savePics(); }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast('Could not save on this device — try “Save a backup”.'); }
@@ -608,7 +626,7 @@ const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup ||
 const label = c => [c.name, String(c.no) + (c.set.pt ? '/' + c.set.pt : ''), c.x ? c.set.code : c.set.name];
 const holder = (l, cls, x) => `<div class="alt xc ${x ? '' : 'np'} ${cls}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</div>`;
 function pic(c, cls = '') {
-  const u = !c.x && safeUrl(c.img);
+  const u = (!c.x && safeUrl(c.img)) || mine(c.id);
   return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" data-ph="${esc(JSON.stringify(label(c)))}">` : holder(label(c), cls, c.x);
 }
 document.addEventListener('error', e => {
@@ -1106,7 +1124,7 @@ V.value = () => {
     <div class="panel"><h3>Money</h3><p class="small muted">Prices come in US dollars. Show them in Canadian dollars instead?</p>
       <div class="seg" role="group" aria-label="Currency">${['USD', 'CAD'].map(k => `<button data-cur="${k}" aria-pressed="${db.cur.code === k}">${k === 'USD' ? 'US dollars' : 'Canadian dollars'}</button>`).join('')}</div>
       ${db.cur.code === 'CAD' ? `<label class="f" style="margin-top:10px">1 US dollar = how many Canadian dollars? (check today’s rate)<input type="number" id="rate" step="0.01" min="0.5" max="3" value="${esc(db.cur.rate)}" style="max-width:140px"></label>` : ''}</div>
-    <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder lives only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose it.</p>
+    <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder, and any pictures you added of your own cards, live only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose them.</p>
       <div class="row"><button class="btn" id="export">⬇ Save a backup</button><label class="btn" for="import" style="cursor:pointer">⬆ Load a backup</label><input type="file" id="import" accept="application/json,.json" hidden></div></div>
   </div>`;
 };
@@ -1155,6 +1173,100 @@ function longDate(d) {
   return new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/* ---------- her own picture of a card ---------- */
+// The photo is opened on this device, she moves and zooms it under a card-shaped frame, and what is inside the frame is
+// kept, 360 × 503 like a card, as a JPEG (which drops the photo's EXIF, location included).
+async function openImg(file, max) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = URL.createObjectURL(file); }); }
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  return cv;
+}
+let crop = null;
+function closeCrop() { if (crop) { crop.el.remove(); crop = null; const l = $('label[for=myPic]'); if (l) l.focus(); } }
+async function cropPic(id, file) {
+  let src;
+  try { src = await openImg(file, 1800); } catch (e) { toast('That file isn’t a photo the browser can open. Try a JPEG or PNG.'); return; }
+  const c = (own(id) && own(id).c) || db.wish[id]; if (!c || modalId !== id) return;
+  closeCrop();
+  const el = document.createElement('div'); el.className = 'crop';
+  el.innerHTML = `<div class="cropbox" role="dialog" aria-modal="true" aria-labelledby="cropT">
+    <h3 id="cropT">Fit the frame around ${esc(c.name)}</h3>
+    <p class="small muted" style="margin:0">Drag the photo to move it, and zoom in until the card fills the frame.</p>
+    <div class="cropv" id="cropV"><canvas id="cropC"></canvas><div class="cropf" id="cropF"></div></div>
+    <div class="row"><button class="btn ghost" id="cropOut" aria-label="Zoom out">−</button><input type="range" id="cropZ" min="0" max="1000" value="0" aria-label="Zoom"><button class="btn ghost" id="cropIn" aria-label="Zoom in">＋</button><button class="btn ghost" id="cropTurn" aria-label="Turn the photo">↻ Turn</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn go" id="cropOk">Use this picture</button><button class="btn ghost" id="cropNo">Cancel</button></div></div>`;
+  document.body.appendChild(el);
+  const V = el.querySelector('#cropV'), C = el.querySelector('#cropC'), F = el.querySelector('#cropF'), Z = el.querySelector('#cropZ');
+  const st = crop = { el, id, src, k: 1, x: 0, y: 0, kMin: 1, kMax: 1, kCov: 1, vw: 0, vh: 0, fx: 0, fy: 0, fw: 0, fh: 0 };
+  function layout() {
+    st.vw = V.clientWidth; st.vh = Math.round(Math.min(innerHeight * 0.55, st.vw * 1.25, 560)); V.style.height = st.vh + 'px';
+    const dpr = devicePixelRatio || 1; C.width = Math.round(st.vw * dpr); C.height = Math.round(st.vh * dpr);
+    st.fh = Math.min(st.vh - 28, (st.vw - 28) * 88 / 63); st.fw = st.fh * 63 / 88; st.fx = (st.vw - st.fw) / 2; st.fy = (st.vh - st.fh) / 2;
+    Object.assign(F.style, { left: st.fx + 'px', top: st.fy + 'px', width: st.fw + 'px', height: st.fh + 'px' });
+    const w = st.src.width, h = st.src.height;
+    st.kCov = Math.max(st.fw / w, st.fh / h); st.kMin = Math.min(st.kCov, st.vw / w, st.vh / h); st.kMax = st.kCov * 8;
+  }
+  // the photo may be smaller than the frame only when zoomed right out (to find the card); then it stays centred on that axis
+  function clamp() {
+    const w = st.src.width * st.k, h = st.src.height * st.k;
+    st.x = w <= st.fw ? st.fx + (st.fw - w) / 2 : Math.min(st.fx, Math.max(st.fx + st.fw - w, st.x));
+    st.y = h <= st.fh ? st.fy + (st.fh - h) / 2 : Math.min(st.fy, Math.max(st.fy + st.fh - h, st.y));
+  }
+  function draw() {
+    clamp();
+    const g = C.getContext('2d'), dpr = C.width / st.vw;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#1b2125'; g.fillRect(0, 0, st.vw, st.vh);
+    g.drawImage(st.src, st.x, st.y, st.src.width * st.k, st.src.height * st.k);
+    Z.value = Math.round(1000 * Math.log(st.k / st.kMin) / Math.log(st.kMax / st.kMin));
+  }
+  // zoom keeping the point (cx, cy) of the view where it is
+  function zoomTo(k, cx = st.fx + st.fw / 2, cy = st.fy + st.fh / 2) {
+    k = Math.max(st.kMin, Math.min(st.kMax, k));
+    st.x = cx - (cx - st.x) * k / st.k; st.y = cy - (cy - st.y) * k / st.k; st.k = k; draw();
+  }
+  function reset() { layout(); st.k = st.kCov; st.x = st.fx + (st.fw - st.src.width * st.k) / 2; st.y = st.fy + (st.fh - st.src.height * st.k) / 2; draw(); }
+  reset();
+  const pts = new Map(); let pinch = null;
+  V.addEventListener('pointerdown', e => { V.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = null; });
+  V.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { st.x += e.clientX - px; st.y += e.clientY - py; draw(); return; }
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = V.getBoundingClientRect();
+    if (pinch) zoomTo(st.k * d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+    pinch = d;
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = null; };
+  V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up);
+  V.addEventListener('wheel', e => { e.preventDefault(); const r = V.getBoundingClientRect(); zoomTo(st.k * Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  Z.addEventListener('input', () => zoomTo(st.kMin * Math.pow(st.kMax / st.kMin, Z.value / 1000)));
+  el.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) { if (e.target === el) closeCrop(); return; }
+    e.stopPropagation();
+    if (t.id === 'cropIn') zoomTo(st.k * 1.25);
+    else if (t.id === 'cropOut') zoomTo(st.k / 1.25);
+    else if (t.id === 'cropNo') closeCrop();
+    else if (t.id === 'cropTurn') {
+      const r = document.createElement('canvas'); r.width = st.src.height; r.height = st.src.width;
+      const g = r.getContext('2d'); g.translate(r.width, 0); g.rotate(Math.PI / 2); g.drawImage(st.src, 0, 0); st.src = r; reset();
+    } else if (t.id === 'cropOk') {
+      const out = document.createElement('canvas'); out.width = 360; out.height = 503;
+      const g = out.getContext('2d'), m = out.width / st.fw;
+      g.fillStyle = '#ece7dc'; g.fillRect(0, 0, out.width, out.height);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(st.src, (st.x - st.fx) * m, (st.y - st.fy) * m, st.src.width * st.k * m, st.src.height * st.k * m);
+      const had = pics[st.id]; pics[st.id] = out.toDataURL('image/jpeg', 0.85);
+      if (!savePics()) { if (had) pics[st.id] = had; else delete pics[st.id]; savePics(); toast('There’s no room for more pictures on this device. Try removing one you don’t need.'); return; }
+      render(); closeCrop(); toast(had ? 'Picture changed' : 'Picture added');
+    }
+  });
+  el.querySelector('#cropOk').focus();
+}
+
 /* ---------- card detail ---------- */
 let modalId = null, modalVer = null, modalSet = null;
 async function openCard(id) {
@@ -1179,9 +1291,13 @@ function drawModal(c) {
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(c.set.name)}, out of ${setList.length} cards in the set.`;
   }
   const fresh = !$('#modal .sheet');
+  const canPic = (c.x || !safeUrl(c.img)) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <button class="x" id="mClose" aria-label="Close">✕</button>
-    <div>${!c.x && safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">` : holder(label(c), 'big', c.x)}</div>
+    <div>${!c.x && safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
+      : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
+      ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label><input type="file" id="myPic" accept="image/*" hidden>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
+        ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
     <div>
       <h2 id="mTitle">${esc(c.name)}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
@@ -1190,6 +1306,7 @@ function drawModal(c) {
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
+        ${mp ? '<dt>Picture</dt><dd>your own photo, kept on this device</dd>' : ''}
         ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}</dl>
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
@@ -1237,6 +1354,8 @@ async function refreshPrices(btn) {
       const c = m.card, have = db.cards[c.id];
       if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
       delete db.cards[id]; swapped++;
+      // her picture goes with it (the library may add a set before it has pictures of it); the library's own wins once it has one
+      if (pics[id] && !pics[c.id]) { pics[c.id] = pics[id]; delete pics[id]; savePics(); }
     });
     // cards saved from the old card library
     if (Object.values(db.cards).some(o => isOld(o.c))) { say('Moving cards to the new card library…'); await moveOld(); }
@@ -1253,7 +1372,8 @@ async function refreshPrices(btn) {
   render();
 }
 function exportBackup() {
-  const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' });
+  const keep = {}; for (const id of Object.keys(pics)) if ((db.cards[id] || db.wish[id]) && mine(id)) keep[id] = pics[id];
+  const blob = new Blob([JSON.stringify(Object.assign({}, db, Object.keys(keep).length ? { pics: keep } : {}), null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `card-binder-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -1265,6 +1385,9 @@ function importBackup(file) {
       if (!d || typeof d.cards !== 'object') throw 0;
       for (const o of Object.values(d.cards)) if (!o || !o.c || !o.c.id || !o.c.set) throw 0;
       const n = Object.keys(d.cards).length;
+      const got = d.pics && typeof d.pics === 'object' ? d.pics : {}; delete d.pics;
+      pics = {}; for (const [id, u] of Object.entries(got)) if (okPic(u)) pics[id] = u;
+      if (!savePics()) { pics = {}; savePics(); toast('The pictures in that backup didn’t fit on this device.'); }
       db = Object.assign(blank(), d); save(); render(); toast(`Loaded a backup with ${n} different card${n === 1 ? '' : 's'}`);
       moveOld().catch(() => {});
     } catch (e) { toast('That file isn’t a Card Binder backup.'); }
@@ -1292,13 +1415,14 @@ function render(bg) {
   badge();
 }
 let lastView = '';
-window.addEventListener('hashchange', () => { const v = route().join('-'); if (v !== lastView) { window.scrollTo(0, 0); lastView = v; } closeModal(); render(); });
+window.addEventListener('hashchange', () => { const v = route().join('-'); if (v !== lastView) { window.scrollTo(0, 0); lastView = v; } closeCrop(); closeModal(); render(); });
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,label'); if (!t) { if (e.target.id === 'scrim') closeModal(); return; }
   if (t.dataset.quick) { e.stopPropagation(); addCard(t.dataset.quick); render(); return; }
   if (t.dataset.card) { openCard(t.dataset.card); return; }
   if (t.id === 'mClose' || t.hasAttribute('data-close')) { closeModal(); return; }
+  if (t.id === 'picDel' && modalId) { delete pics[modalId]; savePics(); render(); toast('Picture removed'); return; }
   if (t.dataset.addm) { addCard(t.dataset.addm, modalVer); render(); return; }
   if (t.dataset.wish) { const c = found.get(t.dataset.wish) || db.wish[t.dataset.wish]; if (db.wish[c.id]) delete db.wish[c.id]; else db.wish[c.id] = c; save(); render(); return; }
   if (t.dataset.qty && modalId) { const o = own(modalId); o.q += +t.dataset.qty; const name = o.c.name; if (o.q <= 0) { found.set(modalId, o.c); delete db.cards[modalId]; toast(`Took ${name} out of the binder`); } snapshot(); save(); render(); return; }
@@ -1329,7 +1453,7 @@ document.addEventListener('click', e => {
   if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });
 document.addEventListener('toggle', e => { const c = e.target.classList; if (!c) return; if (c.contains('filters') && small()) bf.open = e.target.open; if (c.contains('keyd')) ph.open = e.target.open; if (c.contains('rarb')) setView.open = e.target.open; }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalId) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (crop) closeCrop(); else if (modalId) closeModal(); });
 function phItem(j, i) { const job = ph.jobs.find(x => x.id === j); return job && job.cards[i]; }
 document.addEventListener('submit', e => {
   if (e.target.id === 'pkForm') {
@@ -1347,6 +1471,7 @@ document.addEventListener('change', e => {
   else if (id === 'sSet') { addState.set = e.target.value; addState.q = $('#sQ').value; if (addState.q.trim()) runSearch(false); return; }
   else if (id === 'rate') { const r = parseFloat(e.target.value); if (r > 0.5 && r < 3) { db.cur.rate = r; save(); render(); } return; }
   else if (id === 'import') { if (e.target.files[0]) importBackup(e.target.files[0]); return; }
+  else if (id === 'myPic') { const f = e.target.files[0]; if (f && modalId) cropPic(modalId, f); e.target.value = ''; return; }
   else if (id === 'snap' || id === 'pick') { const fs = e.target.files; if (fs && fs.length) photoFiles(fs); return; }
   else if (e.target.dataset.pht) { const [j, i] = e.target.dataset.pht.split(':').map(Number); const it = phItem(j, i); if (it) { it.pick = e.target.checked; render(); } return; }
   else if (e.target.dataset.phv) { const [j, i] = e.target.dataset.phv.split(':').map(Number); const it = phItem(j, i); if (it) { it.v = e.target.value; render(); } return; }

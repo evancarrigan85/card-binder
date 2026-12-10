@@ -20,7 +20,7 @@ picture library where it has one, and says so on the card. Until December 2026 s
 Pokémon TCG API, which is deprecated (its keys end 1 March 2027); a collection saved then is moved to TCGdex's card ids
 the next time the page opens. See [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and
 what was tested. The collection is saved in the browser on that device only (`localStorage`);
-**Value → Save a backup** downloads it as a file, and **Load a backup** brings it back.
+**Value → Save a backup** downloads it, with any pictures she added, as a file, and **Load a backup** brings it back.
 
 ## Adding cards by photo
 
@@ -36,6 +36,14 @@ into the binder until she taps **Add**. The photo is not kept.
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture, price
 or rarity — and every **Refresh prices** looks for them again, swapping in the real card once the library has it.
+
+**Her own pictures.** A card in the binder or wishlist that has no picture — added as printed, or one the library has
+no picture of — can show her own: **Add a picture** on the card opens the camera or her photos, and she moves and zooms
+the photo under a card-shaped frame (drag, pinch, the zoom slider, or **Turn** for a sideways photo). What is inside
+the frame is kept as a 360 × 503 JPEG, which drops the photo's location data. Pictures are saved in that browser only,
+under their own key (`cardbinder.pics`) so the collection itself stays small, and go into backups with it. The
+library's picture always wins: once it has one, hers is no longer shown, and it is cleared the next time the page opens
+after the card leaves the binder and wishlist.
 
 It needs a **Claude API key**, which a grown-up sets up once on each device: make one in the Claude Console
 (platform.claude.com → API keys), give the workspace a **small monthly spending limit**, and paste it into **Add cards →

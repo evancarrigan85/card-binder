@@ -241,19 +241,65 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
     await pg.goto(base + '#set-x-m26-15');
     ok(`${label}: its set page says the library doesn't have the set yet`, /doesn’t have this set yet/.test(await pg.textContent('#main')) && (await pg.locator('.grid > .tile').count()) === 1);
+    // her own picture for a card the library has no picture of: pick a photo, fit the frame, keep it
+    const EV = 'x-m26-15-13-eevee';
+    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await pg.click(`.pocket[data-card="${EV}"]`);
+    await pg.waitForSelector('label[for=myPic]');
+    ok(`${label}: a card with no picture offers to add one`, /Add a picture/.test(await pg.textContent('label[for=myPic]')) && /no picture of this card yet/.test(await pg.textContent('.sheet')));
+    await pg.setInputFiles('#myPic', photo);
+    await pg.waitForSelector('.crop #cropC');
+    const cropShot = () => pg.evaluate(() => document.querySelector('#cropC').toDataURL());
+    const z0 = +(await pg.inputValue('#cropZ')); const s0 = await cropShot();
+    await pg.click('#cropIn'); await pg.click('#cropIn');
+    const z1 = +(await pg.inputValue('#cropZ')); const s1 = await cropShot();
+    const vb = await pg.locator('#cropV').boundingBox();
+    await pg.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2); await pg.mouse.down();
+    await pg.mouse.move(vb.x + vb.width / 2 + 60, vb.y + vb.height / 2 + 40, { steps: 6 }); await pg.mouse.up();
+    const s2 = await cropShot();
+    ok(`${label}: the frame zooms in (${z0} → ${z1}) and the photo moves under it`, z1 > z0 && s1 !== s0 && s2 !== s1);
+    const cw = await pg.evaluate(() => { const b = document.querySelector('.cropbox').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0; });
+    ok(`${label}: the picture cutter fits the screen`, cw);
+    await pg.screenshot({ path: `${out}/${label}-crop.png` });
+    await pg.click('#cropOk');
+    await pg.waitForSelector('.crop', { state: 'detached' });
+    const mineNow = await pg.evaluate(id => { const u = JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')[id]; if (!u) return null;
+      return new Promise(r => { const i = new Image(); i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight, kb: Math.round(u.length / 1024) }); i.onerror = () => r(null); i.src = u; }); }, EV);
+    ok(`${label}: the picture is kept on the device, card-shaped (${mineNow && `${mineNow.w}×${mineNow.h}, ${mineNow.kb} KB`})`, !!mineNow && mineNow.w === 360 && mineNow.h === 503 && mineNow.kb < 200);
+    ok(`${label}: the card view and the binder show it, and say whose it is`, /^data:image\/jpeg/.test(await pg.getAttribute('.sheet img.big', 'src')) && /your own photo, kept on this device/.test(await pg.textContent('.sheet'))
+      && /Change picture/.test(await pg.textContent('label[for=myPic]')) && /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
+    ok(`${label}: the collection itself stays small`, !/data:image/.test(await pg.evaluate(() => localStorage.getItem('cardbinder.v1'))));
+    await pg.click('#mClose'); await pg.reload(); await pg.waitForSelector('.binder');
+    ok(`${label}: the picture is still there after the page reloads`, /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
+    await pg.goto(base + '#value'); await pg.waitForSelector('#export');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#export')]);
+    const bk = await dl.path(); const bj = JSON.parse(fs.readFileSync(bk, 'utf8'));
+    ok(`${label}: a backup carries the picture`, bj.pics && /^data:image\/jpeg/.test(bj.pics[EV] || '') && !!bj.cards[EV]);
+    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await pg.click(`.pocket[data-card="${EV}"]`); await pg.waitForSelector('#picDel'); await pg.click('#picDel');
+    ok(`${label}: Remove picture takes it out again`, await pg.locator('.sheet .alt.xc').count() === 1 && /Add a picture/.test(await pg.textContent('label[for=myPic]'))
+      && await pg.evaluate(id => !JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')[id], EV));
+    await pg.click('#mClose'); await pg.goto(base + '#value'); await pg.waitForSelector('#import', { state: 'attached' });
+    await pg.setInputFiles('#import', bk);
+    await pg.waitForSelector('.toast >> text=/Loaded a backup/');
+    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    ok(`${label}: loading the backup brings the picture back`, /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     // a card added as printed whose set the library has after all is swapped in by Refresh prices. The page is still
     // saving the prices it fetched for the cards just added, so wait until it is quiet, then plant the card and reload.
     await pg.waitForLoadState('networkidle'); await pg.waitForTimeout(1000);
     await pg.evaluate(() => { const db = JSON.parse(localStorage.getItem('cardbinder.v1')); db.cards['x-twm-167-38-chandelure'] = { q: 1, v: '', at: Date.now(), c: {
       id: 'x-twm-167-38-chandelure', name: 'Chandelure', no: '38', rarity: 'Not in the card library yet', types: [], sup: '', sub: [], artist: '', img: '', big: '', p: {}, x: true,
       set: { id: 'x-twm-167', name: 'Set TWM', series: 'Not in the card library yet', pt: 167, t: 167, date: '', sym: '', code: 'TWM' },
-      g: { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo' } } }; localStorage.setItem('cardbinder.v1', JSON.stringify(db)); });
+      g: { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo' } } }; localStorage.setItem('cardbinder.v1', JSON.stringify(db));
+      const pp = JSON.parse(localStorage.getItem('cardbinder.pics') || '{}'); pp['x-twm-167-38-chandelure'] = pp['x-m26-15-13-eevee']; localStorage.setItem('cardbinder.pics', JSON.stringify(pp)); });
     await pg.reload(); await pg.goto(base + '#value'); await pg.waitForSelector('#refresh');
     ok(`${label}: (the planted card is there)`, await pg.evaluate(() => !!JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-twm-167-38-chandelure']));
     await pg.click('#refresh');
     const rt = await (await pg.waitForSelector('.toast >> text=/Prices checked|Could not/', { timeout: 120000 })).textContent();
     ok(`${label}: Refresh prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
       && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv06-038'].q === 2 && !!c['x-m26-15-13-eevee']; }));
+    ok(`${label}: her picture of a swapped card goes with it, and the library's own picture still shows`, await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('cardbinder.pics')); return !p['x-twm-167-38-chandelure'] && /^data:image/.test(p['sv06-038'] || '') && /^data:image/.test(p['x-m26-15-13-eevee'] || ''); })
+      && await pg.evaluate(() => { location.hash = 'binder'; return new Promise(r => setTimeout(() => r(/assets\.tcgdex\.net/.test((document.querySelector('.pocket[data-card="sv06-038"] img') || {}).src || '')), 300)); }));
     await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });
