@@ -21,6 +21,11 @@ async function pocketsAll(p, base) {
   return n;
 }
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'ok   ' : 'FAIL ') + name); };
+// a card view is closed once it is gone and the step it added to the browser's history has been taken back
+const shutDone = p => p.waitForFunction(() => !document.querySelector('#modal .sheet') && !(history.state && history.state.card), null, { timeout: 5000 }).then(() => true, () => false);
+async function closeCard(p) { await p.click('#mClose'); return shutDone(p); }
+// the width and height of a JPEG, from its frame header
+function jpegSize(b) { for (let i = 2; i < b.length - 9; i++) if (b[i] === 0xFF && b[i + 1] >= 0xC0 && b[i + 1] <= 0xC2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; return [0, 0]; }
 const srv = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0]));
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(b); } });
@@ -68,7 +73,7 @@ const srv = http.createServer((q, r) => {
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });
-    await page.click('#mClose');
+    await closeCard(page);
     await page.fill('#sQ', '038/167'); await page.click('#sForm button[type=submit]');
     await page.waitForSelector('[data-card="sv06-038"]', { timeout: 60000 });
     ok(`${label}: the number as printed, with its zero, finds Chandelure`, (await page.locator('.grid > .tile').count()) === 1);
@@ -79,7 +84,7 @@ const srv = http.createServer((q, r) => {
     await page.click('[data-ver="reverseHolofoil"]');
     ok(`${label}: choosing reverse holo changes the price shown`, /Reverse holo/.test(await page.textContent('.sheet .price + span, .sheet')));
     await page.screenshot({ path: `${out}/${label}-trend.png` });
-    await page.click('#mClose');
+    await closeCard(page);
     await page.fill('#sQ', 'Charizard ex'); await page.click('#sForm button[type=submit]');
     await page.waitForSelector('[data-card="sv03.5-199"]', { timeout: 60000 });
     await page.click('[data-quick="sv03.5-199"]');
@@ -136,7 +141,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a Trainer Gallery card gets its picture from pokemontcg.io's picture library`, (await tg.getAttribute('src')) === 'https://images.pokemontcg.io/swsh11tg/TG05.png');
     await page.click('[data-card="swsh11tg-TG05"]');
     ok(`${label}: and its card view says where the picture is from`, /Pokémon TCG API’s picture library/.test(await page.textContent('.sheet')) && /Trainer Gallery Rare Holo/.test(await page.textContent('.sheet')));
-    await page.click('#mClose');
+    await closeCard(page);
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
     const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
     ok(`${label}: rarity guide lists every rarity (${rrows.length})`, rrows.length >= 40 && ['Rare Holo V', 'Trainer Gallery Rare Holo', 'Secret Rare', 'Special Illustration Rare', 'Rare BREAK'].every(r => rrows.includes(r)));
@@ -209,7 +214,37 @@ const srv = http.createServer((q, r) => {
       const sh = await hp.textContent('.sheet');
       ok(`${label}: Chandelure 038/167 is a Rare with a shiny picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a shiny \(holofoil\) picture/.test(sh)
         && await hp.getAttribute('.sheet [data-ver="holofoil"]', 'aria-pressed') === 'true');
-      await hp.click('#mClose');
+      // closing it: the ✕ stays put however far down the card is scrolled, a phone has a Close bar and the dark strip above
+      // it, a tap outside and Escape work, and Back closes the card instead of leaving the binder
+      const scrolls = await hp.$eval('#modal .sheet', s => { s.scrollTop = s.scrollHeight; return s.scrollHeight > s.clientHeight + 20; });
+      const xOn = await hp.evaluate(() => { const b = document.querySelector('#mClose').getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return b.top >= 0 && b.bottom <= innerHeight && b.width >= 44 && !!e && !!e.closest('#mClose'); });
+      ok(`${label}: the card's ✕ is still on screen when the card is scrolled to the bottom${scrolls ? '' : ' (it fits without scrolling)'}`, xOn && (label === 'desktop' || scrolls));
+      if (label === 'phone') {
+        ok(`${label}: a wide Close bar sits under the card`, await hp.evaluate(() => { const b = document.querySelector('.shutbar .btn').getBoundingClientRect(); return b.bottom <= innerHeight && b.width >= 300 && b.height >= 48; }));
+        await hp.screenshot({ path: `${out}/${label}-card-close.png` });
+        await hp.evaluate(() => { const t = document.createElement('div'); t.className = 'toast'; t.id = 'probeToast'; t.textContent = 'A message'; document.body.appendChild(t); });
+        ok(`${label}: a message shows above the Close bar, not over it`, await hp.evaluate(() => document.querySelector('#probeToast').getBoundingClientRect().bottom <= document.querySelector('.shutbar').getBoundingClientRect().top));
+        await hp.evaluate(() => document.querySelector('#probeToast').remove());
+        await hp.click('.shutbar .btn'); ok(`${label}: Close closes it`, await shutDone(hp));
+        await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet');
+        await hp.touchscreen.tap(195, 22); ok(`${label}: so does a tap on the dark strip above it`, await shutDone(hp));
+      } else {
+        await hp.mouse.click(30, 450); ok(`${label}: a click outside the card closes it`, await shutDone(hp));
+      }
+      await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet');
+      await hp.keyboard.press('Escape'); ok(`${label}: Escape closes it`, await shutDone(hp));
+      await hp.goBack(); await hp.waitForTimeout(300);
+      ok(`${label}: once it is closed, Back isn't spent on it: it goes where she was before (${hp.url().replace(/^.*#/, '#')})`, /#add$/.test(hp.url()));
+      await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
+      await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet');
+      await hp.goBack();
+      ok(`${label}: Back (or a swipe back) closes the card and stays in the binder`, await shutDone(hp) && /#binder$/.test(hp.url()) && await hp.locator('.leaf .sec').count() > 0);
+      await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet');
+      await hp.click('.sheet a[data-close]'); await hp.waitForSelector('.sethead');
+      ok(`${label}: the card's set link opens its set`, /#set-sv06$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
+      await hp.goBack(); await hp.waitForSelector('.leaf .sec');
+      ok(`${label}: and Back from the set comes straight back to the binder`, /#binder$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
       if (label === 'phone') await hp.click('details.filters summary');
       await hp.selectOption('#bSort', 'rare'); await hp.waitForSelector('.leaf .sec >> text=Uncommon');
       const byr = await secs();
@@ -226,7 +261,7 @@ const srv = http.createServer((q, r) => {
       const sx = await hp.textContent('.sheet');
       ok(`${label}: her answer sorts it: no symbol makes it a promo, and it is a Darkness Pokémon`, /No rarity symbol/.test(sx) && /Darkness/.test(sx) && /Symbol you picked it · type you picked it/.test(sx)
         && await hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return c.rarity === 'No rarity symbol' && c.types[0] === 'Darkness' && c.g.symBy === 'you'; }));
-      await hp.click('#mClose'); await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
+      await closeCard(hp); await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
       const byr2 = await secs();
       ok(`${label}: and it moves into the promo section (${byr2.join(' / ')})`, label === 'phone' || (byr2.includes('P Promo 3 cards') && byr2.includes('? Not known yet 4 cards')));
       await hp.goto(base + '#rarity'); await hp.waitForSelector('tbody tr');
@@ -249,6 +284,12 @@ const srv = http.createServer((q, r) => {
       // Eevee 13/17, which must not stand in for it), and a Lost Origin Rhydon that it does have
       { name: 'Eevee', number: '013/015', set_code: 'M26', rarity_symbol: 'none', type: 'Colorless', finish: 'holo', where: 'middle left', confidence: 'high' },
       { name: 'Rhydon', number: '090/196', set_code: 'LOR', finish: 'normal', where: 'middle', confidence: 'high' }] };
+    // where each card is in the test photo as it is sent: the nine cards are drawn upright on a photo stored sideways, so in
+    // the photo turned upright each card lies on its side, its top to the right. The third reading gets a box no card can have.
+    const SLOT = [0, 1, -1, 3, 4, 5];
+    const boxOf = (n, w) => { const i = SLOT[n]; if (i < 0) return { box: { left: 0, top: 0, right: 0, bottom: 0 }, top: 'up' };
+      const k = w / 3024, x0 = 200 + (i % 3) * 1300, y0 = 150 + Math.floor(i / 3) * 950;
+      return { box: { left: Math.round((3024 - y0 - 840) * k), top: Math.round(x0 * k), right: Math.round((3024 - y0) * k), bottom: Math.round((x0 + 600) * k) }, top: 'right' }; };
     await pctx.route('https://api.anthropic.com/**', async route => {
       const rq = route.request();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
@@ -272,9 +313,11 @@ const srv = http.createServer((q, r) => {
       sent.push({ headers: await rq.allHeaders(), body, url: rq.url() });
       if (mode === '401') return route.fulfill({ status: 401, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
       const refusal = mode === 'refusal';
+      const [sw] = jpegSize(Buffer.from(body.messages[0].content[0].source.data, 'base64'));
+      const reading = { note: READING.note, cards: READING.cards.map((c, n) => ({ ...c, ...boxOf(n, sw) })) };
       return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({
         id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-opus-5-5',
-        content: refusal ? [] : [{ type: 'text', text: JSON.stringify(READING) }],
+        content: refusal ? [] : [{ type: 'text', text: JSON.stringify(reading) }],
         stop_reason: refusal ? 'refusal' : 'end_turn', stop_sequence: null, usage: { input_tokens: 4700, output_tokens: 300 } }) });
     });
     const pg = await pctx.newPage();
@@ -310,7 +353,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: request turns on the refusal fallback`, b.fallbacks === 'default' && /server-side-fallback-2026-07-01/.test(rq.headers['anthropic-beta'] || ''));
     ok(`${label}: request carries the key and the browser header`, (rq.headers['x-api-key'] === KEY || rq.headers['authorization'] === 'Bearer ' + KEY) && rq.headers['anthropic-dangerous-direct-browser-access'] === 'true');
     const img = Buffer.from(((((b.messages || [])[0] || {}).content || [])[0] || {}).source?.data || '', 'base64');
-    let w = 0, h = 0; for (let i = 2; i < img.length - 9; i++) if (img[i] === 0xFF && img[i + 1] >= 0xC0 && img[i + 1] <= 0xC2) { h = img.readUInt16BE(i + 5); w = img.readUInt16BE(i + 7); break; }
+    const [w, h] = jpegSize(img);
     ok(`${label}: photo sent at the size Claude reads (${w}×${h})`, Math.max(w, h) > 1500 && Math.max(w, h) <= 2576 && Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784);
     ok(`${label}: a photo stored sideways is sent upright`, h > w);
     ok(`${label}: the reader is told a card shiny all over is a holo`, /shiny all over/.test(b.system || ''));
@@ -322,17 +365,40 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: Rhydon 090/196 LOR is found in Lost Origin`, await pg.locator('.pk.on [data-card="swsh11-090"]').count() === 1);
     ok(`${label}: Eevee 013/015 M26 is not mistaken for another set's Eevee`, (await pg.locator('.pk [data-card^="pop"], .pk [data-card^="20"]').count()) === 0);
     const rev = await pg.textContent('.review');
-    ok(`${label}: it is ticked to add as printed, and the list says why once`, await pg.locator('.pk.on .alt.xc:has-text("Eevee")').count() === 1 && /1 card here is from set M26, which the card library doesn’t have yet/.test(rev));
+    ok(`${label}: it is ticked to add as printed, and the list says why once`, await pg.locator('.pk.on [data-card="x-m26-15-13-eevee"]').count() === 1 && /1 card here is from set M26, which the card library doesn’t have yet\. It’s added as printed, without a price, and its picture is from your photo/.test(rev.replace(/\s+/g, ' ')));
     if (!/1 card here is from set M26/.test(rev)) console.log('     review list:', rev.replace(/\s+/g, ' ').slice(0, 900));
     ok(`${label}: retake advice is shown`, await pg.locator('text=/some glare/').isVisible());
     ok(`${label}: one button adds the cards it is sure of`, /^Add 4 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    // a picture for every card the library has no picture of, cut from her photo where Claude marked it
+    const rs = ((((b.output_config || {}).format || {}).schema || { properties: { cards: { items: { required: [] } } } }).properties.cards.items);
+    ok(`${label}: the reader is told the photo's size and asked where each card is and which way it faces`,
+      ((((b.messages || [])[0] || {}).content || [])[1] || {}).text === `Read the cards in this photo. It is ${w} × ${h} pixels.` && ['box', 'top'].every(k => rs.required.includes(k)));
+    const EVR = '.pk:has([data-card="x-m26-15-13-eevee"])';
+    const cutSrc = await pg.getAttribute(`${EVR} .pkimg img`, 'src');
+    const look = src => pg.evaluate(src => new Promise(r => { const i = new Image(); i.onerror = () => r(null); i.onload = () => {
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data, at = (x, y) => { const k = (y * c.width + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
+      const card = ([R, G, B]) => R > 200 && G > 170 && B < 120;
+      let top = 0, low = 0, left = 0, right = 0;
+      for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) { const [R, G, B] = at(x, y); if (R + G + B < 200) { if (y < c.height / 4) top++; if (y > c.height / 2) low++; if (x < c.width / 2) left++; else right++; } }
+      r({ w: c.width, h: c.height, mid: card(at(c.width >> 1, c.height >> 1)), corners: [at(8, 8), at(c.width - 9, 8), at(8, c.height - 9), at(c.width - 9, c.height - 9)].every(card), top, low, left, right }); }; i.src = src; }), src);
+    const px = cutSrc ? await look(cutSrc) : null;
+    ok(`${label}: Eevee, which the library has no picture of, gets its picture cut from the photo: the whole card, stood upright (${JSON.stringify(px)})`,
+      /^data:image\/jpeg/.test(cutSrc || '') && !!px && px.w === 360 && px.h === 503 && px.mid && px.corners && px.top > 20 && px.low === 0 && px.left > px.right);
+    ok(`${label}: the list says where its picture comes from, and offers to fix it or go without`, /Its picture is cut from this photo/.test(await pg.textContent(EVR))
+      && await pg.locator(`${EVR} [data-phfix]`).count() === 1 && await pg.locator(`${EVR} [data-phnocut]`).count() === 1);
+    ok(`${label}: a card the library has a picture of keeps the library's`, /assets\.tcgdex\.net/.test(await pg.getAttribute('.pk:has([data-card="swsh11-090"]) .pkimg img', 'src') || '')
+      && await pg.locator('.pk:has([data-card="swsh11-090"]) [data-phfix]').count() === 0);
     await pg.screenshot({ path: `${out}/${label}-photo.png`, fullPage: true });
     await pg.locator('[data-pho]').first().click();
     ok(`${label}: picking a choice adds it to the list`, /^Add 5 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
     await pg.click('#phAdd');
-    ok(`${label}: all added at once`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards/.test(await pg.textContent('.toast')));
+    ok(`${label}: all added at once, Eevee with its picture`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards to your collection, 1 with a picture from your photo/.test(await pg.textContent('.toast'))
+      && await pg.evaluate(u => JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')['x-m26-15-13-eevee'] === u, cutSrc));
     ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv06-038'].v === 'reverseHolofoil'));
-    ok(`${label}: the photo is not kept on the device`, await pg.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) n += (localStorage.getItem(localStorage.key(i)) || '').length; return n < 60000 && !/\/9j\//.test(JSON.stringify(localStorage)); }));
+    ok(`${label}: the photo itself is not kept on the device, only Eevee's card-sized cut`, await pg.evaluate(() => { let n = 0, jpeg = false;
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), v = localStorage.getItem(k) || ''; if (k !== 'cardbinder.pics') { n += v.length; jpeg = jpeg || /\/9j\//.test(v); } }
+      const p = JSON.parse(localStorage.getItem('cardbinder.pics') || '{}'); return n < 60000 && !jpeg && JSON.stringify(Object.keys(p)) === '["x-m26-15-13-eevee"]' && p['x-m26-15-13-eevee'].length < 120000; }));
     await pg.click('.toast .undo');
     ok(`${label}: Undo takes the whole photo's cards back out`, (await pg.textContent('#nCards')) === '0');
     // the same photo again, kept this time
@@ -343,10 +409,28 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: kept: four cards`, (await pg.textContent('#nCards')) === '4');
     const ub = await pg.$eval('.toast .undo', e => [e.offsetWidth, e.scrollWidth, e.getBoundingClientRect().right <= innerWidth]);
     ok(`${label}: the Undo button is whole (${ub})`, ub[0] >= ub[1] && ub[2]);
+    // her cards from before pictures were cut have none: a new photo of one gives it its picture straight away
+    await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('cardbinder.pics') || '{}'); delete p['x-m26-15-13-eevee']; localStorage.setItem('cardbinder.pics', JSON.stringify(p)); });
+    await pg.reload(); await pg.waitForSelector('label[for=pick]');
     await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/6 cards found/', { timeout: 120000 });
     await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
     ok(`${label}: cards already in the binder say so, in case it's the same card again`, (await pg.locator('.pk .have').count()) === 4 && /Already in your binder/.test(await pg.textContent('.pk:has([data-card="sv06-038"])')));
+    const pnow = () => pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')['x-m26-15-13-eevee'] || '');
+    const p1 = await pnow();
+    ok(`${label}: a card already in her binder without a picture gets it from the new photo straight away`, /Its picture is added to your binder, cut from this photo/.test(await pg.textContent(EVR)) && /^data:image\/jpeg/.test(p1));
+    await pg.click(`${EVR} [data-phfix]`); await pg.waitForSelector('.crop #cropC');
+    ok(`${label}: Fix picture opens the picture cutter framed on the card`, await pg.evaluate(() => {
+      const C = document.querySelector('#cropC'), F = document.querySelector('#cropF'), V = document.querySelector('#cropV'), g = C.getContext('2d'), d = C.width / V.clientWidth;
+      const at = (x, y) => [...g.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data], card = ([R, G, B]) => R > 200 && G > 170 && B < 120;
+      const l = F.offsetLeft, t = F.offsetTop, w = F.offsetWidth, h = F.offsetHeight;
+      return [at(l + w / 2, t + h / 2), at(l + 8, t + 8), at(l + w - 8, t + 8), at(l + 8, t + h - 8), at(l + w - 8, t + h - 8)].every(card); }));
+    await pg.screenshot({ path: `${out}/${label}-fixcut.png` });
+    await pg.click('#cropIn'); await pg.click('#cropOk'); await pg.waitForSelector('.crop', { state: 'detached' });
+    const p2 = await pnow();
+    ok(`${label}: and the fixed picture is the one kept`, /^data:image\/jpeg/.test(p2) && p2 !== p1 && /Picture changed/.test(await pg.textContent('.toast')) && (await pg.getAttribute(`${EVR} .pkimg img`, 'src')) === p2);
+    await pg.click(`${EVR} [data-phnocut]`);
+    ok(`${label}: No picture takes it off again`, !(await pnow()) && /No picture\./.test(await pg.textContent(EVR)) && await pg.locator(`${EVR} [data-phcut]`).count() === 1);
     await pg.click('#phClear');
     await toPocket(pg, base, '.pocket .alt.xc');
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
@@ -395,7 +479,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: the card view and the binder show it, and say whose it is`, /^data:image\/jpeg/.test(await pg.getAttribute('.sheet img.big', 'src')) && /your own photo, kept on this device/.test(await pg.textContent('.sheet'))
       && /Change picture/.test(await pg.textContent('label[for=myPic]')) && /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     ok(`${label}: the collection itself stays small`, !/data:image/.test(await pg.evaluate(() => localStorage.getItem('cardbinder.v1'))));
-    await pg.click('#mClose'); await pg.reload(); await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
+    await closeCard(pg); await pg.reload(); await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     ok(`${label}: the picture is still there after the page reloads`, /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     await pg.goto(base + '#value'); await pg.waitForSelector('#export');
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#export')]);
@@ -405,7 +489,7 @@ const srv = http.createServer((q, r) => {
     await pg.click(`.pocket[data-card="${EV}"]`); await pg.waitForSelector('#picDel'); await pg.click('#picDel');
     ok(`${label}: Remove picture takes it out again`, await pg.locator('.sheet .alt.xc').count() === 1 && /Add a picture/.test(await pg.textContent('label[for=myPic]'))
       && await pg.evaluate(id => !JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')[id], EV));
-    await pg.click('#mClose'); await pg.goto(base + '#value'); await pg.waitForSelector('#import', { state: 'attached' });
+    await closeCard(pg); await pg.goto(base + '#value'); await pg.waitForSelector('#import', { state: 'attached' });
     await pg.setInputFiles('#import', bk);
     await pg.waitForSelector('.toast >> text=/Loaded a backup/');
     await toPocket(pg, base, `.pocket[data-card="${EV}"]`);

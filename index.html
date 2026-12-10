@@ -85,10 +85,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-weight:800;font-size:13px;background:var(--sleeve);white-space:nowrap}
 .tier{font-family:Fredoka,sans-serif;letter-spacing:1px}
 /* modal */
+/* the card view: its close button sits on the frame, not in what scrolls, so it is always there; on a phone the card
+   comes up from the bottom with a Close bar under it, and the dark strip above it closes it too */
 .scrim{position:fixed;inset:0;background:rgba(10,20,24,.6);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
-.sheet{background:var(--page);border-radius:20px;max-width:880px;width:100%;max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:22px;position:relative}
+.sheetw{position:relative;background:var(--page);border-radius:20px;max-width:880px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.sheet{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:22px 70px 22px 22px}
+.shutbar{display:none}
 .sheet .big{width:100%;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);aspect-ratio:63/88;object-fit:cover;background:var(--sleeve)}
-.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--sleeve);font-size:22px;font-weight:800}
+.x{position:absolute;top:10px;right:10px;z-index:2;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--page);color:var(--ink);font-size:22px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0}
 .facts dt{color:var(--mute);font-weight:700}.facts dd{margin:0}
 .printed{background:var(--sleeve);border-radius:12px;padding:12px;margin:0 0 12px}
@@ -100,7 +104,10 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .seg button{border:2px solid var(--line);background:none;border-radius:20px;padding:6px 12px;min-height:40px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--cover);border-color:var(--cover);color:#fff}
 .note{background:var(--sleeve);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
-@media(max-width:700px){.sheet{grid-template-columns:1fr;padding:16px}.sheet .big{max-width:240px;margin:0 auto;display:block}}
+@media(max-width:700px){.scrim{align-items:flex-end;padding:52px 0 0}.sheetw{border-radius:20px 20px 0 0;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px)}
+  .sheet{grid-template-columns:1fr;padding:16px}.sheet .big{max-width:240px;margin:0 auto;display:block}
+  .shutbar{display:block;flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--page)}.shutbar .btn{width:100%;justify-content:center;min-height:50px;font-size:17px}
+  body:has(#modal .shutbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
 /* value */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
 .kpi{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
@@ -165,7 +172,7 @@ th{font-size:13px;color:var(--mute)}
 .ck b{flex:1;min-width:0}
 .ck .ok{color:#2e8b57;font-weight:800;font-size:13px}
 .ck .btn{min-height:36px;padding:6px 10px;font-size:14px}
-.have{color:#8a5300;font-weight:700}
+.have{color:#8a5300;font-weight:700}.cutok{color:var(--good);font-weight:700}.nw{white-space:nowrap}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .snaphead>div:first-child{flex:1 1 320px}
@@ -832,7 +839,11 @@ async function shrink(file) {
     bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = URL.createObjectURL(file); });
   }
   const w0 = bmp.width, h0 = bmp.height;
-  const k = Math.min(1, 2576 / Math.max(w0, h0), Math.sqrt(4600 * 784 / (w0 * h0)));
+  // the largest size Claude reads without shrinking it again (2576 px a side, 4784 squares of 28 px), so the places it
+  // gives for each card are places in this very picture
+  const fits = (w, h) => Math.ceil(w / 28) * 28 <= 2576 && Math.ceil(h / 28) * 28 <= 2576 && Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784;
+  let k = Math.min(1, 2576 / Math.max(w0, h0), Math.sqrt(4600 * 784 / (w0 * h0)));
+  while (!fits(Math.max(1, Math.round(w0 * k)), Math.max(1, Math.round(h0 * k)))) k *= 0.99;
   const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
@@ -840,7 +851,7 @@ async function shrink(file) {
   const tk = 140 / Math.max(w, h);
   const tc = document.createElement('canvas'); tc.width = Math.round(w * tk); tc.height = Math.round(h * tk);
   tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
-  return { data, w, h, thumb: tc.toDataURL('image/jpeg', 0.7) };
+  return { data, w, h, cv, thumb: tc.toDataURL('image/jpeg', 0.7) };
 }
 // what the symbol printed after a card's number says, as Scarlet & Violet and later sets print it
 const PRINTED = { none: 'No rarity symbol', circle: 'Common', diamond: 'Uncommon', star: 'Rare', two_black_stars: 'Double Rare', two_silver_stars: 'Ultra Rare',
@@ -852,13 +863,17 @@ const READ_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['cards', 'note'],
   properties: {
     cards: { type: 'array', items: {
-      type: 'object', additionalProperties: false, required: ['name', 'number', 'set_code', 'rarity_symbol', 'type', 'finish', 'where', 'confidence'],
+      type: 'object', additionalProperties: false, required: ['name', 'number', 'set_code', 'rarity_symbol', 'type', 'finish', 'where', 'box', 'top', 'confidence'],
       properties: {
         name: { type: 'string' }, number: { type: 'string' }, set_code: { type: 'string' },
         rarity_symbol: { type: 'string', enum: [...Object.keys(PRINTED), 'unsure'] },
         type: { type: 'string', enum: [...PTYPES, 'unsure'] },
         finish: { type: 'string', enum: ['holo', 'reverse_holo', 'normal', 'unsure'] },
-        where: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }
+        where: { type: 'string' },
+        box: { type: 'object', additionalProperties: false, required: ['left', 'top', 'right', 'bottom'],
+          properties: { left: { type: 'integer' }, top: { type: 'integer' }, right: { type: 'integer' }, bottom: { type: 'integer' } } },
+        top: { type: 'string', enum: ['up', 'right', 'down', 'left'] },
+        confidence: { type: 'string', enum: ['high', 'medium', 'low'] }
       } } },
     note: { type: 'string' }
   }
@@ -872,6 +887,8 @@ For every card whose front is visible, give:
 - type: for a Pokémon, the type of the energy symbol at the top right (Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon or Colorless); "Trainer" or "Energy" for those cards; "unsure" if it is unclear.
 - finish: "holo" if the picture is shiny (including cards that are shiny all over, picture and border alike), "reverse_holo" if the card is shiny everywhere except the picture, "normal" if nothing is shiny, "unsure" if the photo can't show it.
 - where: a few words on where it is in the photo, like "top left" or "middle".
+- box: the card's outer edges in the photo, in pixels of the photo (its size is given with it), counted from its top left corner: left, top, right, bottom. Take in the whole card, border and all, and nothing around it.
+- top: which way the top of the card (the end with its name) points in the photo: "up", "right", "down" or "left".
 - confidence: "high" when name and number are both clearly legible, "medium" when one is partly legible, "low" otherwise.
 List the cards in reading order: left to right, top to bottom. Leave out card backs and anything that is not a card. A card too blurry to read is still listed, with what can be read and confidence "low".
 note: one short sentence of advice for a retake if something got in the way (glare, blur, a card cut off), otherwise an empty string.`;
@@ -887,7 +904,7 @@ async function readPhoto(img) {
       system: READ_SYSTEM,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.data } },
-        { type: 'text', text: 'Read the cards in this photo.' }] }]
+        { type: 'text', text: `Read the cards in this photo. It is ${img.w} × ${img.h} pixels.` }] }]
     });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new Error('The photo reader key isn’t working. A grown-up can check it under “Photo reader settings”.');
@@ -1111,22 +1128,68 @@ async function photoFiles(files) {
   ph.jobs = ph.jobs.concat(jobs); soon();
   await pool(jobs, 3, async j => {
     try {
-      const img = await shrink(j.file); j.thumb = img.thumb; soon();
+      const img = await shrink(j.file); j.thumb = img.thumb; j.src = img.cv; soon();
       const out = await readPhoto(img);
       j.note = String(out.note || '').slice(0, 200);
-      j.cards = out.cards.slice(0, 40).map(g => ({ g, status: 'looking', card: null, options: [], pick: false, v: '' }));
+      j.cards = out.cards.slice(0, 40).map(g => ({ g, status: 'looking', card: null, options: [], pick: false, v: '', cut: '', rect: null, saved: '', nocut: false }));
+      for (const it of j.cards) { const r = cardRect(img.w, img.h, it.g.box, it.g.top); if (r) { it.rect = r; it.cut = cutCard(turnPhoto(j, it.g.top), r); } }
       j.status = 'matching'; soon();
       await pool(j.cards, 4, async it => {
         await lookUp(it);
         if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
         else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
-        soon();
+        keepCut(it); soon();
       });
       j.status = 'done';
     } catch (e) { j.status = 'error'; j.err = e.message === 'image' ? 'This file isn’t a photo the browser can open. Try a JPEG or PNG.' : e.message === 'sdk' ? 'The photo reader didn’t load. Check the internet and try again.' : e.message; }
     delete j.file; soon();
   });
 }
+/* ---------- a picture of each card, cut from her photo ----------
+   Claude marks where each card is in the photo and which way it faces. A card the library has no picture of gets that
+   part of the photo, stood upright and cut to a card's shape (360 × 503, like the pictures she cuts herself). It shows in
+   the list to check, “Fix picture” opens the picture cutter right on it, and only the cut is kept, on this device. The
+   photo itself stays in memory while the list is open and is gone once the cards are added or the list is cleared. */
+const needPic = c => !!c && (!!c.x || !safeUrl(c.img));
+// her photo turned so that a card whose top points this way stands upright (one turned copy kept per way)
+function turnPhoto(j, top) {
+  if (!j.src || !top || top === 'up') return j.src;
+  j.turns = j.turns || {}; if (j.turns[top]) return j.turns[top];
+  const src = j.src, q = top === 'right' ? -1 : top === 'left' ? 1 : 2, side = q !== 2;
+  const cv = document.createElement('canvas'); cv.width = side ? src.height : src.width; cv.height = side ? src.width : src.height;
+  const g = cv.getContext('2d'); g.translate(cv.width / 2, cv.height / 2); g.rotate(q * Math.PI / 2); g.drawImage(src, -src.width / 2, -src.height / 2);
+  return (j.turns[top] = cv);
+}
+// the card's box in the turned photo, widened about its middle to a card's shape (63 × 88); null if the box can't be a card
+function cardRect(w, h, b, top) {
+  if (!b || !['up', 'right', 'down', 'left'].includes(top)) return null;
+  const cl = (v, m) => Math.max(0, Math.min(m, Math.round(+v)));
+  const [x1, x2] = [cl(b.left, w), cl(b.right, w)].sort((a, c) => a - c), [y1, y2] = [cl(b.top, h), cl(b.bottom, h)].sort((a, c) => a - c);
+  if (![x1, x2, y1, y2].every(Number.isFinite)) return null;
+  const r = top === 'right' ? { x1: y1, x2: y2, y1: w - x2, y2: w - x1 } : top === 'left' ? { x1: h - y2, x2: h - y1, y1: x1, y2: x2 }
+    : top === 'down' ? { x1: w - x2, x2: w - x1, y1: h - y2, y2: h - y1 } : { x1, x2, y1, y2 };
+  let rw = r.x2 - r.x1, rh = r.y2 - r.y1;
+  if (rw < 40 || rh < 40 || rh / rw < 1.1 || rh / rw > 1.8) return null;
+  const cx = (r.x1 + r.x2) / 2, cy = (r.y1 + r.y2) / 2;
+  if (rh / rw > 88 / 63) rw = rh * 63 / 88; else rh = rw * 88 / 63;
+  return { x: cx - rw / 2, y: cy - rh / 2, w: rw, h: rh };
+}
+function cutCard(src, r) {
+  const out = document.createElement('canvas'); out.width = 360; out.height = 503;
+  const g = out.getContext('2d'), m = 360 / r.w;
+  g.fillStyle = '#ece7dc'; g.fillRect(0, 0, 360, 503); g.imageSmoothingQuality = 'high';
+  g.drawImage(src, -r.x * m, -r.y * m, src.width * m, src.height * m);
+  return out.toDataURL('image/jpeg', 0.85);
+}
+// a card already in her binder, still without a picture, gets this one straight away; one being added gets it when added
+function keepCut(it) {
+  const c = it.card;
+  if (!c || !it.cut || it.nocut || !needPic(c) || !own(c.id) || mine(c.id) || it.g.confidence === 'low') return;
+  pics[c.id] = it.cut; if (savePics()) it.saved = c.id; else { delete pics[c.id]; savePics(); }
+}
+function dropCut(it) { if (it.saved) { if (pics[it.saved] === it.cut) delete pics[it.saved]; savePics(); it.saved = ''; } }
+// what the list shows for a card: the cut from the photo when it's the card's picture, else the card's own
+const cutShown = it => { const c = it.card; return c && needPic(c) && it.cut && !it.nocut && (!mine(c.id) || it.saved === c.id) ? it.cut : ''; };
 // The card library sometimes fails a request many times in a row; a card's lookup is tried three times before it says so.
 async function lookUp(it) {
   for (let k = 0; k < 3; k++) {
@@ -1137,11 +1200,15 @@ async function lookUp(it) {
 const phPicked = () => ph.jobs.filter(j => j.status === 'done').flatMap(j => j.cards.filter(it => it.pick && it.card));
 function photoAddAll() {
   const picked = phPicked(); if (!picked.length) return;
-  const undo = undoPoint(); let n = 0;
-  for (const it of picked) { found.set(it.card.id, it.card); addCard(it.card.id, it.v, true); n++; }
+  const undo = undoPoint(); let n = 0; const got = [];
+  for (const it of picked) {
+    found.set(it.card.id, it.card); addCard(it.card.id, it.v, true); n++;
+    const u = cutShown(it); if (u && pics[it.card.id] !== u) { pics[it.card.id] = u; got.push(it.card.id); }
+  }
   snapshot(); save();
+  const room = !got.length || savePics(); if (!room) { for (const id of got) delete pics[id]; savePics(); }
   ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching');
-  render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection`, undo);
+  render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection${!got.length ? '' : room ? `, ${got.length} with a picture from your photo` : '. There’s no room on this device for their pictures'}`, undo);
   // a set the library doesn't have is looked up on the web once
   for (const sid of new Set(picked.filter(it => it.card.x).map(it => it.card.set.id))) if (!db.info[sid]) askFor(sid);
 }
@@ -1149,7 +1216,7 @@ function photoPanel() {
   const key = getKey();
   const setup = `<form id="pkForm" class="keyset"><label class="f">Photo reader key (a Claude API key)<input type="password" id="pkey" autocomplete="off" placeholder="sk-ant-…" ${key ? `value="${'•'.repeat(12)}"` : ''}></label>
       <div class="row"><button class="btn dark" type="submit">Save key</button>${key ? '<button class="btn ghost" type="button" id="pkDel">Remove key</button>' : ''}</div>
-      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when she asks, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read; this app doesn’t keep the photo.</p></form>`;
+      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when she asks, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read. This app doesn’t keep the photo: only, for a card the card library has no picture of, that card cut out of it as its picture, on this device.</p></form>`;
   return `<section class="panel snap" aria-labelledby="snapT">
     <div class="snaphead"><div><h3 id="snapT">Add by photo</h3><p class="small muted" style="margin:4px 0 0">Lay up to nine cards face up in good light, or open a binder page, and take one photo. Every card it can read comes up below to check, then add them all at once.</p></div>
     ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label><input type="file" id="snap" accept="image/*" capture="environment" hidden>
@@ -1163,8 +1230,15 @@ const CAM = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" 
 function xNote(j) {
   const xc = j.cards.filter(it => it.card && it.card.x); if (!xc.length) return '';
   const codes = [...new Set(xc.map(it => it.card.set.code).filter(Boolean))];
-  const n = xc.length, one = n === 1;
-  return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${one ? 'a picture or price' : 'pictures or prices'}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
+  const n = xc.length, one = n === 1, cut = xc.every(it => cutShown(it) || mine(it.card.id));
+  return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${cut ? (one ? 'a price' : 'prices') : one ? 'a picture or price' : 'pictures or prices'}${cut ? `, and ${one ? 'its picture is' : 'their pictures are'} from your photo` : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
+}
+function cutLine(j, it, key) {
+  const c = it.card; if (!needPic(c) || (mine(c.id) && it.saved !== c.id) || !j.src) return '';
+  if (it.nocut) return `<br><span class="small muted">No picture.</span> <button class="linkb" data-phcut="${key}">${it.cut ? 'Use the one from this photo' : 'Cut one from this photo'}</button>`;
+  if (!it.cut) return `<br><span class="small muted">The card library has no picture of it.</span> <button class="linkb" data-phfix="${key}">Cut one from this photo</button>`;
+  return `<br><span class="small cutok">${it.saved === c.id ? 'Its picture is added to your binder, cut from this photo.' : 'Its picture is cut from this photo.'}</span>
+    <span class="nw"><button class="linkb" data-phfix="${key}">Fix picture</button> <button class="linkb" data-phnocut="${key}">No picture</button></span>`;
 }
 function photoReview() {
   const picked = phPicked().length;
@@ -1176,11 +1250,12 @@ function photoReview() {
     if (c) {
       const vs = versions(c); const pr = priceOf(c, it.v); const o = own(c.id);
       return `<li class="pk ${it.pick ? 'on' : ''}"><input type="checkbox" data-pht="${key}" ${it.pick ? 'checked' : ''} aria-label="Add ${esc(c.name)}">
-        <button class="pkimg" data-card="${esc(c.id)}" aria-label="Look at ${esc(c.name)}">${pic(c)}</button>
+        <button class="pkimg" data-card="${esc(c.id)}" aria-label="Look at ${esc(c.name)}">${cutShown(it) ? `<img src="${esc(cutShown(it))}" alt="${esc(c.name)}, cut from your photo">` : pic(c)}</button>
         <span><b>${esc(c.name)}</b> ${tierChip(c)}<br><span class="small">${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}</span>
         ${o ? `<br><span class="small have">Already in your binder${o.q > 1 ? ` (×${o.q})` : ''}. Untick it if this is the same card, not another copy.</span>` : ''}
         ${vs.length > 1 ? `<br><select data-phv="${key}" aria-label="Version">${vs.map(v => `<option value="${esc(v)}" ${v === it.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}
         ${g.confidence === 'low' ? '<br><span class="small" style="color:var(--bad)">Not sure about this one — check it matches your card.</span>' : ''}
+        ${cutLine(j, it, key)}
         <br><span class="small muted">${esc(read)}</span>${it.options.length ? `<button class="linkb" data-phre="${key}">Not this one?</button>` : ''}</span></li>`;
     }
     const look = g.name ? `<button class="btn ghost" data-phs="${esc(clean(g.name))}">Search all “${esc(clean(g.name))}” cards</button>` : '';
@@ -1434,17 +1509,26 @@ async function cropPic(id, file) {
   let src;
   try { src = await openImg(file, 1800); } catch (e) { toast('That file isn’t a photo the browser can open. Try a JPEG or PNG.'); return; }
   const c = (own(id) && own(id).c) || db.wish[id]; if (!c || modalId !== id) return;
+  cropUI(c.name, src, null, url => {
+    const had = pics[id]; pics[id] = url;
+    if (!savePics()) { if (had) pics[id] = had; else delete pics[id]; savePics(); toast('There’s no room for more pictures on this device. Try removing one you don’t need.'); return false; }
+    render(); toast(had ? 'Picture changed' : 'Picture added');
+  });
+}
+// The picture cutter: src is a canvas, at (a card-shaped box in it) is where the frame starts, else the whole photo
+// is fitted; done gets the cut as a JPEG data URL and returns false to keep the cutter open.
+function cropUI(name, src, at, done) {
   closeCrop();
   const el = document.createElement('div'); el.className = 'crop';
   el.innerHTML = `<div class="cropbox" role="dialog" aria-modal="true" aria-labelledby="cropT">
-    <h3 id="cropT">Fit the frame around ${esc(c.name)}</h3>
+    <h3 id="cropT">Fit the frame around ${esc(name)}</h3>
     <p class="small muted" style="margin:0">Drag the photo to move it, and zoom in until the card fills the frame.</p>
     <div class="cropv" id="cropV"><canvas id="cropC"></canvas><div class="cropf" id="cropF"></div></div>
     <div class="row"><button class="btn ghost" id="cropOut" aria-label="Zoom out">−</button><input type="range" id="cropZ" min="0" max="1000" value="0" aria-label="Zoom"><button class="btn ghost" id="cropIn" aria-label="Zoom in">＋</button><button class="btn ghost" id="cropTurn" aria-label="Turn the photo">↻ Turn</button></div>
     <div class="row" style="margin-top:12px"><button class="btn go" id="cropOk">Use this picture</button><button class="btn ghost" id="cropNo">Cancel</button></div></div>`;
   document.body.appendChild(el);
   const V = el.querySelector('#cropV'), C = el.querySelector('#cropC'), F = el.querySelector('#cropF'), Z = el.querySelector('#cropZ');
-  const st = crop = { el, id, src, k: 1, x: 0, y: 0, kMin: 1, kMax: 1, kCov: 1, vw: 0, vh: 0, fx: 0, fy: 0, fw: 0, fh: 0 };
+  const st = crop = { el, src, k: 1, x: 0, y: 0, kMin: 1, kMax: 1, kCov: 1, vw: 0, vh: 0, fx: 0, fy: 0, fw: 0, fh: 0 };
   function layout() {
     st.vw = V.clientWidth; st.vh = Math.round(Math.min(innerHeight * 0.55, st.vw * 1.25, 560)); V.style.height = st.vh + 'px';
     const dpr = devicePixelRatio || 1; C.width = Math.round(st.vw * dpr); C.height = Math.round(st.vh * dpr);
@@ -1473,6 +1557,7 @@ async function cropPic(id, file) {
   }
   function reset() { layout(); st.k = st.kCov; st.x = st.fx + (st.fw - st.src.width * st.k) / 2; st.y = st.fy + (st.fh - st.src.height * st.k) / 2; draw(); }
   reset();
+  if (at) { st.k = Math.max(st.kMin, Math.min(st.kMax, st.fw / at.w)); st.x = st.fx - at.x * st.k; st.y = st.fy - at.y * st.k; draw(); }
   const pts = new Map(); let pinch = null;
   V.addEventListener('pointerdown', e => { V.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); pinch = null; });
   V.addEventListener('pointermove', e => {
@@ -1502,9 +1587,8 @@ async function cropPic(id, file) {
       g.fillStyle = '#ece7dc'; g.fillRect(0, 0, out.width, out.height);
       g.imageSmoothingQuality = 'high';
       g.drawImage(st.src, (st.x - st.fx) * m, (st.y - st.fy) * m, st.src.width * st.k * m, st.src.height * st.k * m);
-      const had = pics[st.id]; pics[st.id] = out.toDataURL('image/jpeg', 0.85);
-      if (!savePics()) { if (had) pics[st.id] = had; else delete pics[st.id]; savePics(); toast('There’s no room for more pictures on this device. Try removing one you don’t need.'); return; }
-      render(); closeCrop(); toast(had ? 'Picture changed' : 'Picture added');
+      if (done(out.toDataURL('image/jpeg', 0.85)) === false) return;
+      closeCrop();
     }
   });
   el.querySelector('#cropOk').focus();
@@ -1512,8 +1596,11 @@ async function cropPic(id, file) {
 
 /* ---------- card detail ---------- */
 let modalId = null, modalVer = null, modalSet = null;
+// Opening a card adds a step to the browser's history, so Back, or a swipe back on a phone, closes it, as people expect.
+let pushed = false;
 async function openCard(id) {
   if (modalId !== id) { modalVer = null; modalSet = null; }
+  if (!modalId) try { history.pushState({ card: id }, ''); pushed = true; } catch (e) {}
   modalId = id;
   const c = (own(id) && own(id).c) || found.get(id) || db.wish[id];
   if (!c) return;
@@ -1535,8 +1622,8 @@ function drawModal(c) {
   }
   const fresh = !$('#modal .sheet');
   const canPic = (c.x || !safeUrl(c.img)) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
-  $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-    <button class="x" id="mClose" aria-label="Close">✕</button>
+  const top = fresh ? 0 : $('#modal .sheet').scrollTop;
+  $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheetw" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
     <div>${!c.x && safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
       : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
       ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label><input type="file" id="myPic" accept="image/*" hidden>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
@@ -1561,7 +1648,10 @@ function drawModal(c) {
              : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my collection</button>`}
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
       </div>
-    </div></div></div>`;
+    </div></div>
+    <button class="x" id="mClose" aria-label="Close">✕</button>
+    <div class="shutbar"><button class="btn dark" data-shut>Close</button></div></div></div>`;
+  $('#modal .sheet').scrollTop = top;
   const first = $('#mClose'); if (fresh && first) first.focus({ preventScroll: true });
 }
 // a card added as printed: she says what is printed on it, and the binder sorts it by that
@@ -1574,6 +1664,10 @@ function printedHTML(c) {
     <p class="small muted" style="margin:6px 0 0">${said ? esc(said) + '.' : 'Pick what you see, and the binder sorts it in.'}</p></div>`;
 }
 function closeModal() { modalId = null; $('#modal').innerHTML = ''; }
+// ✕, Close, Esc and a tap outside close the card and take back the step it added, so Back isn't spent on it later
+function shut() { closeModal(); if (pushed && history.state && history.state.card) history.back(); pushed = false; }
+window.addEventListener('popstate', () => { pushed = false; if (modalId && !(history.state && history.state.card)) { closeCrop(); closeModal(); } });
+if (history.state && history.state.card) history.replaceState(null, '');
 
 /* ---------- actions ---------- */
 function addCard(id, v, quiet) {
@@ -1668,13 +1762,20 @@ function render(bg) {
   badge();
 }
 let lastView = '';
-window.addEventListener('hashchange', () => { const v = route().join('-'); if (v !== lastView) { window.scrollTo(0, 0); lastView = v; } closeCrop(); closeModal(); render(); });
+function onRoute() { const v = route().join('-'); if (v !== lastView) { window.scrollTo(0, 0); lastView = v; } pushed = false; closeCrop(); closeModal(); render(); }
+window.addEventListener('hashchange', onRoute);
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,a,label'); if (!t) { if (e.target.id === 'scrim') closeModal(); return; }
+  const t = e.target.closest('button,a,label'); if (!t) { if (e.target.id === 'scrim') shut(); return; }
   if (t.dataset.quick) { e.stopPropagation(); addCard(t.dataset.quick); render(); return; }
   if (t.dataset.card) { openCard(t.dataset.card); return; }
-  if (t.id === 'mClose' || t.hasAttribute('data-close')) { closeModal(); return; }
+  if (t.id === 'mClose' || t.hasAttribute('data-shut')) { shut(); return; }
+  // a link out of the card (its set) takes the card's place in the history, so Back from there comes back to the binder
+  if (t.hasAttribute('data-close')) {
+    e.preventDefault(); const h = t.getAttribute('href');
+    if (pushed && history.state && history.state.card) { closeModal(); history.replaceState(null, '', h); onRoute(); } else { closeModal(); location.hash = h; }
+    return;
+  }
   if (t.dataset.ask) { askFor(t.dataset.ask); render(); return; }
   if (t.dataset.xadd) {
     const [sid, i] = t.dataset.xadd.split(':'), info = db.info[sid], k = info && info.cards[+i];
@@ -1698,24 +1799,37 @@ document.addEventListener('click', e => {
   if (t.id === 'phAdd') { photoAddAll(); return; }
   if (t.id === 'phClear') { ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching'); render(); return; }
   if (t.id === 'pkDel') { try { localStorage.removeItem(PKEY); } catch (e) {} render(); toast('Photo reader key removed from this device'); return; }
-  if (t.dataset.pho) { const [j, i, k] = t.dataset.pho.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = it.options[k]; it.status = 'found'; it.v = versionFor(it.card, it.g.finish); it.pick = true; render(); } return; }
+  if (t.dataset.pho) { const [j, i, k] = t.dataset.pho.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = it.options[k]; it.status = 'found'; it.v = versionFor(it.card, it.g.finish); it.pick = true; keepCut(it); render(); } return; }
+  if (t.dataset.phfix) { const [j, i] = t.dataset.phfix.split(':').map(Number); fixCut(j, i); return; }
+  if (t.dataset.phnocut) { const [j, i] = t.dataset.phnocut.split(':').map(Number); const it = phItem(j, i); if (it) { dropCut(it); it.nocut = true; render(); } return; }
+  if (t.dataset.phcut) { const [j, i] = t.dataset.phcut.split(':').map(Number); const it = phItem(j, i); if (!it) return; it.nocut = false; if (it.cut) { keepCut(it); render(); } else fixCut(j, i); return; }
   if (t.dataset.phagain) {
     const [j, i] = t.dataset.phagain.split(':').map(Number); const it = phItem(j, i); if (!it) return;
     it.status = 'looking'; render();
     lookUp(it).then(() => {
       if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
       else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
-      render();
+      keepCut(it); render();
     });
     return;
   }
-  if (t.dataset.phx) { const [j, i] = t.dataset.phx.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = asWritten(it.g); it.status = 'found'; it.v = ''; it.pick = true; render(); } return; }
-  if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
+  if (t.dataset.phx) { const [j, i] = t.dataset.phx.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = asWritten(it.g); it.status = 'found'; it.v = ''; it.pick = true; keepCut(it); render(); } return; }
+  if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { dropCut(it); it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
   if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });
 document.addEventListener('toggle', e => { const c = e.target.classList; if (!c) return; if (c.contains('filters') && small()) bf.open = e.target.open; if (c.contains('keyd')) ph.open = e.target.open; if (c.contains('rarb')) setView.open = e.target.open; }, true);
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (crop) closeCrop(); else if (modalId) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (crop) closeCrop(); else if (modalId) shut(); });
 function phItem(j, i) { const job = ph.jobs.find(x => x.id === j); return job && job.cards[i]; }
+// the picture cutter on the photo a card was read from, framed on the card where Claude marked it
+function fixCut(j, i) {
+  const job = ph.jobs.find(x => x.id === j), it = phItem(j, i); if (!it || !it.card || !job.src) return;
+  const had = !!it.cut;
+  cropUI(it.card.name, it.rect ? turnPhoto(job, it.g.top) : job.src, it.rect, url => {
+    it.cut = url; it.nocut = false;
+    if (it.saved) { pics[it.saved] = url; savePics(); } else keepCut(it);
+    render(); toast(had ? 'Picture changed' : 'Picture cut');
+  });
+}
 document.addEventListener('submit', e => {
   if (e.target.id === 'pkForm') {
     e.preventDefault(); const v = $('#pkey').value.trim();

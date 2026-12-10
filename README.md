@@ -8,6 +8,9 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **My binder:** the cards, filed like a real binder: by set, oldest set first, each set its own section (its symbol,
   its name and how many of it she has) starting on a new row, and in each set by the number printed on the card. Or
   rarest first, in a section per rarity; or by value, name or the order she added them. Her choice is remembered.
+- **A card up close:** tap any card for its picture, rarity, set, price and trend. The ✕ stays in the corner however far
+  down she scrolls; on a phone the card comes up from the bottom with a **Close** bar, and tapping the dark strip above
+  it, Esc, or the phone's Back (or swipe back) closes it too, without leaving the binder.
 - **Add cards:** take one photo of up to nine cards, check what it found, and add them all with one tap; or search every
   card ever printed, with pictures, and tap **＋ Add to collection**. Every add can be undone from the message that follows.
 - **Sets:** how much of each set you have, what's missing, what finishing it would cost, and a wishlist.
@@ -33,7 +36,15 @@ the name, number, set size and set code all agree; one that agrees on less is on
 and a set whose own printed code is more than one letter away from the one read is not offered at all (a 2026
 McDonald's Eevee, `M26`, is not the 2024 one, `MCD24`, though both are 13/15).
 Cards it is unsure of come up unticked; a card it could read only by name offers the likely ones to tap; nothing goes
-into the binder until she taps **Add**. The photo is not kept.
+into the binder until she taps **Add**.
+
+**A picture from the photo.** Claude also marks where each card lies in the photo and which way up it is. A card the
+library has no picture of (one added as printed, or a McDonald's card the library lists without one) gets that part of
+the photo, turned upright and cut to a card's shape, as its picture. It shows in the list to check, with **Fix picture**
+(the picture cutter, already framed on the card) and **No picture**, and is saved when she taps **Add**; a card already
+in the binder that still has no picture gets it straight away. To read the places right, the photo goes to Claude at the
+size it reads without shrinking it again, and the request says that size. Only the cut is kept, on the device; the photo
+itself is held in memory while the list is open and is gone once the cards are added or the list is cleared.
 
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture or price
@@ -61,7 +72,7 @@ searches and fetches, says the answer was found on the web by an AI and can be w
 date (it lists brand-new sets as not legal), so the page doesn't use it.
 
 **Her own pictures.** A card in the binder or wishlist that has no picture — added as printed, or one the library has
-no picture of — can show her own: **Add a picture** on the card opens the camera or her photos, and she moves and zooms
+no picture of — can show her own, cut from the photo she added it with (above) or by hand: **Add a picture** on the card opens the camera or her photos, and she moves and zooms
 the photo under a card-shaped frame (drag, pinch, the zoom slider, or **Turn** for a sideways photo). What is inside
 the frame is kept as a 360 × 503 JPEG, which drops the photo's location data. Pictures are saved in that browser only,
 under their own key (`cardbinder.pics`) so the collection itself stays small, and go into backups with it. The
@@ -95,9 +106,10 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
 ids and checks that it moves over whole. The photo checks do **not** call Claude: they answer
-`api.anthropic.com` with a made-up reading of four cards, so they prove what the page sends (the size of the photo, no
-location data, the request's settings) and what it does with an answer — matching, choices, adding, undo, a wrong key, a
-refusal — but not how well the real model reads cards. `test/live-reader.cjs` covers the connection: it sends one photo from the
+`api.anthropic.com` with a made-up reading of six cards, with where each lies in a drawn test photo, so they prove what
+the page sends (the size of the photo, no location data, the request's settings) and what it does with an answer —
+matching, choices, adding, undo, the picture cut for a card without one (the whole card, stood upright), fixing it, a
+wrong key, a refusal — but not how well the real model reads cards or marks where they are. `test/live-reader.cjs` covers the connection: it sends one photo from the
 page to the real API with a made-up key, which Anthropic refuses before any model runs, and checks that the browser was
 allowed to call it and that the page says the key isn't working. On a network that re-signs HTTPS, point `BROWSER_HOME`
 at a folder whose `.pki/nssdb` trusts that network's certificate authority. A request to the card library that fails or gets a server error is
