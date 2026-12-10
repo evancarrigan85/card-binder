@@ -185,9 +185,11 @@ at a folder whose `.pki/nssdb` trusts that network's certificate authority. A re
 tried again a few times before the page says so.
 
 The checks talk to the real card library, on purpose: they catch the library changing under the page (a new rarity, a
-set added), which a recorded copy wouldn't. So a check can also fail because the library is down or slow, and once (10
-December 2026) the photo reader's refusal step timed out in one full run and passed in the next; run it again before
-looking for a fault in the page. That step and the wrong-key step count a timeout as a failed check, with a picture of
-the page in `test/shots/FAIL-*.png`, and the checks carry on; any other step that waits in vain still stops the run.
+set added), which a recorded copy wouldn't. So a check can also fail because the library is down or slow; run it again
+before looking for a fault in the page. The photo reader's wrong-key and refusal steps count a timeout as a failed
+check, with a picture of the page in `test/shots/FAIL-*.png`, and the checks carry on; any other step that waits in vain
+still stops the run. (The refusal step timing out now and then, on 10 December 2026, was a real fault, not chance: a
+redraw while a photo was being chosen threw the chooser away, and the photo with it. The choosers now live outside what
+is redrawn, and the check redraws the page on purpose between opening the chooser and choosing.)
 
 Fan-made; not made by or connected to The Pokémon Company or Nintendo.

@@ -226,6 +226,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
 <main id="main"><p class="muted">Loading your binder…</p></main>
 <footer>Card facts, pictures and prices come from the free, open <a href="https://tcgdex.dev/">TCGdex</a> API: TCGplayer market prices in US dollars and the European Cardmarket price trend, refreshed daily. A few pictures TCGdex doesn’t have yet come from the <a href="https://pokemontcg.io/">Pokémon TCG API</a>’s picture library. For cards TCGdex has no picture or price of yet (sets it hasn’t added, and Japanese cards), they come from the card shop <a href="https://www.tcgplayer.com/">TCGplayer</a>’s own list, copied here from <a href="https://tcgcsv.com/">tcgcsv.com</a> (each card says on which day). Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
 <div id="modal"></div>
+<!-- The file choosers live here, outside what is redrawn (the labels that open them are in the views). A redraw while she
+     is choosing a photo (prices or a set's details coming in) would otherwise throw away the chooser she opened, and the
+     photo she picked would go nowhere. -->
+<div hidden><input type="file" id="snap" accept="image/*" capture="environment"><input type="file" id="pick" accept="image/*" multiple><input type="file" id="import" accept="application/json,.json"><input type="file" id="myPic" accept="image/*"></div>
 <script>
 {
 const KEY = 'cardbinder.v1';
@@ -1434,8 +1438,8 @@ function photoPanel() {
       <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when she asks, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read. This app doesn’t keep the photo: only, for a card the card library has no picture of, that card cut out of it as its picture, on this device.</p></form>`;
   return `<section class="panel snap" aria-labelledby="snapT">
     <div class="snaphead"><div><h3 id="snapT">Add by photo</h3><p class="small muted" style="margin:4px 0 0">Lay up to nine cards face up in good light, or open a binder page, and take one photo. Every card it can read comes up below to check, then add them all at once.</p></div>
-    ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label><input type="file" id="snap" accept="image/*" capture="environment" hidden>
-      <label class="btn" for="pick">Choose photos</label><input type="file" id="pick" accept="image/*" multiple hidden></div>` : ''}</div>
+    ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label>
+      <label class="btn" for="pick">Choose photos</label></div>` : ''}</div>
     ${key ? `<details class="small keyd" style="margin-top:10px" ${ph.open ? 'open' : ''}><summary style="cursor:pointer">Photo reader settings</summary>${setup}</details>`
           : `<div class="note"><b>A grown-up sets this up once.</b> The photo reader uses Claude, an AI from Anthropic, and needs an API key.</div>${setup}`}
     ${ph.jobs.length ? photoReview() : ''}
@@ -1673,7 +1677,7 @@ V.value = () => {
       ${db.cur.code === 'CAD' ? `<label class="f" style="margin-top:10px">1 US dollar = how many Canadian dollars? (check today’s rate)<input type="number" id="rate" step="0.01" min="0.5" max="3" value="${esc(db.cur.rate)}" style="max-width:140px"></label>` : ''}</div>
     <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder, and any pictures you added of your own cards, live only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose them. (Some browsers clear what a site saved if it isn’t opened for a week or more: Safari does.)</p>
       <p class="small" id="bkWhen">${db.bk ? `Last backup: ${longDate(today(new Date(+db.bk.t)))}${sinceBackup() ? ` · ${sinceBackup()} card${sinceBackup() === 1 ? '' : 's'} added since` : ' · nothing added since'}` : 'No backup saved yet.'}${kept ? ' This browser has agreed to keep your binder.' : ''}</p>
-      <div class="row"><button class="btn" id="export">⬇ Save a backup</button><label class="btn" for="import" style="cursor:pointer">⬆ Load a backup</label><input type="file" id="import" accept="application/json,.json" hidden></div></div>
+      <div class="row"><button class="btn" id="export">⬇ Save a backup</button><label class="btn" for="import" style="cursor:pointer">⬆ Load a backup</label></div></div>
   </div>`;
 };
 function drawHist() {
@@ -1865,7 +1869,7 @@ function drawModal(c) {
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheetw" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
     <div>${libPic(c) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
       : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
-      ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label><input type="file" id="myPic" accept="image/*" hidden>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
+      ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
         ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
     <div>
       <h2 id="mTitle">${esc(cardName(c))}</h2>
@@ -2109,13 +2113,13 @@ document.addEventListener('change', e => {
   else if (id === 'anySet') { if (e.target.value) location.hash = 'set-' + e.target.value; return; }
   else if (id === 'sSet') { addState.set = e.target.value; addState.q = $('#sQ').value; if (addState.q.trim()) runSearch(false); return; }
   else if (id === 'rate') { const r = parseFloat(e.target.value); if (r > 0.5 && r < 3) { db.cur.rate = r; save(); render(); } return; }
-  else if (id === 'import') { if (e.target.files[0]) importBackup(e.target.files[0]); return; }
+  else if (id === 'import') { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); return; }
   else if ((id === 'xSym' || id === 'xType') && modalId) {
     const o = own(modalId); if (!o || !o.c.x) return;
     printed(o.c, id === 'xSym' ? e.target.value : undefined, id === 'xType' ? e.target.value : undefined, 'you'); save(); render(); return;
   }
   else if (id === 'myPic') { const f = e.target.files[0]; if (f && modalId) cropPic(modalId, f); e.target.value = ''; return; }
-  else if (id === 'snap' || id === 'pick') { const fs = e.target.files; if (fs && fs.length) photoFiles(fs); return; }
+  else if (id === 'snap' || id === 'pick') { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) photoFiles(fs); return; }
   else if (e.target.dataset.pht) { const [j, i] = e.target.dataset.pht.split(':').map(Number); const it = phItem(j, i); if (it) { it.pick = e.target.checked; render(); } return; }
   else if (e.target.dataset.phv) { const [j, i] = e.target.dataset.phv.split(':').map(Number); const it = phItem(j, i); if (it) { it.v = e.target.value; render(); } return; }
   else return;

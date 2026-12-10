@@ -470,7 +470,7 @@ const srv = http.createServer((q, r) => {
     const pg = await pctx.newPage();
     const perrs = []; pg.on('pageerror', e => perrs.push(e.message)); pg.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && perrs.push(m.text()));
     await pg.goto(base + '#add');
-    ok(`${label}: photo reader asks a grown-up to set it up first`, await pg.locator('text=A grown-up sets this up once').isVisible() && (await pg.locator('#snap').count()) === 0);
+    ok(`${label}: photo reader asks a grown-up to set it up first`, await pg.locator('text=A grown-up sets this up once').isVisible() && (await pg.locator('label[for=snap]').count()) === 0);
     await pg.fill('#pkey', 'hello'); await pg.click('#pkForm button[type=submit]');
     ok(`${label}: a key that isn't a key is refused`, /doesn’t look like/.test(await pg.textContent('.toast')));
     const KEY = 'sk-ant-test-0123456789abcdef';
@@ -690,9 +690,14 @@ const srv = http.createServer((q, r) => {
     await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
     ok(`${label}: a wrong key says so in plain words`, await shows(pg, 'text=/key isn’t working/', `${label}-401`));
-    mode = 'refusal'; await pg.click('#phClear'); await pg.setInputFiles('#pick', photo);
-    ok(`${label}: a refusal says so in plain words`, await shows(pg, 'text=/wouldn’t read this photo/', `${label}-refusal`));
-    await pg.click('#phClear');
+    // the chooser she opened, then the page redrawn (as when prices come in while she picks), then her photo: it is still read
+    await pg.click('#phClear'); const opened = await pg.$('#pick');
+    await pg.evaluate(() => { const m = document.getElementById('main'); m.innerHTML = m.innerHTML; });
+    mode = 'refusal'; await opened.setInputFiles(photo);
+    ok(`${label}: a photo chosen while the page redraws is still read, and a refusal says so in plain words`, await shows(pg, 'text=/wouldn’t read this photo/', `${label}-refusal`));
+    ok(`${label}: the file choosers are outside what is redrawn`, await pg.evaluate(() => ['snap', 'pick', 'import', 'myPic'].every(id => { const el = document.getElementById(id);
+      return el && document.querySelectorAll('#' + id).length === 1 && !document.getElementById('main').contains(el) && !document.getElementById('modal').contains(el); })));
+    if (await pg.locator('#phClear').count()) await pg.click('#phClear');
     const pwide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(`${label}: photo panel fits the screen (${pwide}px)`, pwide <= 1);
     ok(`${label}: no script errors in the photo flow ${perrs.join(' | ')}`, perrs.length === 0);
