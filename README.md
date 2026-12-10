@@ -48,14 +48,18 @@ To host it, turn on GitHub Pages for this repository (Settings → Pages → dep
 ## Check it
 
 ```
-node test/check.cjs     # needs Playwright and the internet; prints "N passed, 0 failed"
+node test/check.cjs         # needs Playwright and the internet; prints "N passed, 0 failed"
+node test/live-reader.cjs   # one request to the real Claude API with a made-up key: free, proves the connection
 ```
 
 It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. The photo checks do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of four cards, so they prove what the page sends (the size of the photo, no
 location data, the request's settings) and what it does with an answer — matching, choices, adding, undo, a wrong key, a
-refusal — but not how well the real model reads cards. The card API often answers with a server error and then
+refusal — but not how well the real model reads cards. `test/live-reader.cjs` covers the connection: it sends one photo from the
+page to the real API with a made-up key, which Anthropic refuses before any model runs, and checks that the browser was
+allowed to call it and that the page says the key isn't working. On a network that re-signs HTTPS, point `BROWSER_HOME`
+at a folder whose `.pki/nssdb` trusts that network's certificate authority. The card API often answers with a server error and then
 answers correctly a moment later, so the page retries each request.
 
 Fan-made; not made by or connected to The Pokémon Company or Nintendo.
