@@ -104,7 +104,11 @@ const srv = http.createServer((q, r) => {
       { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo', where: 'top left', confidence: 'high' },
       { name: 'Pikachu', number: '58/102', set_code: '', finish: 'normal', where: 'top middle', confidence: 'medium' },
       { name: 'Pikachu', number: '', set_code: '', finish: 'unsure', where: 'bottom right', confidence: 'low' },
-      { name: '', number: '', set_code: '', finish: 'unsure', where: 'bottom left', confidence: 'low' }] };
+      { name: '', number: '', set_code: '', finish: 'unsure', where: 'bottom left', confidence: 'low' },
+      // two cards from a real photo: a 2026 McDonald's Eevee from a set the card library doesn't have (POP Series 3 has an
+      // Eevee 13/17, which must not stand in for it), and a Lost Origin Rhydon that it does have
+      { name: 'Eevee', number: '013/015', set_code: 'M26', finish: 'holo', where: 'middle left', confidence: 'high' },
+      { name: 'Rhydon', number: '090/196', set_code: 'LOR', finish: 'normal', where: 'middle', confidence: 'high' }] };
     await pctx.route('https://api.anthropic.com/**', async route => {
       const rq = route.request();
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
@@ -141,7 +145,7 @@ const srv = http.createServer((q, r) => {
     const photo = { name: 'cards.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
     ok(`${label}: (the test photo carries a location)`, photo.buffer.includes('GPS-SECRET-PLACE'));
     await pg.setInputFiles('#pick', photo);
-    await pg.waitForSelector('text=/4 cards found/', { timeout: 120000 });
+    await pg.waitForSelector('text=/6 cards found/', { timeout: 120000 });
     await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
     const rq = sent[0] || { headers: {}, body: {} }; const b = rq.body || {};
     ok(`${label}: one photo, one request`, sent.length === 1 && rq.url === 'https://api.anthropic.com/v1/messages');
@@ -156,17 +160,46 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: Pikachu 58/102 is found in Base`, await pg.locator('.pk.on [data-card="base1-58"]').count() === 1);
     ok(`${label}: a card read only by name offers choices`, await pg.locator('text=/Couldn’t read the number. Which Pikachu is it/').isVisible() && await pg.locator('[data-phs="Pikachu"]').isVisible() && await pg.locator('[data-pho]').count() >= 2);
     ok(`${label}: an unreadable card says so`, await pg.locator('text=Couldn’t find this card.').isVisible());
+    ok(`${label}: Rhydon 090/196 LOR is found in Lost Origin`, await pg.locator('.pk.on [data-card="swsh11-90"]').count() === 1);
+    ok(`${label}: Eevee 013/015 M26 is not mistaken for another set's Eevee`, (await pg.locator('.pk [data-card*="pop"], .pk [data-card^="mcd"]').count()) === 0);
+    const rev = await pg.textContent('.review');
+    ok(`${label}: it is ticked to add as printed, and the list says why once`, await pg.locator('.pk.on .alt.xc:has-text("Eevee")').count() === 1 && /1 card here is from set M26, which the card library doesn’t have yet/.test(rev));
+    if (!/1 card here is from set M26/.test(rev)) console.log('     review list:', rev.replace(/\s+/g, ' ').slice(0, 900));
     ok(`${label}: retake advice is shown`, await pg.locator('text=/some glare/').isVisible());
-    ok(`${label}: one button adds the cards it is sure of`, /^Add 2 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    ok(`${label}: one button adds the cards it is sure of`, /^Add 4 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
     await pg.screenshot({ path: `${out}/${label}-photo.png`, fullPage: true });
     await pg.locator('[data-pho]').first().click();
-    ok(`${label}: picking a choice adds it to the list`, /^Add 3 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    ok(`${label}: picking a choice adds it to the list`, /^Add 5 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
     await pg.click('#phAdd');
-    ok(`${label}: all added at once`, (await pg.textContent('#nCards')) === '3' && /Added 3 cards/.test(await pg.textContent('.toast')));
+    ok(`${label}: all added at once`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards/.test(await pg.textContent('.toast')));
     ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv6-38'].v === 'reverseHolofoil'));
     ok(`${label}: the photo is not kept on the device`, await pg.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) n += (localStorage.getItem(localStorage.key(i)) || '').length; return n < 60000 && !/\/9j\//.test(JSON.stringify(localStorage)); }));
     await pg.click('.toast .undo');
     ok(`${label}: Undo takes the whole photo's cards back out`, (await pg.textContent('#nCards')) === '0');
+    // the same photo again, kept this time
+    await pg.setInputFiles('#pick', photo);
+    await pg.waitForSelector('text=/6 cards found/', { timeout: 120000 });
+    await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
+    await pg.click('#phAdd');
+    ok(`${label}: kept: four cards`, (await pg.textContent('#nCards')) === '4');
+    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
+    await pg.goto(base + '#set-x-m26-15');
+    ok(`${label}: its set page says the library doesn't have the set yet`, /doesn’t have this set yet/.test(await pg.textContent('#main')) && (await pg.locator('.grid > .tile').count()) === 1);
+    // a card added as printed whose set the library has after all is swapped in by Refresh prices. The page is still
+    // saving the prices it fetched for the cards just added, so wait until it is quiet, then plant the card and reload.
+    await pg.waitForLoadState('networkidle'); await pg.waitForTimeout(1000);
+    await pg.evaluate(() => { const db = JSON.parse(localStorage.getItem('cardbinder.v1')); db.cards['x-twm-167-38-chandelure'] = { q: 1, v: '', at: Date.now(), c: {
+      id: 'x-twm-167-38-chandelure', name: 'Chandelure', no: '38', rarity: 'Not in the card library yet', types: [], sup: '', sub: [], artist: '', img: '', big: '', p: {}, x: true,
+      set: { id: 'x-twm-167', name: 'Set TWM', series: 'Not in the card library yet', pt: 167, t: 167, date: '', sym: '', code: 'TWM' },
+      g: { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo' } } }; localStorage.setItem('cardbinder.v1', JSON.stringify(db)); });
+    await pg.reload(); await pg.goto(base + '#value'); await pg.waitForSelector('#refresh');
+    ok(`${label}: (the planted card is there)`, await pg.evaluate(() => !!JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-twm-167-38-chandelure']));
+    await pg.click('#refresh');
+    const rt = await (await pg.waitForSelector('.toast >> text=/Prices checked|Could not/', { timeout: 120000 })).textContent();
+    ok(`${label}: Refresh prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
+      && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv6-38'].q === 2 && !!c['x-m26-15-13-eevee']; }));
+    await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });
     ok(`${label}: a wrong key says so in plain words`, true);

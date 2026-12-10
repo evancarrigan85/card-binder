@@ -21,9 +21,14 @@ deprecated (existing keys end 1 March 2027), so search should move to TCGdex bef
 
 The photo is made smaller in the browser (which also removes its location and other camera data), then sent to
 **Claude**, Anthropic's AI, which reads the name, number and set code printed on each card. Each card is then looked up in
-the card library by its number, set size and set code, and the name has to match. Cards it is unsure of come up
-unticked; a card it could read only by name offers the likely ones to tap; nothing goes into the binder until she taps
-**Add**. The photo is not kept.
+the card library by its number, set size and set code, and the name has to match. A card counts as found only when
+the name, number, set size and set code all agree; one that agrees on less is only offered as a choice, never ticked.
+Cards it is unsure of come up unticked; a card it could read only by name offers the likely ones to tap; nothing goes
+into the binder until she taps **Add**. The photo is not kept.
+
+Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
+`M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture, price
+or rarity — and every **Refresh prices** looks for them again, swapping in the real card once the library has it.
 
 It needs a **Claude API key**, which a grown-up sets up once on each device: make one in the Claude Console
 (platform.claude.com → API keys), give the workspace a **small monthly spending limit**, and paste it into **Add cards →

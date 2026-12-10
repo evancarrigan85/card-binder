@@ -129,6 +129,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute)}
+.alt.xc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;padding:4px;border:2px dashed #b9b3a3;border-radius:6px;font-size:12px;font-weight:800;line-height:1.2;text-align:center;background:var(--sleeve)}
+.alt.xc span{font-weight:600}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .snaphead>div:first-child{flex:1 1 320px}
@@ -324,6 +326,7 @@ function trend(c, v) {
 }
 const euro = n => '€' + (+n).toFixed(2);
 async function enrich(c) {
+  if (c.x) return false;
   try { const d = await tdxCard(c); return applyTdx(c, d); } catch (e) { return false; }
 }
 async function pool(items, n, fn) {
@@ -352,7 +355,8 @@ const TIERS = {
   4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name: ex, EX, GX, V, VMAX, VSTAR and others.' },
   5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.' },
   6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set — the ones collectors hunt for.' },
-  0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from packs: given at events or sold in boxes and tins.' }
+  0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from packs: given at events or sold in boxes and tins.' },
+  [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'Its set isn’t in the card library yet, so its rarity isn’t known.' }
 };
 // every rarity the card library uses: [tier, what it looks like / where it comes from]
 const RAR = {
@@ -401,7 +405,8 @@ const RAR = {
   'Mega Hyper Rare': [6, 'The top rarity of the Mega Evolution series (2025 on): a gold card.'],
   'Black White Rare': [6, 'The top rarity of the Black Bolt and White Flare sets (2025).']
 };
-const tierOf = r => (RAR[r] ? RAR[r][0] : 3); // an unknown or missing rarity counts as Rare
+const XR = 'Not in the card library yet';
+const tierOf = r => r === XR ? -1 : (RAR[r] ? RAR[r][0] : 3); // otherwise an unknown or missing rarity counts as Rare
 const secret = c => { const n = parseInt(c.no, 10); return c.set.pt && n > c.set.pt; };
 function tierChip(c) {
   const t = TIERS[tierOf(c.rarity)];
@@ -412,6 +417,7 @@ const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup ||
 
 /* ---------- card picture ---------- */
 function pic(c, cls = '') {
+  if (c.x) return `<div class="alt xc ${cls}"><b>${esc(c.name)}</b><span>${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}</span>${c.set.code ? `<span>${esc(c.set.code)}</span>` : ''}</div>`;
   const u = safeUrl(c.img);
   return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'alt',textContent:this.alt}))">`
            : `<div class="alt">${esc(c.name)}</div>`;
@@ -597,37 +603,53 @@ function parseNo(raw, code) {
 }
 const clean = s => String(s || '').replace(/["\\:()*]/g, ' ').replace(/\s+/g, ' ').trim();
 const sameName = (a, b) => { const x = norm(a), y = norm(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+// A card counts as found only when the name, the number, the set size and the set code (where one is printed) all agree.
+// One that agrees on name and number but not the rest is only offered as a choice, never ticked: in a real photo,
+// Eevee 013/015 from a set the library doesn't have must not become Eevee 13/17 from POP Series 3.
 async function matchGuess(g) {
   const nm = clean(g.name); const { nums, total, code } = parseNo(g.number, g.set_code);
-  const tries = [];
+  const fitTotal = c => !total || +c.set.pt === total;
+  const sure = c => fitTotal(c) && (!code || c.set.code === code);
+  const q = async s => remember((await api(`/cards?q=${encodeURIComponent(s)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`)).data.map(slim));
+  const named = l => nm ? l.filter(c => sameName(c.name, nm)) : l;
+  const writable = !!(nm && nums.length);
   if (nums.length) {
     const nq = nums.length > 1 ? '(' + nums.map(n => 'number:' + n).join(' OR ') + ')' : 'number:' + nums[0];
+    const tries = [];
     if (total && code) tries.push(`${nq} set.printedTotal:${total} set.ptcgoCode:${code}`);
     if (total) tries.push(`${nq} set.printedTotal:${total}`);
     if (code) tries.push(`${nq} set.ptcgoCode:${code}`);
     if (nm) tries.push(`${nq} name:"${nm}"`);
-  }
-  let loose = [];
-  for (const q of tries) {
-    const d = await api(`/cards?q=${encodeURIComponent(q)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`);
-    const l = remember(d.data.map(slim));
-    if (!l.length) continue;
-    const named = nm ? l.filter(c => sameName(c.name, nm)) : l;
-    if (named.length === 1) return { status: 'found', card: named[0], options: [] };
-    if (named.length > 1) {
-      const byCode = code ? named.filter(c => c.set.code === code) : [];
-      if (byCode.length === 1) return { status: 'found', card: byCode[0], options: [] };
-      return { status: 'choose', card: null, options: (byCode.length ? byCode : named).slice(0, 12) };
+    const seen = new Map();
+    for (const s of tries) {
+      for (const c of named(await q(s))) seen.set(c.id, c);
+      const ok = [...seen.values()].filter(sure);
+      if (ok.length === 1) return { status: 'found', card: ok[0], options: [], writable };
+      if (ok.length > 1) return { status: 'choose', card: null, options: ok.slice(0, 12), writable };
     }
-    if (!loose.length) loose = l;
+    const near = [...seen.values()].filter(fitTotal);
+    if (near.length) return { status: 'choose', card: null, options: near.slice(0, 12), writable };
+    // Nothing in the library fits. If the set code printed on the card is one the library doesn't know, its set isn't
+    // in the library yet: the card is added as printed. Otherwise the number was probably misread.
+    let known = false; try { known = !!code && (await loadSets()).some(x => x.code === code); } catch (e) {}
+    return { status: writable && code && !known ? 'missing' : 'none', card: null, options: [], writable };
   }
   if (nm) {
-    const d = await api(`/cards?q=${encodeURIComponent(`name:"${nm}"`)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`);
-    const l = remember(d.data.map(slim));
-    if (l.length) return { status: 'choose', card: null, options: l.slice(0, 12) };
+    let l = code ? named(await q(`name:"${nm}" set.ptcgoCode:${code}`)) : [];
+    if (!l.length) l = named(await q(`name:"${nm}"`));
+    if (l.length) return { status: 'choose', card: null, options: l.slice(0, 12), writable };
   }
-  if (loose.length) return { status: 'choose', card: null, options: loose.slice(0, 12) };
-  return { status: 'none', card: null, options: [] };
+  return { status: 'none', card: null, options: [], writable };
+}
+// A card from a set the library doesn't have, saved as printed: no picture, price or rarity, and the reading kept so
+// Refresh prices can swap in the real card once the library has it. The same card read twice gets the same id.
+function asWritten(g) {
+  const { nums, total, code } = parseNo(g.number, g.set_code);
+  const no = nums[0] || '?', name = clean(g.name) || 'Unknown card';
+  const sid = 'x-' + (code || 'set').toLowerCase() + (total ? '-' + total : '');
+  return { id: sid + '-' + no.toLowerCase() + '-' + norm(name), name, no, rarity: XR, types: [], sup: '', sub: [], artist: '',
+    set: { id: sid, name: code ? `Set ${code}` : 'A set not in the card library', series: XR, pt: total || 0, t: total || 0, date: '', sym: '', code },
+    img: '', big: '', p: {}, x: true, g: { name: String(g.name || ''), number: String(g.number || ''), set_code: String(g.set_code || ''), finish: g.finish || 'unsure' } };
 }
 const FINISH_V = { holo: 'holofoil', reverse_holo: 'reverseHolofoil', normal: 'normal' };
 function versionFor(c, finish) { const vs = versions(c); const v = FINISH_V[finish]; return v && vs.includes(v) ? v : (vs[0] || ''); }
@@ -647,14 +669,22 @@ async function photoFiles(files) {
       j.cards = out.cards.slice(0, 40).map(g => ({ g, status: 'looking', card: null, options: [], pick: false, v: '' }));
       j.status = 'matching'; soon();
       await pool(j.cards, 4, async it => {
-        try { Object.assign(it, await matchGuess(it.g)); } catch (e) { it.status = 'error'; }
-        if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
+        await lookUp(it);
+        if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
+        else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
         soon();
       });
       j.status = 'done';
     } catch (e) { j.status = 'error'; j.err = e.message === 'image' ? 'This file isn’t a photo the browser can open. Try a JPEG or PNG.' : e.message === 'sdk' ? 'The photo reader didn’t load. Check the internet and try again.' : e.message; }
     delete j.file; soon();
   });
+}
+// The card library sometimes fails a request many times in a row; a card's lookup is tried three times before it says so.
+async function lookUp(it) {
+  for (let k = 0; k < 3; k++) {
+    if (k) await new Promise(r => setTimeout(r, 2000 * k));
+    try { Object.assign(it, await matchGuess(it.g)); return; } catch (e) { it.status = 'error'; }
+  }
 }
 const phPicked = () => ph.jobs.filter(j => j.status === 'done').flatMap(j => j.cards.filter(it => it.pick && it.card));
 function photoAddAll() {
@@ -680,6 +710,12 @@ function photoPanel() {
   </section>`;
 }
 const CAM = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function xNote(j) {
+  const xc = j.cards.filter(it => it.card && it.card.x); if (!xc.length) return '';
+  const codes = [...new Set(xc.map(it => it.card.set.code).filter(Boolean))];
+  const n = xc.length, one = n === 1;
+  return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${one ? 'a picture or price' : 'pictures or prices'}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
+}
 function photoReview() {
   const picked = phPicked().length;
   const busy = ph.jobs.some(j => j.status === 'reading' || j.status === 'matching');
@@ -697,15 +733,18 @@ function photoReview() {
         <br><span class="small muted">${esc(read)}</span>${it.options.length ? `<button class="linkb" data-phre="${key}">Not this one?</button>` : ''}</span></li>`;
     }
     const look = g.name ? `<button class="btn ghost" data-phs="${esc(clean(g.name))}">Search all “${esc(clean(g.name))}” cards</button>` : '';
+    if (it.status === 'error') return `<li class="pk wide"><span><b>Couldn’t look this card up just now.</b> <span class="small muted">${esc(read)}</span><br>
+        <span class="row" style="margin-top:6px"><button class="btn ghost" data-phagain="${key}">Try again</button>${look}</span></span></li>`;
+    const asw = it.writable ? `<button class="btn ghost" data-phx="${key}">${it.status === 'choose' ? 'None of these: add it as printed' : 'Add it as printed'}</button>` : '';
     if (it.status === 'choose') return `<li class="pk wide"><span><b>${g.number ? 'Which one is it?' : `Couldn’t read the number. Which ${esc(g.name) || 'card'} is it?`}</b> <span class="small muted">${esc(read)}</span>
         <span class="opts">${it.options.map((o, k) => `<button class="opt" data-pho="${key}:${k}" aria-label="${esc(o.name)}, ${esc(o.set.name)} ${esc(o.no)}">${pic(o)}<span class="small">${esc(o.set.name)} · ${esc(o.no)}</span></button>`).join('')}</span>
-        <span class="small muted">Newest first. Tap the one that looks exactly like yours, or </span>${look || '<span class="small muted">search below.</span>'}</span></li>`;
-    return `<li class="pk wide"><span><b>${it.status === 'error' ? 'Couldn’t look this card up just now.' : 'Couldn’t find this card.'}</b> <span class="small muted">${esc(read)}</span><br>
-        ${look || '<span class="small">Try a closer photo, or search for it by name below.</span>'}</span></li>`;
+        <span class="small muted">Newest first. Tap the one that looks exactly like yours.</span><span class="row" style="margin-top:6px">${asw}${look}</span></span></li>`;
+    return `<li class="pk wide"><span><b>Couldn’t find this card.</b> <span class="small muted">${esc(read)}</span><br>
+        ${look || asw ? `<span class="row" style="margin-top:6px">${look}${asw}</span>` : '<span class="small">Try a closer photo, or search for it by name below.</span>'}</span></li>`;
   };
   return `<div class="review">${ph.jobs.map(j => `<div class="job"><div class="jobhead">${j.thumb ? `<img src="${esc(j.thumb)}" alt="" class="jt">` : '<span class="jt"></span>'}
       <span><b>Photo ${j.id}</b><br><span class="small muted">${j.status === 'reading' ? '<span class="spin"></span> Reading the cards…' : j.status === 'matching' ? `<span class="spin"></span> Found ${j.cards.length} card${j.cards.length === 1 ? '' : 's'}, looking them up…` : j.status === 'error' ? `<span style="color:var(--bad)">${esc(j.err)}</span>` : `${j.cards.length} card${j.cards.length === 1 ? '' : 's'} found`}${j.note ? ' · ' + esc(j.note) : ''}</span></span></div>
-      ${j.cards.length ? `<ul class="pks">${j.cards.map((it, i) => row(j, it, i)).join('')}</ul>` : j.status === 'done' ? '<p class="small muted">No cards found in this photo. Lay them flat, face up, in good light.</p>' : ''}</div>`).join('')}
+      ${xNote(j)}${j.cards.length ? `<ul class="pks">${j.cards.map((it, i) => row(j, it, i)).join('')}</ul>` : j.status === 'done' ? '<p class="small muted">No cards found in this photo. Lay them flat, face up, in good light.</p>' : ''}</div>`).join('')}
     <div class="addbar"><button class="btn go big" id="phAdd" ${picked ? '' : 'disabled'}>${busy && !picked ? '<span class="spin"></span> Still reading…' : `Add ${picked} card${picked === 1 ? '' : 's'} to my collection`}</button><button class="btn ghost" id="phClear">Clear</button></div></div>`;
 }
 
@@ -732,12 +771,12 @@ let allSets = null;
 async function loadSets() {
   if (allSets) return allSets;
   try {
-    const c = JSON.parse(localStorage.getItem('cardbinder.sets') || 'null');
+    const c = JSON.parse(localStorage.getItem('cardbinder.sets2') || 'null');
     if (c && c.day === today()) return (allSets = c.sets);
   } catch (e) {}
-  const d = await api('/sets?orderBy=-releaseDate&pageSize=250&select=id,name,series,printedTotal,total,releaseDate,images');
-  allSets = d.data.map(s => ({ id: s.id, name: s.name, series: s.series, pt: s.printedTotal, t: s.total, date: s.releaseDate, sym: s.images && s.images.symbol, logo: s.images && s.images.logo }));
-  try { localStorage.setItem('cardbinder.sets', JSON.stringify({ day: today(), sets: allSets })); } catch (e) {}
+  const d = await api('/sets?orderBy=-releaseDate&pageSize=250&select=id,name,series,printedTotal,total,releaseDate,images,ptcgoCode');
+  allSets = d.data.map(s => ({ id: s.id, name: s.name, series: s.series, pt: s.printedTotal, t: s.total, date: s.releaseDate, sym: s.images && s.images.symbol, logo: s.images && s.images.logo, code: s.ptcgoCode || '' }));
+  try { localStorage.removeItem('cardbinder.sets'); localStorage.setItem('cardbinder.sets2', JSON.stringify({ day: today(), sets: allSets })); } catch (e) {}
   return allSets;
 }
 function setOptions(sel) {
@@ -782,6 +821,13 @@ V.sets = () => {
 };
 let setView = { id: '', show: 'all', cards: null, err: '' };
 V.set = (id) => {
+  if (id.startsWith('x-')) {
+    const mine = Object.values(db.cards).filter(o => o.c.set.id === id);
+    const xs = mine[0] ? mine[0].c.set : { name: 'This set' };
+    return `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(xs.name)}</h2>
+    <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Refresh prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
+    <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
+  }
   if (setView.id !== id) { setView = { id, show: 'all', cards: null, err: '' }; setCards(id).then(c => { setView.cards = c; render(); }).catch(() => { setView.err = 'Could not load this set. Check the internet and try again.'; render(); }); }
   const s = (allSets || []).find(a => a.id === id) || (setView.cards && setView.cards[0] && setView.cards[0].set) || { name: id };
   const cs = setView.cards;
@@ -903,7 +949,7 @@ async function openCard(id) {
   const c = (own(id) && own(id).c) || found.get(id) || db.wish[id];
   if (!c) return;
   drawModal(c);
-  setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
+  if (!c.x) setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
   if (c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
 }
 function drawModal(c) {
@@ -913,7 +959,8 @@ function drawModal(c) {
   const t = TIERS[tierOf(c.rarity)];
   const tr = trend(c, v);
   let how = '';
-  if (setList) {
+  if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
+  else if (setList) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(c.set.name)}, out of ${setList.length} cards in the set.`;
   }
@@ -925,7 +972,7 @@ function drawModal(c) {
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
       <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc((RAR[c.rarity] || [0, t.what])[1])}</p>
       ${how ? `<p class="note">${how}</p>` : ''}
-      <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a> (${esc((c.set.date || '').slice(0, 4))})</dd>
+      <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}</dl>
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
@@ -959,10 +1006,21 @@ function snapshot() {
   if (db.hist.length > 400) db.hist = db.hist.slice(-400);
 }
 async function refreshPrices(btn) {
-  const ids = Object.keys(db.cards); if (!ids.length) return;
-  btn.disabled = true; let done = 0, missed = 0;
+  if (!Object.keys(db.cards).length) return;
+  btn.disabled = true; let done = 0, missed = 0, swapped = 0;
   memo.clear();
   try {
+    const xs = Object.keys(db.cards).filter(id => db.cards[id].c.x && db.cards[id].c.g);
+    if (xs.length) btn.innerHTML = `<span class="spin"></span> Looking for ${xs.length} card${xs.length === 1 ? '' : 's'} added as printed…`;
+    await pool(xs, 3, async id => {
+      const o = db.cards[id]; let m; try { m = await matchGuess(o.c.g); } catch (e) { return; }
+      if (m.status !== 'found' || !db.cards[id]) return;
+      const c = m.card, have = db.cards[c.id];
+      if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
+      delete db.cards[id]; swapped++;
+    });
+    const ids = Object.keys(db.cards).filter(id => !db.cards[id].c.x);
+    const left = Object.keys(db.cards).length - ids.length;
     for (let i = 0; i < ids.length; i += 40) {
       const chunk = ids.slice(i, i + 40);
       btn.innerHTML = `<span class="spin"></span> Checking ${Math.min(i + 40, ids.length)} of ${ids.length}…`;
@@ -977,7 +1035,9 @@ async function refreshPrices(btn) {
     await pool(ids, 4, async id => { const o = db.cards[id]; if (o && await enrich(o.c)) fresh++; });
     if (fresh > done) { missed = Math.max(0, missed - (fresh - done)); done = fresh; }
     snapshot(); save();
-    toast(missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`);
+    toast((missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`)
+      + (swapped ? `. ${swapped} added as printed ${swapped === 1 ? 'was' : 'were'} found in the card library` : '')
+      + (left ? `. ${left} ${left === 1 ? 'is' : 'are'} from sets the library doesn’t have yet` : ''));
   } catch (e) { toast('Could not reach the card library. Try again later.'); }
   render();
 }
@@ -1037,6 +1097,17 @@ document.addEventListener('click', e => {
   if (t.id === 'phClear') { ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching'); render(); return; }
   if (t.id === 'pkDel') { try { localStorage.removeItem(PKEY); } catch (e) {} render(); toast('Photo reader key removed from this device'); return; }
   if (t.dataset.pho) { const [j, i, k] = t.dataset.pho.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = it.options[k]; it.status = 'found'; it.v = versionFor(it.card, it.g.finish); it.pick = true; render(); } return; }
+  if (t.dataset.phagain) {
+    const [j, i] = t.dataset.phagain.split(':').map(Number); const it = phItem(j, i); if (!it) return;
+    it.status = 'looking'; render();
+    lookUp(it).then(() => {
+      if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
+      else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
+      render();
+    });
+    return;
+  }
+  if (t.dataset.phx) { const [j, i] = t.dataset.phx.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = asWritten(it.g); it.status = 'found'; it.v = ''; it.pick = true; render(); } return; }
   if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
   if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });

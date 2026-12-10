@@ -10,6 +10,13 @@ the service's own pages or third-party comparisons found by web search, and has 
 | [Pokémon TCG API](https://pokemontcg.io/) (`api.pokemontcg.io/v2`) | Every English card: name, set, number, rarity, types, artist, pictures; TCGplayer prices per version (normal, holo, reverse holo, 1st Edition); a Cardmarket trend price | Free, works without a key | **Tested.** About half of all requests fail with a 500/502 and succeed on retry, so the app retries. TCGplayer prices were dated 15 Oct 2026, nearly two months old. **Reported:** deprecated; new sign-ups closed; existing keys work until **1 March 2027**; [Scrydex](https://scrydex.com/faq) is the named successor. Whether key-less access survives that date is not stated. |
 | [TCGdex](https://tcgdex.dev/) (`api.tcgdex.net/v2/en`) | The same cards (14 languages reported), pictures, and per card: TCGplayer USD prices per version (low, mid, market, direct low) and Cardmarket EUR prices (average, low, trend, 1-, 7- and 30-day averages, with reverse holo kept separately) | Free, no key, open source ([cards-database](https://github.com/tcgdex/cards-database)) | **Tested.** Fast, sends CORS headers so a web page can call it, prices dated 9 Dec 2026 (updated daily). Its server takes TCGplayer prices from [tcgcsv.com](https://tcgcsv.com/), a public daily copy of TCGplayer's prices. Card ids differ from pokemontcg.io (`sv06-038` vs `sv6-38`); the app matches set by name and card by number, and uses a price only when the names agree. Its FAQ warns that a few cards share a price because of id-matching errors. |
 
+**Gap found with a real photo (10 Dec 2026):** five of seven cards were from a 15-card set printed `M26` (© 2026,
+with the look of McDonald's Happy Meal promos), and **neither source has it**: pokemontcg.io's newest McDonald's set
+is 2022 (`mcd22`), TCGdex's is 2024 (`2024sv`, printed `MCD24`). Promo and special-product sets lag behind the main
+sets, which both had up to Delta Reign (6 Nov 2026). The app adds such a card as printed — name, number, set code,
+no picture, price or rarity — and **Refresh prices** looks for it again each time, swapping in the real card once a
+library has it. Moving search to TCGdex would cover 2023 and 2024 promos that pokemontcg.io lacks.
+
 **Plan:** before March 2027, move search, pictures and set lists to TCGdex as well, so the app has no source that
 might close. Scrydex is the paid alternative if TCGdex ever falls short.
 
