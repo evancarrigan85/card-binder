@@ -30,6 +30,17 @@ prices** looks for it again each time, swapping in the real card once the librar
 read from a photo only if its own printed code is at most one letter from the code read, so the 2024 Eevee 13/15
 (`MCD24`) is never put in place of a 2026 one (`M26`).
 
+**Japanese cards (10 Dec 2026):** a real photo held a Japanese card, ジュゴン `M2 084/080 AR`. Read as an English
+card, it was added as printed in a made-up set "M2", which the web lookup then took for the English set Phantasmal
+Flames (94 numbered cards, a different card list). TCGdex has a **Japanese library** (`api.tcgdex.net/v2/ja`, REST
+only: the GraphQL endpoint answers English only) whose set ids are the codes printed on the cards: `M2` is
+インフェルノX (released 26 Sep 2025, 80 numbered cards, 116 in all, every card's rarity), and `M2-084` is that ジュゴン,
+an Illustration rare by satoma. It gives Cardmarket prices only (TCGplayer is `null`), and **no pictures for the Mega
+Evolution sets yet** (none of M2's 116; older Scarlet & Violet sets such as SV6 have them). Its cards carry their
+Pokédex number (`dexId`), and the English library filtered by it (`/v2/en/cards?dexId=eq:87`) gives the English name.
+Its `/rarities` adds three the English library doesn't use: Character Rare, Character Super Rare and Triple Rare. The
+app now reads each card's language and looks Japanese cards up there; the checks run against it.
+
 **Looking a set up on the web.** For a set TCGdex doesn't have, the app asks Claude (the photo reader's key) to
 search the web for it, with Anthropic's web search and web fetch tools: its name, how it came out and its card list.
 It is the only source here that is an AI reading other pages, so the page says so, names the pages, shows only

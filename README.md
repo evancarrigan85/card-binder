@@ -46,6 +46,20 @@ in the binder that still has no picture gets it straight away. To read the place
 size it reads without shrinking it again, and the request says that size. Only the cut is kept, on the device; the photo
 itself is held in memory while the list is open and is gone once the cards are added or the list is cleared.
 
+**Japanese cards.** The reader also says which language a card is printed in. A Japanese card is looked up in TCGdex's
+Japanese library (`/v2/ja`), whose set ids are the codes printed on the cards (`M2`, `SV2a`): the set by its code
+(a regulation letter read with it is let go), then the card by its number, and as in English it counts as found only
+when its name and set size agree too. Without a code (the oldest Japanese cards) it is found by its name and number.
+It goes into its real Japanese set — a ジュゴン `M2 084/080 AR` is in インフェルノX, 80 numbered cards plus 36 secret,
+not an English set — with the library's rarity, its Pokémon's English name (the name most English cards with the same
+Pokédex number carry: Dewgong) and a price estimated from Cardmarket, as TCGplayer doesn't list Japanese cards. Its set
+page is the whole Japanese set, every card with its English name, counted by rarity. Japanese sets are shown as
+"(Japanese)"; with the photo reader's key, a Japanese set she has cards from is looked up on the web once, for its name
+in English letters and its story. The Japanese library has no pictures of the newest sets yet, so those cards take her
+own picture, cut from the photo. A Japanese card added as printed before the page knew Japanese cards is looked for
+there once when the page opens, and moved into its set. Ids from the Japanese library start `ja-` (`ja-M2-084`), so
+they never meet an English card's.
+
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture or price
 — and every **Refresh prices** looks for them again, swapping in the real card once the library has it. Their rarity
@@ -105,7 +119,9 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 
 It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
-ids and checks that it moves over whole. The photo checks do **not** call Claude: they answer
+ids and checks that it moves over whole, and a Japanese card saved as printed, which must move into its real Japanese
+set with its rarity, English name and price; the Japanese matching (by code, with a regulation letter, by name, a name
+that doesn't match, a code the library doesn't know) is checked against the live Japanese library. The photo checks do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of six cards, with where each lies in a drawn test photo, so they prove what
 the page sends (the size of the photo, no location data, the request's settings) and what it does with an answer —
 matching, choices, adding, undo, the picture cut for a card without one (the whole card, stood upright), fixing it, a

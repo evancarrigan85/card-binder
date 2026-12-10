@@ -142,6 +142,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute)}
 .alt.xc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;padding:4px;border:2px dashed #b9b3a3;border-radius:6px;font-size:12px;font-weight:800;line-height:1.2;text-align:center;background:var(--sleeve)}
+.sheet .alt.xc.big{height:auto} /* in the card view a card without a picture keeps a card's shape, instead of the height of everything beside it */
 .alt.xc span{font-weight:600}
 .alt.xc.np{border-style:solid;border-color:#d8d2c2}
 /* her own picture of a card: the cropper */
@@ -160,7 +161,7 @@ th{font-size:13px;color:var(--mute)}
 .mv{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .mv button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px 6px 6px;flex:1 1 200px;max-width:320px}
 .mv button img,.mv button .alt{width:44px;aspect-ratio:63/88;border-radius:4px;object-fit:cover;grid-row:span 2}
-.mv button .alt{font-size:9px;padding:2px}
+.mv button .alt{font-size:0;padding:0;height:auto;overflow:hidden} /* too small for words: the name is beside it */
 .web{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
 .web ul{margin:6px 0;padding-left:20px}
 .web .src{font-size:13px;color:var(--mute)}
@@ -290,8 +291,12 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
    refreshes its TCGplayer and Cardmarket prices daily. Lists (a set's cards, a name search) come from its GraphQL
    endpoint in one request, with each card's rarity; a card's prices come from its REST endpoint, one card at a time.
    Until December 2026 search and pictures came from pokemontcg.io, whose keys stop working on 1 March 2027 (its
-   successor, Scrydex, is paid); cards saved before the move are moved over by moveOld(). */
+   successor, Scrydex, is paid); cards saved before the move are moved over by moveOld().
+   Japanese cards come from TCGdex's Japanese library (/v2/ja), whose set ids are the codes printed on the cards (M2,
+   SV2a). It has no GraphQL, often no pictures for the newest sets, and Cardmarket prices only. Its cards and sets are
+   kept here with "ja-" in front of their ids (ja-M2-084, ja-M2), so they never meet an English card's id. */
 const TDX = 'https://api.tcgdex.net/v2/en';
+const TDX_JA = 'https://api.tcgdex.net/v2/ja';
 const GQL = 'https://api.tcgdex.net/v2/graphql';
 const memo = new Map();
 function getJSON(url, init) {
@@ -318,6 +323,9 @@ function getJSON(url, init) {
   return p;
 }
 const api = path => getJSON(TDX + path);
+const apiJa = path => getJSON(TDX_JA + path);
+const isJa = id => String(id || '').startsWith('ja-');
+const tdxId = id => String(id || '').replace(/^ja-/, '');
 async function gql(query) {
   const j = await getJSON(GQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
   if (!j || !j.data) throw new Error('The card library answered with an error');
@@ -326,7 +334,10 @@ async function gql(query) {
 async function pool(items, n, fn) {
   let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
-const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+// names compared without spaces, dots or capitals. A name in Japanese letters keeps them (it has no a–z to keep).
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff66-\uff9f]/;
+const norm = s => { const t = String(s || '').toLowerCase().replace(/&/g, 'and');
+  return CJK.test(t) ? t.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '') : t.replace(/[^a-z0-9]/g, ''); };
 const numKey = n => { const s = String(n || '').toUpperCase(); return /^\d+$/.test(s) ? String(+s) : s.replace(/^([A-Z]+)0*(\d)/, '$1$2'); };
 // card numbers in a set: letters first ("TG05", "SV001", "RC1" after plain ones), then the number as a number, then the rest
 const noKey = no => { const m = String(no || '').toUpperCase().match(/^([A-Z]*)\s*0*(\d+)(.*)$/); return m ? [m[1], +m[2], m[3]] : [String(no || '').toUpperCase(), 0, '']; };
@@ -355,15 +366,48 @@ async function loadSets() {
     l = { day: today(), sets, pocket: pk };
     try { ['cardbinder.sets', 'cardbinder.sets2'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('cardbinder.sets3', JSON.stringify(l)); } catch (e) {}
   }
-  pocket = new Set(l.pocket || []); setMap = new Map(l.sets.map(s => [s.id, s]));
+  pocket = new Set(l.pocket || []); setMap = new Map([...[...setMap].filter(([k]) => isJa(k)), ...l.sets.map(s => [s.id, s])]);
   return (allSets = l.sets);
 }
 // one set in full: its printed code ("TWM"), release date and every card's number and name
 async function setDetail(id) {
+  if (isJa(id)) {
+    const d = await apiJa('/sets/' + encodeURIComponent(tdxId(id)));
+    if (d && d.id) jaSet(d, d.releaseDate, (d.serie || {}).name);
+    return d;
+  }
   const d = await api('/sets/' + encodeURIComponent(id));
   const s = setMap.get(id), a = d && d.abbreviation && d.abbreviation.official;
   if (s && a) s.code = a;
   return d;
+}
+// a Japanese set as this page keeps it; its printed code is its id
+function jaSet(d, date, series) {
+  const id = 'ja-' + d.id, cc = d.cardCount || {}, s = setMap.get(id) || {};
+  setMap.set(id, Object.assign(s, { id, name: d.name || s.name || d.id, series: series || s.series || '', pt: cc.official || s.pt || 0, t: cc.total || s.t || 0,
+    date: date || s.date || '', sym: safeUrl(d.symbol) ? d.symbol + '.png' : s.sym || '', logo: safeUrl(d.logo) ? d.logo + '.webp' : s.logo || '', code: d.id, lang: 'ja' }));
+  return setMap.get(id);
+}
+let jaList = null;
+function jaSets() {
+  if (!jaList) { jaList = apiJa('/sets').then(l => { for (const d of l || []) if (d && d.id) jaSet(d); return l || []; }); jaList.catch(() => { jaList = null; }); }
+  return jaList;
+}
+// a Japanese record, with "ja-" in front of its card and set ids
+function jaRec(d) {
+  const sid = String((d.set && d.set.id) || String(d.id).slice(0, String(d.id).length - String(d.localId).length - 1));
+  return Object.assign({}, d, { id: isJa(d.id) ? d.id : 'ja-' + d.id, set: Object.assign({}, d.set, { id: isJa(sid) ? sid : 'ja-' + sid }) });
+}
+// A Japanese card names its Pokémon by Pokédex number; its English name is the name most English cards of that number carry
+async function enName(n) {
+  const k = new Map(); for (const x of await api('/cards?dexId=eq:' + encodeURIComponent(n)) || []) if (x && x.name) k.set(x.name, (k.get(x.name) || 0) + 1);
+  return [...k].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length).map(x => x[0])[0] || '';
+}
+async function addEn(c) { if (!c.en && c.dex && c.dex[0] != null) c.en = await enName(c.dex[0]).catch(() => ''); if (!c.en) delete c.en; }
+async function jaFull(id) {
+  const d = jaRec(await apiJa('/cards/' + encodeURIComponent(tdxId(id))));
+  if (!setMap.get(d.set.id) || !setMap.get(d.set.id).date) await setDetail(d.set.id).catch(() => {});
+  const c = slimT(d, true); await addEn(c); return c;
 }
 // the sets whose printed code is this one; "LOR" also finds its Trainer Gallery, "LOR:TG"
 const coded = new Map();
@@ -402,6 +446,7 @@ function setCards(id) {
   const p = (async () => {
     await loadSets().catch(() => {});
     let l;
+    if (isJa(id)) return ((await setDetail(id)).cards || []).map(b => slimT(jaRec(Object.assign({ set: { id } }, b)))).sort(byNo);
     try {
       const d = await gql(`{ cards(filters: { id: ${JSON.stringify(id + '-')} }) { ${CF} } }`);
       if (!Array.isArray(d.cards)) throw new Error('list');
@@ -423,9 +468,10 @@ function slimT(d, full) {
     id: d.id, name: d.name || '', no, rarity: d.rarity == null ? '' : rarName(d, sid), types: d.types || [],
     sup: CAT[d.category] || d.category || '', sub: [d.stage, d.suffix, d.trainerType, d.energyType].filter(Boolean), artist: d.illustrator || '',
     set: { id: sid, name: ds.name || S.name || sid, series: S.series || '', pt: cc.official || S.pt || 0, t: cc.total || S.t || 0, date: S.date || '',
-      sym: S.sym || (safeUrl(ds.symbol) ? ds.symbol + '.png' : ''), code: S.code || '' },
+      sym: S.sym || (safeUrl(ds.symbol) ? ds.symbol + '.png' : ''), code: S.code || (isJa(sid) ? tdxId(sid) : '') },
     img: '', big: '', p: {}, src: 't'
   };
+  if (isJa(sid)) { c.lang = 'ja'; if (Array.isArray(d.dexId) && d.dexId.length) c.dex = d.dexId.slice(0, 3); }
   if (safeUrl(d.image)) { c.img = d.image + '/low.webp'; c.big = d.image + '/high.webp'; }
   else if (PIC_ALT[sid]) { c.img = altPic(sid, no); c.big = altPic(sid, no, true); c.alt = 1; }
   if (d.rarity == null) c.nr = 1;
@@ -489,7 +535,13 @@ async function enrich(c) {
   if (!c || c.x || c.src !== 't') return false;
   try {
     await loadSets().catch(() => {});
-    upd(c, await api('/cards/' + encodeURIComponent(c.id)));
+    if (isJa(c.id)) {
+      const d = jaRec(await apiJa('/cards/' + encodeURIComponent(tdxId(c.id))));
+      if (!setMap.get(c.set.id) || !setMap.get(c.set.id).date) await setDetail(c.set.id).catch(() => {});
+      upd(c, d);
+      // its Pokémon's English name: waited for on a card she keeps or is looking at, filled in later on a set's list
+      const en = addEn(c); if (own(c.id) || db.wish[c.id] || modalId === c.id) await en; else en.then(() => later());
+    } else upd(c, await api('/cards/' + encodeURIComponent(c.id)));
     const o = own(c.id); if (o && o.c === c) fixV(o);
     return true;
   } catch (e) { return false; }
@@ -608,6 +660,7 @@ const RAR = {
   'Radiant Rare': [4, 'A Radiant Pokémon from Sword & Shield (2022–2023), shown in its Shiny colours. Only one Radiant card allowed in a deck.'],
   'Amazing Rare': [4, 'An Amazing Pokémon from Sword & Shield (2020–2021): a rainbow splash bursts out of the picture.'],
   'ACE SPEC Rare': [4, 'An ACE SPEC card: a very strong Trainer card. Only one ACE SPEC allowed in a deck.'],
+  'Triple Rare': [4, 'A Japanese card marked RRR: in the Japanese Sword & Shield sets, the Pokémon VMAX and VSTAR cards.'],
   'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
   'Rare Shining': [5, 'A “Shining” Pokémon in its Shiny colours, from the Neo series (2001–2002) and Shining Legends (2017).'],
   'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
@@ -616,6 +669,8 @@ const RAR = {
   'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
   'Trainer Gallery Rare Holo': [5, 'A card from a “Trainer Gallery” (or Crown Zenith’s Galarian Gallery) inside a Sword & Shield set: a Pokémon, often with its trainer, in special art.'],
   'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. For older sets the card library also calls the powerful special cards Ultra Rare — Pokémon-EX, GX and V — even when the picture doesn’t fill the card.'],
+  'Character Rare': [5, 'A Japanese card marked CHR: a Pokémon shown with a character from the games, in special art.'],
+  'Character Super Rare': [5, 'A Japanese card marked CSR: a Pokémon V, VMAX or VSTAR shown with its trainer, in art that fills the card.'],
   'Full Art Trainer': [5, 'A Trainer card whose picture fills the whole card, from the Silver Tempest Trainer Gallery (2022).'],
   'Illustration Rare': [5, 'One gold star ★: a regular Pokémon whose artwork covers the whole card, often a little scene.'],
   'Mega Attack Rare': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series (2025 on).'],
@@ -670,7 +725,9 @@ const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup ||
 /* ---------- card picture ---------- */
 // A card without a picture shows its name and number instead: dashed for a card added as printed, solid for a card
 // the library has but has no picture of. A picture that fails to load turns into the same (the listener below).
-const label = c => [c.name, String(c.no) + (c.set.pt ? '/' + c.set.pt : ''), c.x ? c.set.code : c.set.name];
+const label = c => [cardName(c), String(c.no) + (c.set.pt ? '/' + c.set.pt : ''), c.x ? c.set.code : isJa(c.id) ? c.set.code + ' · Japanese' : c.set.name];
+// a Japanese card's name, with its Pokémon's English name
+const cardName = c => c.en ? `${c.name} · ${c.en}` : c.name;
 const holder = (l, cls, x) => `<div class="alt xc ${x ? '' : 'np'} ${cls}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</div>`;
 function pic(c, cls = '') {
   const u = (!c.x && safeUrl(c.img)) || mine(c.id);
@@ -702,7 +759,9 @@ const ORDER = {
   rare: (a, b) => tierRank(b.c) - tierRank(a.c) || valueOf(b.c.id) - valueOf(a.c.id) || bySetNo(a, b),
   name: (a, b) => a.c.name.localeCompare(b.c.name, undefined, { sensitivity: 'base' }) || bySetNo(a, b)
 };
-const setTitle = s => (s.id.startsWith('x-') && db.info[s.id] && db.info[s.id].found && db.info[s.id].name) || s.name;
+// a set's name: for a set the library doesn't have, what the web found; a Japanese set says so, in English letters once the web has given them
+const webName = id => (db.info[id] && db.info[id].found && db.info[id].name) || '';
+const setTitle = s => isJa(s.id) ? `${webName(s.id) || s.name} (Japanese)` : (s.id.startsWith('x-') && webName(s.id)) || s.name;
 // the binder's sections: by set, each with its symbol and how many of its cards she has; by rarity, each tier
 function sections(list) {
   if (bf.sort === 'set') {
@@ -736,12 +795,12 @@ V.binder = () => {
   const all = Object.values(db.cards);
   if (!all.length) return `<div class="empty panel"><h2>Your binder is empty</h2><p class="lead" style="margin-inline:auto">Add the cards you have. Type a Pokémon’s name, or the number at the bottom of the card (like <b>58/102</b>), and tap the card that matches yours.</p><a class="btn go" href="#add">Add your first card</a></div>`;
   let list = all.filter(o => (!bf.type || kind(o.c) === bf.type) && (!bf.set || o.c.set.id === bf.set) &&
-    (bf.tier === '' || String(tierOf(o.c.rarity)) === bf.tier) && (!bf.q || o.c.name.toLowerCase().includes(bf.q.toLowerCase())));
+    (bf.tier === '' || String(tierOf(o.c.rarity)) === bf.tier) && (!bf.q || cardName(o.c).toLowerCase().includes(bf.q.toLowerCase())));
   list.sort(ORDER[bf.sort] || bySetNo);
   const leaves = leavesOf(sections(list)), spread = small() ? 1 : 2;
   const pages = Math.max(1, Math.ceil(leaves.length / spread));
   binderPage = Math.min(binderPage, pages - 1);
-  const pocket = o => o ? `<button class="pocket" data-card="${esc(o.c.id)}" aria-label="${esc(o.c.name)}">${o.q > 1 ? `<span class="q">×${o.q}</span>` : ''}${pic(o.c)}</button>` : `<div class="pocket empty" aria-hidden="true"></div>`;
+  const pocket = o => o ? `<button class="pocket" data-card="${esc(o.c.id)}" aria-label="${esc(cardName(o.c))}">${o.q > 1 ? `<span class="q">×${o.q}</span>` : ''}${pic(o.c)}</button>` : `<div class="pocket empty" aria-hidden="true"></div>`;
   const leaf = k => { const l = leaves[binderPage * spread + k] || leavesOf([])[0];
     return `<div class="leaf">${l.map(r => r.items ? [0, 1, 2].map(i => pocket(r.items[i])).join('') : `<div class="sec${r.more ? ' more' : ''}">${r.label}</div>`).join('')}<span class="pg">page ${binderPage * spread + k + 1}</span></div>`; };
   const types = [...new Set(all.map(o => kind(o.c)))].sort();
@@ -804,9 +863,9 @@ function tileHTML(c, mode) {
   const o = own(c.id); const w = db.wish[c.id];
   const pr = priceOf(c, o && o.v);
   return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tb" data-card="${esc(c.id)}">${pic(c)}
-    <div class="cap"><b>${esc(c.name)}</b>${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
+    <div class="cap"><b>${esc(cardName(c))}</b>${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
     ${o ? `<span class="own">Have ×${o.q}</span>` : w ? `<span class="wish">Wishlist</span>` : ''}
-    <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(c.name)} (${esc(c.set.name)} ${esc(c.no)}) to my collection">${o ? '＋ Add another' : '＋ Add to collection'}</button></div>`;
+    <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(cardName(c))} (${esc(setTitle(c.set))} ${esc(c.no)}) to my collection">${o ? '＋ Add another' : '＋ Add to collection'}</button></div>`;
 }
 
 /* ---------- add by photo ----------
@@ -863,9 +922,9 @@ const READ_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['cards', 'note'],
   properties: {
     cards: { type: 'array', items: {
-      type: 'object', additionalProperties: false, required: ['name', 'number', 'set_code', 'rarity_symbol', 'type', 'finish', 'where', 'box', 'top', 'confidence'],
+      type: 'object', additionalProperties: false, required: ['name', 'language', 'number', 'set_code', 'rarity_symbol', 'type', 'finish', 'where', 'box', 'top', 'confidence'],
       properties: {
-        name: { type: 'string' }, number: { type: 'string' }, set_code: { type: 'string' },
+        name: { type: 'string' }, language: { type: 'string', enum: ['english', 'japanese', 'other', 'unsure'] }, number: { type: 'string' }, set_code: { type: 'string' },
         rarity_symbol: { type: 'string', enum: [...Object.keys(PRINTED), 'unsure'] },
         type: { type: 'string', enum: [...PTYPES, 'unsure'] },
         finish: { type: 'string', enum: ['holo', 'reverse_holo', 'normal', 'unsure'] },
@@ -880,10 +939,11 @@ const READ_SCHEMA = {
 };
 const READ_SYSTEM = `You read photos of Pokémon Trading Card Game cards for a young collector's checklist. Copy what is printed; never guess.
 For every card whose front is visible, give:
-- name: the name exactly as printed at the top, with any suffix (ex, EX, V, VMAX, VSTAR, GX, BREAK) and any owner (e.g. "Misty's Psyduck"). For Trainer and Energy cards, the card's title.
+- name: the name exactly as printed at the top, in the card's own language and letters (a Japanese card's name in Japanese), with any suffix (ex, EX, V, VMAX, VSTAR, GX, BREAK) and any owner (e.g. "Misty's Psyduck"). For Trainer and Energy cards, the card's title.
+- language: the language the card is printed in: "english", "japanese", "other" (Korean, Chinese, French, German…) or "unsure".
 - number: the collector number exactly as printed in a bottom corner, e.g. "038/167", "TG05/TG30", "GG12/GG70", "SVP 045". Empty string if any digit is unclear.
-- set_code: the 2–4 letter set code printed next to the number (e.g. "TWM", "PAL"), or an empty string if there is none or it is unclear.
-- rarity_symbol: the small symbol printed right after the number: "circle" (●), "diamond" (◆), "star" (one black star), "two_black_stars", "two_silver_stars", "gold_star" (one gold star), "two_gold_stars", "three_gold_stars", "promo" (a star with PROMO on it), "none" if nothing is printed there, "unsure" if the photo can't show it.
+- set_code: the short set code printed next to the number (e.g. "TWM", "PAL", or on a Japanese card "M2", "SV2a"), without the single regulation letter in a small box beside it; an empty string if there is none or it is unclear.
+- rarity_symbol: the small symbol printed right after the number: "circle" (●), "diamond" (◆), "star" (one black star), "two_black_stars", "two_silver_stars", "gold_star" (one gold star), "two_gold_stars", "three_gold_stars", "promo" (a star with PROMO on it), "none" if nothing is printed there, "unsure" if the photo can't show it. Japanese cards print letters there instead: C is "circle", U "diamond", R "star", RR "two_black_stars", AR "gold_star", SR "two_silver_stars", SAR "two_gold_stars", UR "three_gold_stars"; any other letters are "unsure".
 - type: for a Pokémon, the type of the energy symbol at the top right (Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon or Colorless); "Trainer" or "Energy" for those cards; "unsure" if it is unclear.
 - finish: "holo" if the picture is shiny (including cards that are shiny all over, picture and border alike), "reverse_holo" if the card is shiny everywhere except the picture, "normal" if nothing is shiny, "unsure" if the photo can't show it.
 - where: a few words on where it is in the photo, like "top left" or "middle".
@@ -928,7 +988,7 @@ const SET_TOOL = { name: 'set_facts', strict: true,
   description: 'Report what the web pages say about the set. Call it exactly once, at the end.',
   input_schema: { type: 'object', additionalProperties: false, required: ['found', 'name', 'released', 'about', 'highlights', 'total', 'cards', 'sources'], properties: {
     found: { type: 'boolean', description: 'true only if the pages clearly identify the set' },
-    name: { type: 'string', description: 'its official English name' },
+    name: { type: 'string', description: 'its official English name; for a Japanese set, its own name as English-language references write it' },
     released: { type: 'string', description: 'when it came out in English: YYYY-MM-DD, YYYY-MM or YYYY; empty if the pages do not say' },
     about: { type: 'string', description: '2 to 4 short sentences for an 11-year-old: what the set is, what it is themed around, and how its cards were sold or given out' },
     highlights: { type: 'array', items: { type: 'string' }, description: 'up to 3 short things that make it special or that collectors look for in it' },
@@ -939,7 +999,7 @@ const SET_TOOL = { name: 'set_facts', strict: true,
       properties: { title: { type: 'string' }, url: { type: 'string' } } } } } } };
 const SET_SYSTEM = `You look up Pokémon Trading Card Game sets on the web for a young collector's card binder, and report with the set_facts tool.
 - Use only what the pages you find say. Never fill a gap from memory or guess: leave a field empty, 0 or an empty list when the pages don't say.
-- Prefer the official Pokémon site and the big fan references (Bulbapedia, Serebii, PokéBeach, Limitless TCG, TCGplayer) to shops and forums. Use English-language releases.
+- Prefer the official Pokémon site and the big fan references (Bulbapedia, Serebii, PokéBeach, Limitless TCG, TCGplayer) to shops and forums. Use English-language releases, unless the question is about a Japanese set or cards printed in Japanese.
 - Write about and highlights for an 11-year-old: short, plain sentences, and explain any collector word you use. No prices.
 - sources: the pages your facts came from, with their exact URLs.
 Call set_facts exactly once, at the end.`;
@@ -991,12 +1051,15 @@ function askFor(id) {
   if (id.startsWith('x-')) {
     const mine = Object.values(db.cards).filter(o => o.c.set.id === id).map(o => o.c);
     if (!mine.length) return;
-    const xs = mine[0].set;
-    q = `Some of my cards are from a set my card database doesn't have yet. Printed on them:
+    const xs = mine[0].set, ja = mine.some(c => jaRead(c.g));
+    q = `Some of my cards are from a set my card database doesn't have yet.${ja ? ' They are printed in Japanese.' : ''} Printed on them:
 - set code: ${xs.code || '(none)'}
 - numbered out of: ${xs.pt || '(no total printed)'}
 - cards: ${mine.map(c => `${c.name} ${(c.g && c.g.number) || c.no}`).join(', ')}
-Find out which English set or promotion this is: its official name, when and how it came out, what it is, and every card in it with its number. If the pages don't clearly identify it, set found to false.`;
+${ja ? 'Find out which Japanese set or promotion this is: its name as English-language references write it' : 'Find out which English set or promotion this is: its official name'}, when and how it came out, what it is, and every card in it with its number. If the pages don't clearly identify it, set found to false.`;
+  } else if (isJa(id)) {
+    const st = setMap.get(id); if (!st) return;
+    q = `Tell me about the Japanese Pokémon TCG set "${st.name}" (set code ${st.code}${st.date ? ', released in Japan ' + st.date : ''}; ${st.pt} numbered cards${st.t > st.pt ? ' plus ' + (st.t - st.pt) + ' secret cards' : ''}). In name: this Japanese set's own name as English-language references write it, not the name of an English set. In about: what it is, what it is themed around, and which English set its cards were also released in, if the pages say. In highlights: up to three things that make it special or that collectors look for in it. Leave cards empty: I already have its card list.`;
   } else {
     const st = (allSets || []).find(a => a.id === id); if (!st) return;
     q = `Tell me about the English Pokémon TCG set "${st.name}" (${st.series} series${st.date ? ', released ' + st.date : ''}${st.code ? ', set code ' + String(st.code).split(':')[0] : ''}; ${st.pt} numbered cards${st.t > st.pt ? ' plus ' + (st.t - st.pt) + ' secret cards' : ''}). In about: what it is and what it is themed around. In highlights: up to three things that make it special or that collectors look for in it. Leave cards empty: I already have its card list.`;
@@ -1048,7 +1111,11 @@ function lev(a, b) {
   return d[b.length];
 }
 const full = ids => Promise.all(ids.slice(0, 12).map(id => api('/cards/' + encodeURIComponent(id)).then(d => slimT(d, true))));
+// a card read as printed in Japanese: the reader says so, or (a reading from before it said) its name is in Japanese letters.
+// One it says is in another language (a Chinese card has kanji too) is not.
+const jaRead = g => !!g && (g.language === 'japanese' || (!['english', 'other'].includes(g.language) && CJK.test(String(g.name || ''))));
 async function matchGuess(g) {
+  if (jaRead(g)) return matchJa(g);
   const sets = await loadSets();
   const nm = clean(g.name); const { nums, total, code } = parseNo(g.number, g.set_code);
   const writable = !!(nm && nums.length);
@@ -1093,15 +1160,45 @@ async function matchGuess(g) {
   }
   return { status: 'none', card: null, options: [], writable };
 }
+// A Japanese card, in the Japanese library: its set by the code printed on it (the library's set ids are those codes), then
+// the card by its number. As in English, it counts as found only when the name, number and set size all agree too; a card
+// that agrees on the set and number only is offered as a choice, and a code the library doesn't know means its set isn't
+// in the library yet. A card with no code printed (the oldest Japanese cards) is looked for by its name and number.
+async function matchJa(g) {
+  const nm = clean(g.name), { nums, total } = parseNo(g.number, ''), keys = new Set(nums.map(numKey));
+  const code = String(g.set_code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const writable = !!(nm && nums.length), none = st => ({ status: st, card: null, options: [], writable });
+  const choose = async ids => { const l = (await Promise.all(ids.slice(0, 12).map(id => jaFull(id).catch(() => null)))).filter(Boolean);
+    return l.length ? { status: 'choose', card: null, options: sortNew(l), writable } : none('none'); };
+  if (code) {
+    // codes are compared as letters and digits only ("SV-P", "SM1+"); a regulation letter read with it ("J M2") is let go
+    const all = await jaSets(), k = x => String(x).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const hit = all.find(s => k(s.id) === code) || (/^[D-K][A-Z]/.test(code) && all.find(s => k(s.id) === code.slice(1)));
+    if (!hit) return none(writable ? 'missing' : 'none');
+    const d = await setDetail('ja-' + hit.id), cs = d.cards || [];
+    const byNo = cs.filter(b => keys.has(numKey(b.localId))), named = byNo.filter(b => !nm || sameName(b.name, nm));
+    if (named.length === 1 && (!total || (d.cardCount || {}).official === total)) return { status: 'found', card: await jaFull(named[0].id), options: [], writable };
+    if (byNo.length) return choose(byNo.map(b => b.id));
+    return nm ? choose(cs.filter(b => sameName(b.name, nm)).map(b => b.id)) : none('none');
+  }
+  if (!nm) return none('none');
+  let l = (await apiJa('/cards?name=' + encodeURIComponent(nm)) || []).filter(b => b && b.id && sameName(b.name, nm));
+  if (nums.length) l = l.filter(b => keys.has(numKey(b.localId)));
+  const r = await choose(l.map(b => b.id));
+  const fit = r.options.filter(c => !total || c.set.pt === total);
+  if (nums.length && fit.length === 1 && l.length <= 12) return { status: 'found', card: fit[0], options: [], writable };
+  return r;
+}
 // A card from a set the library doesn't have, saved as printed: no picture, price or rarity, and the reading kept so
 // Refresh prices can swap in the real card once the library has it. The same card read twice gets the same id.
 function asWritten(g) {
-  const { nums, total, code } = parseNo(g.number, g.set_code);
+  const { nums, total } = parseNo(g.number, g.set_code), jc = String(g.set_code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = jaRead(g) && /^[A-Z0-9]{1,6}$/.test(jc) ? jc : parseNo(g.number, g.set_code).code;
   const no = nums[0] || '?', name = clean(g.name) || 'Unknown card';
   const sid = 'x-' + (code || 'set').toLowerCase() + (total ? '-' + total : '');
   const c = { id: sid + '-' + no.toLowerCase() + '-' + norm(name), name, no, rarity: XR, types: [], sup: '', sub: [], artist: '',
     set: { id: sid, name: code ? `Set ${code}` : 'A set not in the card library', series: XR, pt: total || 0, t: total || 0, date: '', sym: '', code },
-    img: '', big: '', p: {}, x: true, g: { name: String(g.name || ''), number: String(g.number || ''), set_code: String(g.set_code || ''), finish: g.finish || 'unsure' } };
+    img: '', big: '', p: {}, x: true, g: { name: String(g.name || ''), number: String(g.number || ''), set_code: String(g.set_code || ''), finish: g.finish || 'unsure', ...(g.language ? { language: String(g.language) } : {}) } };
   printed(c, g.rarity_symbol, g.type, 'photo');
   return c;
 }
@@ -1210,7 +1307,7 @@ function photoAddAll() {
   ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching');
   render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection${!got.length ? '' : room ? `, ${got.length} with a picture from your photo` : '. There’s no room on this device for their pictures'}`, undo);
   // a set the library doesn't have is looked up on the web once
-  for (const sid of new Set(picked.filter(it => it.card.x).map(it => it.card.set.id))) if (!db.info[sid]) askFor(sid);
+  for (const sid of new Set(picked.filter(it => it.card.x || isJa(it.card.id)).map(it => it.card.set.id))) if (!db.info[sid]) askFor(sid);
 }
 function photoPanel() {
   const key = getKey();
@@ -1251,7 +1348,7 @@ function photoReview() {
       const vs = versions(c); const pr = priceOf(c, it.v); const o = own(c.id);
       return `<li class="pk ${it.pick ? 'on' : ''}"><input type="checkbox" data-pht="${key}" ${it.pick ? 'checked' : ''} aria-label="Add ${esc(c.name)}">
         <button class="pkimg" data-card="${esc(c.id)}" aria-label="Look at ${esc(c.name)}">${cutShown(it) ? `<img src="${esc(cutShown(it))}" alt="${esc(c.name)}, cut from your photo">` : pic(c)}</button>
-        <span><b>${esc(c.name)}</b> ${tierChip(c)}<br><span class="small">${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}</span>
+        <span><b>${esc(cardName(c))}</b> ${tierChip(c)}<br><span class="small">${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}</span>
         ${o ? `<br><span class="small have">Already in your binder${o.q > 1 ? ` (×${o.q})` : ''}. Untick it if this is the same card, not another copy.</span>` : ''}
         ${vs.length > 1 ? `<br><select data-phv="${key}" aria-label="Version">${vs.map(v => `<option value="${esc(v)}" ${v === it.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}
         ${g.confidence === 'low' ? '<br><span class="small" style="color:var(--bad)">Not sure about this one — check it matches your card.</span>' : ''}
@@ -1263,7 +1360,7 @@ function photoReview() {
         <span class="row" style="margin-top:6px"><button class="btn ghost" data-phagain="${key}">Try again</button>${look}</span></span></li>`;
     const asw = it.writable ? `<button class="btn ghost" data-phx="${key}">${it.status === 'choose' ? 'None of these: add it as printed' : 'Add it as printed'}</button>` : '';
     if (it.status === 'choose') return `<li class="pk wide"><span><b>${g.number ? 'Which one is it?' : `Couldn’t read the number. Which ${esc(g.name) || 'card'} is it?`}</b> <span class="small muted">${esc(read)}</span>
-        <span class="opts">${it.options.map((o, k) => `<button class="opt" data-pho="${key}:${k}" aria-label="${esc(o.name)}, ${esc(o.set.name)} ${esc(o.no)}">${pic(o)}<span class="small">${esc(o.set.name)} · ${esc(o.no)}</span></button>`).join('')}</span>
+        <span class="opts">${it.options.map((o, k) => `<button class="opt" data-pho="${key}:${k}" aria-label="${esc(cardName(o))}, ${esc(setTitle(o.set))} ${esc(o.no)}">${pic(o)}<span class="small">${esc(setTitle(o.set))} · ${esc(o.no)}</span></button>`).join('')}</span>
         <span class="small muted">Newest first. Tap the one that looks exactly like yours.</span><span class="row" style="margin-top:6px">${asw}${look}</span></span></li>`;
     return `<li class="pk wide"><span><b>Couldn’t find this card.</b> <span class="small muted">${esc(read)}</span><br>
         ${look || asw ? `<span class="row" style="margin-top:6px">${look}${asw}</span>` : '<span class="small">Try a closer photo, or search for it by name below.</span>'}</span></li>`;
@@ -1307,14 +1404,14 @@ function setProgress(s) {
 }
 V.sets = () => {
   const mineSets = [...new Map(Object.values(db.cards).map(o => [o.c.set.id, o.c.set])).values()]
-    .map(s => Object.assign({}, s, (allSets || []).find(a => a.id === s.id) || {})).sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
+    .map(s => Object.assign({}, s, setMap.get(s.id) || {})).sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
   const wish = Object.values(db.wish);
   const wishTotal = wish.reduce((s, c) => s + ((priceOf(c) || {}).usd || 0), 0);
   return `<h2>Sets</h2>
   <p class="lead">Every card belongs to a set — the little symbol near the bottom of the card shows which. A set is complete when you have every number up to the total printed on the card (the <b>102</b> in 58/102). Cards numbered higher than that are <b>secret rares</b>: extra cards hidden in the set.</p>
   ${wish.length ? `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3>Sets I collect</h3>
-  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(s.id.startsWith('x-') && db.info[s.id] && db.info[s.id].found && db.info[s.id].name ? db.info[s.id].name : s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (db.info[s.id] && db.info[s.id].found ? 'found on the web · ' : '') + 'not in the card library yet' : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(setTitle(s))}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (webName(s.id) ? 'found on the web · ' : '') + 'not in the card library yet' : isJa(s.id) ? `Japanese set ${esc(s.code)}${s.date ? ' · ' + esc(monthYear(s.date)) : ''}` : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
 };
@@ -1345,11 +1442,13 @@ V.set = (id) => {
     setCards(id).then(c => { if (setView.id !== id) return; setView.cards = remember(c); render(); fill(c); })
       .catch(() => { if (setView.id === id) { setView.err = 'Could not load this set. Check the internet and try again.'; render(); } });
   }
-  const s = (allSets || []).find(a => a.id === id) || (setView.cards && setView.cards[0] && setView.cards[0].set) || { name: id };
+  const s = setMap.get(id) || (setView.cards && setView.cards[0] && setView.cards[0].set) || { id, name: id };
   const cs = setView.cards;
+  // a Japanese set she has cards from is looked up once on the web, for its name in English letters and its story
+  if (isJa(id) && !db.info[id] && s.code && getKey() && !asking.has(id) && !askFail.has(id) && Object.values(db.cards).some(o => o.c.set.id === id)) setTimeout(() => askFor(id), 0);
   let head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p>`;
   if (setView.err) return head + `<p class="note">${esc(setView.err)}</p>`;
-  if (!cs) return head + `<p><span class="spin"></span> Opening ${esc(s.name)}…</p>`;
+  if (!cs) return head + `<p><span class="spin"></span> Opening ${esc(setTitle(s))}…</p>`;
   remember(cs);
   const p = setProgress(Object.assign({ id, pt: s.pt, t: s.t }, s));
   const missing = cs.filter(c => !own(c.id));
@@ -1359,7 +1458,7 @@ V.set = (id) => {
   const counts = {}; for (const c of cs) counts[c.rarity || '—'] = (counts[c.rarity || '—'] || 0) + 1;
   const counted = !cs.some(c => c.nr);
   const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
-  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo">` : ''}<div><h2>${esc(s.name)}</h2><p class="muted" style="margin:4px 0">${esc(s.series || '')} · came out ${esc(longDate(s.date))} · ${cs.length} cards${s.pt && cs.length > s.pt ? ` (${s.pt} numbered + ${cs.length - s.pt} secret)` : ''}</p></div></div>
+  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo">` : ''}<div><h2>${esc(isJa(id) ? webName(id) || s.name : s.name)}</h2><p class="muted" style="margin:4px 0">${isJa(id) ? `A Japanese set${webName(id) ? ', ' + esc(s.name) : ''} · code ${esc(s.code)}${s.date ? ' · came out in Japan ' + esc(longDate(s.date)) : ''}` : `${esc(s.series || '')} · came out ${esc(longDate(s.date))}`} · ${cs.length} cards${s.pt && cs.length > s.pt ? ` (${s.pt} numbered + ${cs.length - s.pt} secret)` : ''}</p></div></div>
   <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
   <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
   <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : 'if you bought every missing numbered card'}</span></div></div>
@@ -1373,16 +1472,17 @@ V.set = (id) => {
 function setAbout(s, cs) {
   const ser = (allSets || []).filter(a => a.series === s.series), yrs = ser.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
   const span = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? yrs[0] : `${yrs[0]}–${yrs[yrs.length - 1]}`) : '';
-  const code = String(s.code || '').split(':')[0], printed = code && (s.date || '') >= '2023-03-31'; // set letters are printed on cards from Scarlet & Violet on
+  const code = String(s.code || '').split(':')[0], printed = code && (isJa(s.id) || (s.date || '') >= '2023-03-31'); // set letters are printed on cards from Scarlet & Violet on, and on Japanese cards
   const sym = safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
   const loading = cs.some(c => c.lite), top = cs.filter(c => !c.lite && priceOf(c)).sort((a, b) => priceOf(b).usd - priceOf(a).usd).slice(0, 3);
-  const info = db.info[s.id];
-  return `<div class="panel about" style="margin-bottom:16px"><h3>About ${esc(s.name)}</h3>
-    <p>Part of the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}${ser.length > 1 ? `, one of ${ser.length} sets in it` : ''}. It came out on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.</p>
+  const info = db.info[s.id], ja = isJa(s.id), est = top.some(c => priceOf(c).est);
+  return `<div class="panel about" style="margin-bottom:16px"><h3>About ${esc(ja ? setTitle(s) : s.name)}</h3>
+    ${ja ? `<p>A set from Japan: its cards are printed in Japanese${webName(s.id) ? `, and its name in Japanese is <b>${esc(s.name)}</b>` : ''}.${s.date ? ` It came out there on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.` : ''} Japanese sets are often smaller than English ones, and their cards come out in English later, sometimes mixed into different sets.</p>`
+    : `<p>Part of the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}${ser.length > 1 ? `, one of ${ser.length} sets in it` : ''}. It came out on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.</p>`}
     ${sym || printed ? `<p>To spot its cards, look for ${sym ? `this symbol <img class="sym" src="${esc(sym)}" alt="the ${esc(s.name)} symbol" data-ph="">` : ''}${sym && printed ? ' and ' : ''}${printed ? `the letters <b>${esc(code)}</b>` : ''} near the bottom of the card.</p>` : ''}
     <p>It has <b>${s.pt || cs.length}</b> numbered cards${secs.length ? `, plus <b>${secs.length}</b> secret card${secs.length === 1 ? '' : 's'} numbered past ${s.pt} (like ${esc(secs[0].no)}/${s.pt})` : ''}.</p>
-    ${loading ? '<p class="small muted"><span class="spin"></span> Finding its most valuable cards…</p>' : top.length ? `<p style="margin-top:12px"><b>Its most valuable cards right now</b> <span class="small muted">(TCGplayer market price)</span></p>
-      <div class="mv">${top.map(c => `<button data-card="${esc(c.id)}">${pic(c)}<b>${esc(c.name)}</b><span class="small muted">${esc(c.no)}/${s.pt} · ${money(priceOf(c).usd)}${own(c.id) ? ' · <span class="have">you have it!</span>' : ''}</span></button>`).join('')}</div>` : ''}
+    ${loading ? '<p class="small muted"><span class="spin"></span> Finding its most valuable cards…</p>' : top.length ? `<p style="margin-top:12px"><b>Its most valuable cards right now</b> <span class="small muted">(${est ? 'estimated from Cardmarket prices in Europe' : 'TCGplayer market price'})</span></p>
+      <div class="mv">${top.map(c => `<button data-card="${esc(c.id)}">${pic(c)}<b>${esc(cardName(c))}</b><span class="small muted">${esc(c.no)}/${s.pt} · ${money(priceOf(c).usd, priceOf(c).est)}${own(c.id) ? ' · <span class="have">you have it!</span>' : ''}</span></button>`).join('')}</div>` : ''}
     ${info ? webBlock(info, s.id) : askState(s.id, 'Tell me more about this set')}</div>`;
 }
 
@@ -1399,7 +1499,7 @@ V.value = () => {
   const top = all.filter(o => valueOf(o.c.id) > 0).sort((a, b) => priceOf(b.c, b.v).usd - priceOf(a.c, a.v).usd).slice(0, 10);
   const group = (keyFn, labelFn, colFn) => { const m = new Map(); for (const o of all) { const k = keyFn(o); const g = m.get(k) || { k, v: 0, n: 0, o, priced: 0 }; g.v += valueOf(o.c.id); g.n += o.q; if (priceOf(o.c, o.v)) g.priced++; m.set(k, g); } return [...m.values()].map(g => ({ label: labelFn(g), v: g.v, n: g.n, priced: g.priced, c: colFn && colFn(g) })); };
   const cash = (v, r) => r.priced ? money(v) : '<span class="muted">no price yet</span>';
-  const bySet = group(o => o.c.set.id, g => esc(g.o.c.set.name)).sort((a, b) => b.v - a.v).slice(0, 10);
+  const bySet = group(o => o.c.set.id, g => esc(setTitle(g.o.c.set))).sort((a, b) => b.v - a.v).slice(0, 10);
   const byType = group(o => kind(o.c), g => esc(g.k), g => TYPEC[g.k]).sort((a, b) => b.n - a.n);
   const byTier = group(o => tierOf(o.c.rarity), g => `<span style="color:${TIERS[g.k].c}" class="tier">${TIERS[g.k].sym}</span> ${TIERS[g.k].name}`, g => TIERS[g.k].c).sort((a, b) => b.v - a.v);
   const best = top[0];
@@ -1420,11 +1520,11 @@ V.value = () => {
   <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(dates[0])}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(dates[dates.length - 1]) : ''}` : ''}</span></div>
   ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
   <div class="cols">
-    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${!o.c.x && safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(o.c.name)}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(o.c.set.name)}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
+    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${!o.c.x && safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
       <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarest.c.rarity || 'rarity not listed')}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(best.c.rarity || 'rarity not listed')}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
-      ${oldest ? `<p class="small">Your oldest card: <b>${esc(oldest.c.name)}</b> from ${esc(oldest.c.set.name)}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
+      ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
     <div class="panel"><h3>Value by rarity</h3>${bars(byTier, (v, r) => `${cash(v, r)}<br><span class="small muted">${r.n} card${r.n === 1 ? '' : 's'}</span>`)}</div>
     <div class="panel"><h3>Cards by type</h3>${bars(byType.map(r => Object.assign({}, r, { v: r.n })), (v) => v)}</div>
@@ -1618,7 +1718,7 @@ function drawModal(c) {
   if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
   else if (setList && !setList.some(x => x.nr) && !c.nr) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
-    how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(c.set.name)}, out of ${setList.length} cards in the set.`;
+    how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;
   }
   const fresh = !$('#modal .sheet');
   const canPic = (c.x || !safeUrl(c.img)) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
@@ -1629,11 +1729,12 @@ function drawModal(c) {
       ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label><input type="file" id="myPic" accept="image/*" hidden>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
         ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
     <div>
-      <h2 id="mTitle">${esc(c.name)}</h2>
+      <h2 id="mTitle">${esc(cardName(c))}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
       <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc((RAR[c.rarity] || [0, t.what])[1])}</p>
       ${how ? `<p class="note">${how}</p>` : ''}
-      <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
+      <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(setTitle(c.set))}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
+        ${isJa(c.id) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
         ${mp ? '<dt>Picture</dt><dd>your own photo, kept on this device</dd>' : ''}
@@ -1685,6 +1786,31 @@ function snapshot() {
   if (last && last.d === d) last.v = v; else db.hist.push({ d, v });
   if (db.hist.length > 400) db.hist = db.hist.slice(-400);
 }
+// Cards added as printed: is each one's set in the library now? One that is found is swapped in, her picture with it (the
+// library may add a set before it has pictures of it; the library's own picture wins once it has one). Gives the new ids.
+async function refind(ids) {
+  const got = [];
+  await pool(ids, 3, async id => {
+    const o = db.cards[id]; if (!o || !o.c.g) return;
+    let m; try { m = await matchGuess(o.c.g); } catch (e) { return; }
+    if (m.status !== 'found' || !db.cards[id]) return;
+    const c = m.card, have = db.cards[c.id], was = o.c.set.id;
+    if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
+    delete db.cards[id]; got.push(c.id);
+    if (!Object.values(db.cards).some(x => x.c.set.id === was)) delete db.info[was]; // what the web said about the set it was guessed to be in
+    if (pics[id] && !pics[c.id]) { pics[c.id] = pics[id]; delete pics[id]; savePics(); }
+  });
+  return got;
+}
+// Japanese cards added as printed before this page used the Japanese library: looked for there once, when the page opens
+async function refindJa() {
+  const ids = Object.keys(db.cards).filter(id => db.cards[id].c.x && jaRead(db.cards[id].c.g));
+  if (!ids.length) return;
+  const got = await refind(ids); if (!got.length) return;
+  snapshot(); save(); render(true);
+  toast(got.length === 1 ? `${cardName(own(got[0]).c)} is from a Japanese set the card library has: it’s now filed in ${setTitle(own(got[0]).c.set)}` : `${got.length} Japanese cards were found in the Japanese card library and filed in their sets`);
+  for (const sid of new Set(got.map(id => own(id).c.set.id))) if (!db.info[sid]) askFor(sid);
+}
 async function refreshPrices(btn) {
   if (!Object.keys(db.cards).length) return;
   btn.disabled = true; let done = 0, missed = 0, swapped = 0;
@@ -1695,15 +1821,7 @@ async function refreshPrices(btn) {
     // cards added as printed: is their set in the library now?
     const xs = Object.keys(db.cards).filter(id => db.cards[id].c.x && db.cards[id].c.g);
     if (xs.length) say(`Looking for ${xs.length} card${xs.length === 1 ? '' : 's'} added as printed…`);
-    await pool(xs, 3, async id => {
-      const o = db.cards[id]; let m; try { m = await matchGuess(o.c.g); } catch (e) { return; }
-      if (m.status !== 'found' || !db.cards[id]) return;
-      const c = m.card, have = db.cards[c.id];
-      if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
-      delete db.cards[id]; swapped++;
-      // her picture goes with it (the library may add a set before it has pictures of it); the library's own wins once it has one
-      if (pics[id] && !pics[c.id]) { pics[c.id] = pics[id]; delete pics[id]; savePics(); }
-    });
+    swapped = (await refind(xs)).length;
     // cards saved from the old card library
     if (Object.values(db.cards).some(o => isOld(o.c))) { say('Moving cards to the new card library…'); await moveOld(); }
     const ids = Object.keys(db.cards).filter(id => db.cards[id].c.src === 't' && !db.cards[id].c.x);
@@ -1862,8 +1980,9 @@ let lastPer = matchMedia('(max-width:820px)').matches;
 window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
 
 lastView = route().join('-');
+window.cardBinder = Object.freeze({ matchGuess }); // for the checks (test/check.cjs): how a reading from a photo is matched
 render();
-loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); }).catch(() => {});
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}); }).catch(() => {});
 }
 </script>
 </body>

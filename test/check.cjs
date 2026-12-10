@@ -39,6 +39,8 @@ const srv = http.createServer((q, r) => {
     const all = await (await fetch('https://api.tcgdex.net/v2/en/rarities')).json();
     const missing = all.filter(r => !POCKET.includes(r) && !RAR[RFIX[r] ?? r]);
     ok(`every rarity the card library uses has its place in the guide (${all.length - POCKET.length})${missing.length ? ': missing ' + missing.join(', ') : ''}`, all.length > 30 && !missing.length);
+    const ja = await (await fetch('https://api.tcgdex.net/v2/ja/rarities')).json(), jmiss = ja.filter(r => !RAR[RFIX[r] ?? r]);
+    ok(`and every rarity the Japanese card library uses (${ja.length})${jmiss.length ? ': missing ' + jmiss.join(', ') : ''}`, ja.length > 20 && !jmiss.length);
   }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
   const browser = await chromium.launch();
@@ -270,6 +272,67 @@ const srv = http.createServer((q, r) => {
       await hctx.close();
     }
 
+    /* ---- a Japanese card: found in the Japanese card library, in its real set ---- */
+    {
+      const jctx = await browser.newContext(opts);
+      // as her phone holds it: read from a photo before the page knew Japanese cards, so added as printed in a set "M2"
+      // that the web lookup then took for an English set
+      const JX = { v: 1, hist: [], cur: { code: 'USD', rate: 1.37 }, wish: {}, cards: {
+        'x-m2-80-84-': { q: 1, v: '', at: 5, c: { id: 'x-m2-80-84-', name: 'ジュゴン', no: '84', rarity: 'Illustration Rare', types: ['Water'], sup: 'Pokémon', sub: [], artist: '', img: '', big: '', p: {}, x: true,
+          set: { id: 'x-m2-80', name: 'Set M2', series: 'Not in the card library yet', pt: 80, t: 80, date: '', sym: '', code: 'M2' },
+          g: { name: 'ジュゴン', number: '084/080', set_code: 'M2', finish: 'holo', symbol: 'gold_star', symBy: 'photo', type: 'Water', typeBy: 'photo' } } } },
+        info: { 'x-m2-80': { at: '2026-12-09', found: true, name: 'Mega Evolution—Phantasmal Flames', released: '2025-11', about: 'A stand-in.', highlights: [], total: 0, cards: [], sources: [] } } };
+      await jctx.addInitScript(o => { if (!localStorage.getItem('cardbinder.v1')) localStorage.setItem('cardbinder.v1', o); }, JSON.stringify(JX));
+      const jp = await jctx.newPage();
+      const jerrs = []; jp.on('pageerror', e => jerrs.push(e.message)); jp.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && jerrs.push(m.text()));
+      await jp.goto(base + '#binder');
+      const moved = await jp.waitForFunction(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-m2-80-84-'] && !!c['ja-M2-084']; }, null, { timeout: 90000 }).then(() => true, () => false);
+      const jc = moved ? await jp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['ja-M2-084']) : { q: 0, c: { set: {} } };
+      ok(`${label}: her Japanese card added as printed is found in the Japanese card library when the page opens`, moved && jc.q === 1 && jc.c.name === 'ジュゴン'
+        && jc.c.set.id === 'ja-M2' && jc.c.set.name === 'インフェルノX' && jc.c.set.code === 'M2' && jc.c.set.pt === 80 && jc.c.set.date === '2025-09-26');
+      ok(`${label}: with its rarity, its Pokémon's English name and a Cardmarket price (${jc.c.rarity}, ${jc.c.en}, €${jc.c.cm})`, jc.c.rarity === 'Illustration Rare' && jc.c.en === 'Dewgong' && jc.c.cm > 0 && jc.v === 'holofoil');
+      const jt = await jp.waitForSelector('.toast >> text=/filed in/', { timeout: 20000 }).then(e => e.textContent(), () => '');
+      ok(`${label}: a message says where it went (${jt})`, /^ジュゴン · Dewgong is from a Japanese set the card library has: it’s now filed in インフェルノX \(Japanese\)/.test(jt));
+      await jp.waitForSelector('.leaf .sec');
+      const jsec = (await jp.textContent('.leaf .sec')).replace(/\s+/g, ' ').trim();
+      ok(`${label}: the binder files it under its real set, named as a Japanese set (${jsec})`, /^インフェルノX \(Japanese\) ?1 of 80$/.test(jsec));
+      await jp.click('.pocket[data-card="ja-M2-084"]'); await jp.waitForSelector('#mTitle'); await jp.waitForTimeout(500);
+      const shape = await jp.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.sheet .big'), r = R('.sheet .picrow'), t = R('#mTitle');
+        const meet = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1;
+        return { ratio: b.height / b.width, clear: !meet(b, r) && !meet(t, r) && !meet(t, b) }; });
+      ok(`${label}: a card without a picture keeps a card's shape in the card view, and nothing lies over it (${shape.ratio.toFixed(2)})`, Math.abs(shape.ratio - 88 / 63) < 0.03 && shape.clear);
+      const jsh = (await jp.textContent('.sheet')).replace(/\s+/g, ' ');
+      ok(`${label}: its card view says it is printed in Japanese, names the Pokémon in English, and gives the price as an estimate`, /Printed in ?Japanese · the Pokémon is Dewgong/.test(jsh)
+        && /estimated from the European Cardmarket price/.test(jsh) && /Secret rare/.test(jsh) && /Set ?インフェルノX \(Japanese\) \(2025\)/.test(jsh));
+      await jp.screenshot({ path: `${out}/${label}-japanese-card.png` });
+      await closeCard(jp);
+      await jp.reload(); await jp.goto(base + '#sets'); await jp.waitForSelector('.setcard');
+      const jsets = (await jp.textContent('.setlist')).replace(/\s+/g, ' ');
+      ok(`${label}: the Sets tab lists it as a Japanese set, and the old guess at its set is gone (${jsets})`, /インフェルノX \(Japanese\) ?0 of 80 \+ 1 secret · Japanese set M2 · September 2025/.test(jsets)
+        && await jp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return !d.info['x-m2-80'] && Object.keys(d.cards).join() === 'ja-M2-084'; }));
+      await jp.goto(base + '#set-ja-M2'); await jp.waitForSelector('.grid .tile', { timeout: 90000 });
+      await jp.waitForFunction(() => !/Counting the rarities/.test(document.querySelector('main').textContent), null, { timeout: 120000 }).catch(() => {});
+      const jst = (await jp.textContent('main')).replace(/\s+/g, ' '), jn = +((jst.match(/· (\d+) cards \(80 numbered/) || [])[1] || 0);
+      ok(`${label}: its set page is the whole Japanese set, every card counted by rarity (${jn} cards)`, jn >= 116 && await jp.locator('.grid > .tile').count() === jn
+        && /A Japanese set · code M2 · came out in Japan 26 September 2025/.test(jst) && /Illustration Rare ?\d+ cards/.test(jst) && /look for the letters M2/.test(jst));
+      ok(`${label}: and shows what she has of it`, /I have ?0 of 80/.test(jst) && /plus 1 secret/.test(jst) && /estimated from Cardmarket prices in Europe/.test(jst));
+      const mvs = await jp.$$eval('.mv button .alt', l => l.map(a => { const b = a.getBoundingClientRect(); return { r: b.height / b.width, spill: a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1 }; }));
+      ok(`${label}: its most valuable cards without a picture show as small blank cards, with no words spilling out (${mvs.length})`, mvs.length === 3 && mvs.every(x => Math.abs(x.r - 88 / 63) < 0.05 && !x.spill));
+      await jp.screenshot({ path: `${out}/${label}-japanese-set.png` });
+      if (label === 'desktop') {
+        const m = await jp.evaluate(async () => { const r = async g => { const x = await cardBinder.matchGuess(g); return [x.status, x.card && x.card.id, x.options.map(o => o.id).join()]; };
+          return { read: await r({ name: 'ジュゴン', language: 'japanese', number: '084/080', set_code: 'M2' }), reg: await r({ name: 'ジュゴン', language: 'japanese', number: '084/080', set_code: 'J M2' }),
+            named: await r({ name: 'ジュゴン', number: '022/080', set_code: '' }), other: await r({ name: 'ピカチュウ', language: 'japanese', number: '084/080', set_code: 'M2' }),
+            unknown: await r({ name: 'ピカチュウ', language: 'japanese', number: '001/050', set_code: 'ZZ9' }), foreign: await r({ name: 'ジュゴン', language: 'other', number: '084/080', set_code: 'M2' }), english: await r({ name: 'Chandelure', language: 'english', number: '038/167', set_code: 'TWM' }) }; });
+        ok(`${label}: a Japanese card read from a photo is found by its set code and number, even with the regulation letter read with the code (${m.read} / ${m.reg})`, m.read[0] === 'found' && m.read[1] === 'ja-M2-084' && m.reg[1] === 'ja-M2-084');
+        ok(`${label}: with no code printed, by its name and number (${m.named})`, m.named[0] === 'found' && m.named[1] === 'ja-M2-022');
+        ok(`${label}: a name that doesn't match is only offered, an unknown code is a set the library doesn't have yet, a card the reader says is in another language isn't looked for in Japanese, and English cards are matched as before (${m.other} / ${m.unknown} / ${m.foreign} / ${m.english})`,
+          m.other[0] === 'choose' && m.other[2] === 'ja-M2-084' && m.unknown[0] === 'missing' && m.foreign[1] !== 'ja-M2-084' && m.english[0] === 'found' && m.english[1] === 'sv06-038');
+      }
+      ok(`${label}: no script errors with a Japanese card ${jerrs.join(' | ')}`, jerrs.length === 0);
+      await jctx.close();
+    }
+
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
     const pctx = await browser.newContext(opts);
@@ -436,6 +499,8 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
     const rsc = (((((sent[0] || {}).body || {}).output_config || {}).format || {}).schema || { properties: { cards: { items: { required: [], properties: {} } } } }).properties.cards.items;
     ok(`${label}: the reader is asked for the symbol after the number and the type`, ['rarity_symbol', 'type'].every(k => rsc.required.includes(k)) && (rsc.properties.rarity_symbol || { enum: [] }).enum.includes('none'));
+    ok(`${label}: and the language the card is printed in, so a Japanese card is looked up in the Japanese library`, rsc.required.includes('language') && (rsc.properties.language || { enum: [] }).enum.includes('japanese')
+      && /Japanese cards print letters there instead: C is "circle"/.test(((sent[0] || {}).body || {}).system || ''));
     ok(`${label}: and a card added as printed is sorted by them: no symbol is a promo, and its type`, await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-13-eevee'].c;
       return c.rarity === 'No rarity symbol' && c.types[0] === 'Colorless' && c.sup === 'Pokémon' && c.g.symBy === 'photo'; }));
     await pg.goto(base + '#set-x-m26-15');
