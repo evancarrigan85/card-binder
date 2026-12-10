@@ -21,7 +21,9 @@ It is one file, `index.html`, with no build step. Card facts, pictures, set list
 [TCGdex](https://tcgdex.dev/) API (TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price
 trend), refreshed daily. For the cards TCGdex has no picture of yet — Trainer Galleries, the Shining Fates Shiny Vault,
 the Galarian Gallery, some promos — the page uses the picture from the [Pokémon TCG API](https://pokemontcg.io/)'s
-picture library where it has one, and says so on the card. Until December 2026 search and pictures came from the
+picture library where it has one, and says so on the card. For the cards TCGdex has no picture or price of at all
+— sets it hasn't added yet, such as McDonald's 2026, and Japanese cards — they come from **TCGplayer's own list** (below).
+Until December 2026 search and pictures came from the
 Pokémon TCG API, which is deprecated (its keys end 1 March 2027); a collection saved then is moved to TCGdex's card ids
 the next time the page opens. See [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and
 what was tested. The collection is saved in the browser on that device only (`localStorage`);
@@ -51,12 +53,13 @@ Japanese library (`/v2/ja`), whose set ids are the codes printed on the cards (`
 (a regulation letter read with it is let go), then the card by its number, and as in English it counts as found only
 when its name and set size agree too. Without a code (the oldest Japanese cards) it is found by its name and number.
 It goes into its real Japanese set — a ジュゴン `M2 084/080 AR` is in インフェルノX, 80 numbered cards plus 36 secret,
-not an English set — with the library's rarity, its Pokémon's English name (the name most English cards with the same
-Pokédex number carry: Dewgong) and a price estimated from Cardmarket, as TCGplayer doesn't list Japanese cards. Its set
-page is the whole Japanese set, every card with its English name, counted by rarity. Japanese sets are shown as
+not an English set — with the library's rarity and its Pokémon's English name (the name most English cards with the
+same Pokédex number carry: Dewgong). Its picture and US-dollar price come from TCGplayer's list (below); the library
+itself prices Japanese cards in euros only, so a card TCGplayer has no price for shows one estimated from Cardmarket. Its
+set page is the whole Japanese set, every card with its English name and picture, counted by rarity. Japanese sets are shown as
 "(Japanese)"; with the photo reader's key, a Japanese set she has cards from is looked up on the web once, for its name
-in English letters and its story. The Japanese library has no pictures of the newest sets yet, so those cards take her
-own picture, cut from the photo. A Japanese card added as printed before the page knew Japanese cards is looked for
+in English letters and its story. The Japanese library has no pictures of the newest sets yet, so those cards take
+TCGplayer's; one TCGplayer doesn't list either takes her own picture, cut from the photo. A Japanese card added as printed before the page knew Japanese cards is looked for
 there once when the page opens, and moved into its set. Ids from the Japanese library start `ja-` (`ja-M2-084`), so
 they never meet an English card's.
 
@@ -103,9 +106,33 @@ check its data retention before using it for anything private.
 
 The browser loads the official Anthropic SDK from `vendor/` (see [`vendor/README.md`](vendor/README.md)).
 
+**TCGplayer's own list.** The card shop TCGplayer lists every Pokémon set it sells, English and Japanese, with each
+card's number, picture and market price. [tcgcsv.com](https://tcgcsv.com/) republishes that list every day, free and
+with no key, but a page on another site can't read it (it sends no CORS header), so `tools/tcgplayer.mjs` copies the
+part the page needs into `tcgp/` beside it: `tcgp/sets.json` (every set: its code, name, date and number of cards, and
+the day the copy was made) and one small file per set (about 6 MB in all, 620 sets, 56,000 cards). A card takes a picture
+or price from it only when the library has none, and only when its set code, its number, its set's size and, where both
+are in English letters, its name all agree (a Japanese card's English name is its Pokémon's). The library's code for
+McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
+
+- a card added as printed (its set isn't in the library yet) gets TCGplayer's picture and price, and keeps its
+  reading, so **Refresh prices** still swaps in the library's card once the library has the set;
+- the page of such a set shows every card TCGplayer lists in it, hers among them, with **Have** and **Missing** and
+  what finishing it would cost, and **＋ Add to collection** adds a missing one the same way;
+- Japanese cards get pictures and US-dollar prices, and so does a library card with neither (the McDonald's 2023 and
+  2024 sets);
+- a library card with a TCGplayer price but no picture (the Mega Evolution promos) shows TCGplayer's picture, by the
+  product number the library gives.
+
+Pictures are TCGplayer's own (`tcgplayer-cdn.tcgplayer.com`, which any page may show); the card view says when a
+picture or price is TCGplayer's, and from which day. The copy is refreshed by hand: run `node tools/tcgplayer.mjs`
+(Node 18 or later; behind a proxy, with `NODE_USE_ENV_PROXY=1`), then commit `tcgp/`. Her cards take the new prices the
+next time the page opens.
+
 ## Run it
 
-Open `index.html` in a browser, or serve the folder (`python3 -m http.server`) and open http://localhost:8000.
+Serve the folder (`python3 -m http.server`) and open http://localhost:8000. (Opened straight from the disk,
+`index.html` works too, but without TCGplayer's list: a browser won't let a page read files beside it that way.)
 It is hosted by GitHub Pages from the `main` branch, so a push to `main` is live a minute or two later. The site holds
 no one's collection, key or photos: those stay in the browser of the device that uses it.
 
@@ -120,8 +147,10 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
 ids and checks that it moves over whole, and a Japanese card saved as printed, which must move into its real Japanese
-set with its rarity, English name and price; the Japanese matching (by code, with a regulation letter, by name, a name
-that doesn't match, a code the library doesn't know) is checked against the live Japanese library. The photo checks do **not** call Claude: they answer
+set with its rarity, English name, and TCGplayer's picture and price, its set page with a picture for every card; her
+McDonald's 2026 cards and 2024 Umbreon must get TCGplayer's pictures and prices, the 2026 set's page all 15 cards, and
+a Mega Evolution promo TCGplayer's picture; the Japanese matching (by code, with a regulation letter, by name, a name
+that doesn't match, a code the library doesn't know) is checked against the live Japanese library. The photo checks run without TCGplayer's list (as for a set too new to be on it), and do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of six cards, with where each lies in a drawn test photo, so they prove what
 the page sends (the size of the photo, no location data, the request's settings) and what it does with an answer —
 matching, choices, adding, undo, the picture cut for a card without one (the whole card, stood upright), fixing it, a

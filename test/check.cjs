@@ -28,7 +28,7 @@ async function closeCard(p) { await p.click('#mClose'); return shutDone(p); }
 function jpegSize(b) { for (let i = 2; i < b.length - 9; i++) if (b[i] === 0xFF && b[i + 1] >= 0xC0 && b[i + 1] <= 0xC2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; return [0, 0]; }
 const srv = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0]));
-  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(b); } });
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); r.end(b); } });
 }).listen(0);
 (async () => {
   {
@@ -150,6 +150,11 @@ const srv = http.createServer((q, r) => {
     await page.screenshot({ path: `${out}/${label}-rarity.png` });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(`${label}: nothing wider than the screen (${wide}px)`, wide <= 1);
+    // the library has no pictures of the Mega Evolution promos, but knows each one's TCGplayer product: its picture is TCGplayer's
+    await page.goto(base + '#set-mep');
+    const mep = await page.waitForSelector('[data-card="mep-001"] img[src="https://tcgplayer-cdn.tcgplayer.com/product/654594_400w.jpg"]', { timeout: 90000 }).then(() => true, () => false);
+    if (mep) { await page.click('[data-card="mep-001"]'); await page.waitForSelector('#mTitle'); }
+    ok(`${label}: a library card with no picture shows TCGplayer’s, found by its product number, and says so (Meganium, Mega Evolution promo 001)`, mep && /Picture ?TCGplayer’s, from its list/.test((await page.textContent('.sheet')).replace(/\s+/g, ' ')));
     ok(`${label}: no script errors ${errs.join(' | ')}`, errs.length === 0);
     await ctx.close();
 
@@ -199,18 +204,28 @@ const srv = http.createServer((q, r) => {
         if (id === '2024sv-5') { await hp.waitForFunction(() => /No rarity symbol/.test((document.querySelector('.tile:has([data-card="2024sv-5"])') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
           ok(`${label}: a McDonald’s card the library lists without a rarity is a promo with no rarity symbol, not a Rare`, /No rarity symbol/.test(await hp.textContent('.tile:has([data-card="2024sv-5"])'))); }
       }
+      // what the library has no picture or price of comes from TCGplayer's list (tcgp/, served beside the page)
+      const listed = await hp.waitForFunction(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards;
+        return ['x-m26-15-8-tyranitar', 'x-m26-15-13-eevee', 'x-m26-15-3-palafin', 'x-m26-15-4-pikachu', 'x-m26-15-15-wooloo', '2024sv-9'].every(id => c[id] && c[id].c.tp); }, null, { timeout: 60000 }).then(() => true, () => false);
+      const hc = await hp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards);
+      const tpOk = (o, pid) => !!o && o.c.tp === pid && o.c.img === `https://tcgplayer-cdn.tcgplayer.com/product/${pid}_400w.jpg` && o.c.p[o.v] && o.c.p[o.v].m > 0 && o.c.via === 'tcgcsv.com' && /^\d{4}-\d\d-\d\d$/.test(o.c.pd);
+      ok(`${label}: her five McDonald’s 2026 cards, a set the library doesn’t have, get TCGplayer’s picture and price (${['x-m26-15-8-tyranitar', 'x-m26-15-15-wooloo'].map(id => hc[id] && `${hc[id].v} $${(hc[id].c.p[hc[id].v] || {}).m}`)})`,
+        listed && tpOk(hc['x-m26-15-8-tyranitar'], 730423) && tpOk(hc['x-m26-15-13-eevee'], 730430) && tpOk(hc['x-m26-15-3-palafin'], 730418) && tpOk(hc['x-m26-15-4-pikachu'], 730419) && tpOk(hc['x-m26-15-15-wooloo'], 730432)
+        && hc['x-m26-15-15-wooloo'].v === 'normal' && hc['x-m26-15-8-tyranitar'].v === 'holofoil' && hc['x-m26-15-8-tyranitar'].c.x && hc['x-m26-15-8-tyranitar'].c.rarity === 'Not in the card library yet');
+      ok(`${label}: and so does her McDonald’s 2024 Umbreon, which the library lists without either (the library’s MCD24 is TCGplayer’s M24)`, tpOk(hc['2024sv-9'], 614378) && hc['2024sv-9'].c.src === 't');
       await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
+      ok(`${label}: the binder shows TCGplayer’s pictures for them`, await hp.locator('.pocket[data-card="x-m26-15-8-tyranitar"] img[src*="tcgplayer-cdn.tcgplayer.com/product/730423_"], .pocket[data-card="2024sv-9"] img[src*="tcgplayer-cdn.tcgplayer.com/product/614378_"]').count() === (label === 'desktop' ? 2 : 1));
       ok(`${label}: the binder opens by set and number`, await hp.$eval('#bSort', s => s.value) === 'set');
       const secs = async () => (await hp.$$eval('.leaf .sec', l => l.map(x => (x.querySelector('.t').textContent + ' ' + x.querySelector('.n').textContent).replace(/\s+/g, ' ').trim())));
       const bys = await secs();
       ok(`${label}: each set is a section, oldest first, with how many of it she has (${bys.join(' / ')})`, label === 'desktop'
-        ? JSON.stringify(bys) === JSON.stringify(['Lost Origin 2 of 196', 'Twilight Masquerade 1 of 167', "McDonald's Collection 2024 2 of 15", 'Set M26 5 of 15'])
+        ? JSON.stringify(bys) === JSON.stringify(['Lost Origin 2 of 196', 'Twilight Masquerade 1 of 167', "McDonald's Collection 2024 2 of 15", "McDonald's Promos 2026 5 of 15"])
         : bys.length === 3 && /^Lost Origin/.test(bys[0]) && /^Twilight Masquerade 1 of 167/.test(bys[1]));
       const order = await hp.$$eval('.pocket[data-card]', l => l.map(x => x.dataset.card));
       ok(`${label}: and inside a set, by number: Paras 004 before Rhydon 090, Chandelure on its own in Twilight Masquerade`, order[0] === 'swsh11-004' && order[1] === 'swsh11-090' && order[2] === 'sv06-038');
       ok(`${label}: a set starts on a new row of the page`, await hp.evaluate(() => { const l = document.querySelector('.leaf'), p = [...l.children]; const i = p.findIndex(x => x.dataset && x.dataset.card === 'sv06-038');
         return p[i - 1].classList.contains('sec') && p[i + 1].classList.contains('empty') && p[i + 2].classList.contains('empty'); }));
-      if (label === 'phone') { await hp.click('#next'); ok(`${label}: the next page carries on with set M26`, /^Set M26 5 of 15/.test((await secs())[0])); await hp.click('#prev'); }
+      if (label === 'phone') { await hp.click('#next'); ok(`${label}: the next page carries on with McDonald’s 2026, named as TCGplayer lists it`, /^McDonald's Promos 2026 5 of 15/.test((await secs())[0])); await hp.click('#prev'); }
       await hp.screenshot({ path: `${out}/${label}-sections.png`, fullPage: true });
       await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet [data-ver]');
       const sh = await hp.textContent('.sheet');
@@ -256,8 +271,25 @@ const srv = http.createServer((q, r) => {
         && await hp.locator('#bType option', { hasText: 'Type not known yet' }).count() === 1);
       await hp.reload(); await hp.waitForSelector('.leaf .sec');
       ok(`${label}: her choice of order is remembered`, await hp.$eval('#bSort', s => s.value) === 'rare');
-      await hp.goto(base + '#set-x-m26-15'); await hp.waitForSelector('[data-card="x-m26-15-8-tyranitar"]');
+      // the set the library doesn't have, as TCGplayer lists it: all fifteen, hers among them
+      await hp.goto(base + '#set-x-m26-15'); await hp.waitForSelector('.grid > .tile >> nth=14', { timeout: 30000 });
+      const xst = (await hp.textContent('main')).replace(/\s+/g, ' ');
+      ok(`${label}: her McDonald’s 2026 set page shows all 15 cards with TCGplayer’s pictures, 5 of them hers`, await hp.locator('.grid > .tile').count() === 15 && await hp.locator('.grid > .tile img[src*="tcgplayer-cdn.tcgplayer.com"]').count() === 15
+        && await hp.locator('.grid > .tile .own').count() === 5 && await hp.locator('.grid > .tile.miss').count() === 10 && /I have ?5 of 15/.test(xst) && /Still missing ?10/.test(xst)
+        && /from TCGplayer’s list of the cards it sells, as it was on \d+ \w+ \d{4}/.test(xst) && /Printed M26 · numbered out of 15 · 15 cards/.test(xst));
+      await hp.click('.seg [data-show="miss"]');
+      ok(`${label}: Missing shows the 10 she still needs`, await hp.locator('.grid > .tile').count() === 10 && await hp.locator('.grid [data-card="x-m26-15-5-mimikyu"]').count() === 1);
+      await hp.click('[data-quick="x-m26-15-5-mimikyu"]');
+      const mim = await hp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-5-mimikyu']);
+      ok(`${label}: one tap adds a missing one, with its picture and price, kept as printed so the library can take it over later`, !!mim && mim.q === 1 && mim.c.x && mim.c.tp === 730420 && mim.v === 'holofoil' && mim.c.p.holofoil.m > 0
+        && mim.c.g.number === '005/015' && mim.c.g.set_code === 'M26' && await hp.locator('.grid > .tile').count() === 9);
+      await hp.click('.seg [data-show="all"]'); await hp.screenshot({ path: `${out}/${label}-tcgplayer-set.png`, fullPage: true });
       await hp.click('[data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym');
+      const tsh = (await hp.textContent('.sheet')).replace(/\s+/g, ' ');
+      ok(`${label}: its card view shows TCGplayer’s picture and price, and says where they are from`, /tcgplayer-cdn\.tcgplayer\.com\/product\/730423_in_1000x1000\.jpg/.test(await hp.getAttribute('.sheet img.big', 'src') || '')
+        && /its picture and price are from TCGplayer’s list of the cards it sells/.test(tsh) && /Picture ?TCGplayer’s, from its list/.test(tsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(tsh)
+        && /US\$\d+\.\d\d/.test(await hp.textContent('.sheet .price')) && await hp.locator('label[for=myPic]').count() === 0);
+      await hp.screenshot({ path: `${out}/${label}-tcgplayer-card.png` });
       ok(`${label}: a card the library doesn’t have asks what is printed on it`, /What’s printed on your card\?/.test(await hp.textContent('.sheet')) && /Not known yet/.test(await hp.textContent('.sheet')));
       await hp.selectOption('#xSym', 'none'); await hp.selectOption('#xType', 'Darkness');
       const sx = await hp.textContent('.sheet');
@@ -265,7 +297,7 @@ const srv = http.createServer((q, r) => {
         && await hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return c.rarity === 'No rarity symbol' && c.types[0] === 'Darkness' && c.g.symBy === 'you'; }));
       await closeCard(hp); await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
       const byr2 = await secs();
-      ok(`${label}: and it moves into the promo section (${byr2.join(' / ')})`, label === 'phone' || (byr2.includes('P Promo 3 cards') && byr2.includes('? Not known yet 4 cards')));
+      ok(`${label}: and it moves into the promo section (${byr2.join(' / ')})`, label === 'phone' || (byr2.includes('P Promo 3 cards') && byr2.includes('? Not known yet 5 cards')));
       await hp.goto(base + '#rarity'); await hp.waitForSelector('tbody tr');
       ok(`${label}: the rarity guide explains cards with no rarity symbol`, await hp.locator('tbody tr:has-text("No rarity symbol")').count() === 1);
       ok(`${label}: no script errors in her binder ${herrs.join(' | ')}`, herrs.length === 0);
@@ -296,14 +328,19 @@ const srv = http.createServer((q, r) => {
       await jp.waitForSelector('.leaf .sec');
       const jsec = (await jp.textContent('.leaf .sec')).replace(/\s+/g, ' ').trim();
       ok(`${label}: the binder files it under its real set, named as a Japanese set (${jsec})`, /^インフェルノX \(Japanese\) ?1 of 80$/.test(jsec));
-      await jp.click('.pocket[data-card="ja-M2-084"]'); await jp.waitForSelector('#mTitle'); await jp.waitForTimeout(500);
-      const shape = await jp.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.sheet .big'), r = R('.sheet .picrow'), t = R('#mTitle');
+      // the Japanese library has no picture of it and prices it in euros only; TCGplayer's list has both
+      await jp.waitForFunction(() => { const o = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['ja-M2-084']; return o && o.c.tp === 655863; }, null, { timeout: 60000 }).catch(() => {});
+      const jt2 = await jp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['ja-M2-084']);
+      ok(`${label}: it takes TCGplayer’s picture and its US-dollar market price (${jt2.v} $${(jt2.c.p[jt2.v] || {}).m})`, jt2.c.img === 'https://tcgplayer-cdn.tcgplayer.com/product/655863_400w.jpg' && jt2.v === 'holofoil' && jt2.c.p.holofoil.m > 0 && jt2.c.via === 'tcgcsv.com');
+      await jp.click('.pocket[data-card="ja-M2-084"]'); await jp.waitForSelector('#mTitle'); await jp.waitForFunction(() => { const i = document.querySelector('.sheet img.big'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 20000 }).catch(() => {});
+      const shape = await jp.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.sheet img.big'), t = R('#mTitle');
         const meet = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1;
-        return { ratio: b.height / b.width, clear: !meet(b, r) && !meet(t, r) && !meet(t, b) }; });
-      ok(`${label}: a card without a picture keeps a card's shape in the card view, and nothing lies over it (${shape.ratio.toFixed(2)})`, Math.abs(shape.ratio - 88 / 63) < 0.03 && shape.clear);
+        return { ratio: b.height / b.width, clear: !meet(t, b), w: document.querySelector('.sheet img.big').naturalWidth }; });
+      ok(`${label}: the card view shows the picture, card-shaped, clear of the title (${shape.ratio.toFixed(2)}, ${shape.w}px wide)`, Math.abs(shape.ratio - 88 / 63) < 0.05 && shape.clear && shape.w > 300);
       const jsh = (await jp.textContent('.sheet')).replace(/\s+/g, ' ');
-      ok(`${label}: its card view says it is printed in Japanese, names the Pokémon in English, and gives the price as an estimate`, /Printed in ?Japanese · the Pokémon is Dewgong/.test(jsh)
-        && /estimated from the European Cardmarket price/.test(jsh) && /Secret rare/.test(jsh) && /Set ?インフェルノX \(Japanese\) \(2025\)/.test(jsh));
+      ok(`${label}: its card view says it is printed in Japanese, names the Pokémon in English, and where its picture and price are from`, /Printed in ?Japanese · the Pokémon is Dewgong/.test(jsh)
+        && /Picture ?TCGplayer’s, from its list/.test(jsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(jsh) && !/estimated from the European Cardmarket price/.test(jsh)
+        && /Secret rare/.test(jsh) && /Set ?インフェルノX \(Japanese\) \(2025\)/.test(jsh));
       await jp.screenshot({ path: `${out}/${label}-japanese-card.png` });
       await closeCard(jp);
       await jp.reload(); await jp.goto(base + '#sets'); await jp.waitForSelector('.setcard');
@@ -315,9 +352,9 @@ const srv = http.createServer((q, r) => {
       const jst = (await jp.textContent('main')).replace(/\s+/g, ' '), jn = +((jst.match(/· (\d+) cards \(80 numbered/) || [])[1] || 0);
       ok(`${label}: its set page is the whole Japanese set, every card counted by rarity (${jn} cards)`, jn >= 116 && await jp.locator('.grid > .tile').count() === jn
         && /A Japanese set · code M2 · came out in Japan 26 September 2025/.test(jst) && /Illustration Rare ?\d+ cards/.test(jst) && /look for the letters M2/.test(jst));
-      ok(`${label}: and shows what she has of it`, /I have ?0 of 80/.test(jst) && /plus 1 secret/.test(jst) && /estimated from Cardmarket prices in Europe/.test(jst));
-      const mvs = await jp.$$eval('.mv button .alt', l => l.map(a => { const b = a.getBoundingClientRect(); return { r: b.height / b.width, spill: a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1 }; }));
-      ok(`${label}: its most valuable cards without a picture show as small blank cards, with no words spilling out (${mvs.length})`, mvs.length === 3 && mvs.every(x => Math.abs(x.r - 88 / 63) < 0.05 && !x.spill));
+      ok(`${label}: and shows what she has of it, and its most valuable cards at TCGplayer’s prices`, /I have ?0 of 80/.test(jst) && /plus 1 secret/.test(jst) && /Its most valuable cards right now ?\(TCGplayer market price\)/.test(jst));
+      const jpics = await jp.$$eval('.grid > .tile img', l => l.filter(i => /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/\d+_400w\.jpg$/.test(i.getAttribute('src'))).length);
+      ok(`${label}: every card in the set has TCGplayer’s picture (${jpics} of ${jn})`, jpics === jn && await jp.locator('.mv button img[src*="tcgplayer-cdn"]').count() === 3);
       await jp.screenshot({ path: `${out}/${label}-japanese-set.png` });
       if (label === 'desktop') {
         const m = await jp.evaluate(async () => { const r = async g => { const x = await cardBinder.matchGuess(g); return [x.status, x.card && x.card.id, x.options.map(o => o.id).join()]; };
@@ -336,6 +373,9 @@ const srv = http.createServer((q, r) => {
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
     const pctx = await browser.newContext(opts);
+    // a set too new for TCGplayer's list too (as McDonald's 2026 was for its first weeks): the list isn't served here, so
+    // these checks go on proving what happens to a card nobody has a picture or price of
+    await pctx.route('**/tcgp/**', route => route.fulfill({ status: 404, body: '' }));
     let mode = 'ok'; const sent = [], setReqs = [];
     const PAGE = { title: 'A page the stand-in search returned', url: 'https://example.org/set-page' };
     const READING = { note: 'The bottom row has some glare.', cards: [
@@ -554,6 +594,10 @@ const srv = http.createServer((q, r) => {
     await pg.click(`.pocket[data-card="${EV}"]`); await pg.waitForSelector('#picDel'); await pg.click('#picDel');
     ok(`${label}: Remove picture takes it out again`, await pg.locator('.sheet .alt.xc').count() === 1 && /Add a picture/.test(await pg.textContent('label[for=myPic]'))
       && await pg.evaluate(id => !JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')[id], EV));
+    const xshape = await pg.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.sheet .big'), r = R('.sheet .picrow'), t = R('#mTitle');
+      const meet = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1;
+      return { ratio: b.height / b.width, clear: !meet(b, r) && !meet(t, r) && !meet(t, b) }; });
+    ok(`${label}: a card without a picture keeps a card's shape in the card view, and nothing lies over it (${xshape.ratio.toFixed(2)})`, Math.abs(xshape.ratio - 88 / 63) < 0.03 && xshape.clear);
     await closeCard(pg); await pg.goto(base + '#value'); await pg.waitForSelector('#import', { state: 'attached' });
     await pg.setInputFiles('#import', bk);
     await pg.waitForSelector('.toast >> text=/Loaded a backup/');

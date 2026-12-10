@@ -8,6 +8,7 @@ the service's own pages or third-party comparisons found by web search, and has 
 | Source | What it gives | Cost | Status |
 |---|---|---|---|
 | [TCGdex](https://tcgdex.dev/) (`api.tcgdex.net/v2/en`, and its GraphQL endpoint `api.tcgdex.net/v2/graphql`) | **Everything the app shows**: every English card (name, set, number, rarity, types, artist, which versions were printed), pictures, set lists and set symbols, and per card TCGplayer USD prices per version (low, mid, market, direct low) and Cardmarket EUR prices (average, low, trend, 1-, 7- and 30-day averages, with reverse holo kept separately) | Free, no key, open source ([cards-database](https://github.com/tcgdex/cards-database)) | **Tested.** Fast, sends CORS headers so a web page can call it, prices dated 9 Dec 2026 (updated daily). Its server takes TCGplayer prices from [tcgcsv.com](https://tcgcsv.com/), a public daily copy of TCGplayer's prices. Its FAQ warns that a few cards share a price because of id-matching errors. It also lists the *Pokémon TCG Pocket* phone game's cards (sets `A1`, `A2`, `P-A`, `B1`…); the app leaves those out. |
+| TCGplayer's own list, through [tcgcsv.com](https://tcgcsv.com/) (`tcgcsv.com/tcgplayer/{3,85}/groups`, `/{group}/products`, `/{group}/prices`), copied into `tcgp/` by `tools/tcgplayer.mjs` | Every Pokémon set TCGplayer sells, English (category 3) and Japanese (category 85, "Pokemon Japan"): each card's number, name, rarity, product id (its picture is `tcgplayer-cdn.tcgplayer.com/product/{id}_400w.jpg`, or `_in_1000x1000.jpg` for a big one) and market, low and mid price per version | Free, no key | **Tested** (10 Dec 2026). The app uses it only for cards TCGdex has no picture or price of. tcgcsv.com sends **no CORS header** (it was checked with this site's own origin), so a page can't read it: hence the copy, 620 sets and 56,515 cards (52,403 priced), about 6 MB, 1.1 MB compressed, made in about 6 seconds. TCGplayer's picture server does send `access-control-allow-origin: *`. Set codes are not unique there (21 English sets are `PR`, 136 Japanese sets have none), so a card is matched by code, number, set size and name together. A set's date is left out where TCGplayer stamps it with the time of the last update instead of a release date. |
 | [Pokémon TCG API picture library](https://pokemontcg.io/) (`images.pokemontcg.io`) | Pictures only, for the cards TCGdex has none of yet | Free, no key | **Tested.** Of the 21,439 non-Pocket cards TCGdex lists, 1,629 have no picture; this library has 791 of them (Trainer Galleries, the Shining Fates Shiny Vault, the Galarian Gallery, Celebrations, some promos and McDonald's sets). The card view says where such a picture is from. The rest show the card's name and number on a plain card. **Reported:** the Pokémon TCG API is deprecated; new sign-ups are closed and existing keys work until **1 March 2027**; [Scrydex](https://scrydex.com/faq) is the named successor. Whether the picture library stays up after that date is not stated: if it goes, those cards show their name and number instead, and nothing else changes. |
 
 **Until December 2026** the app took cards, pictures and set lists from the Pokémon TCG API (`api.pokemontcg.io/v2`)
@@ -26,7 +27,9 @@ Trainer Gallery set, a card printed only as a holo), so the rarity guide and the
 with the look of McDonald's Happy Meal promos), and **TCGdex doesn't have it yet**: its newest McDonald's set is 2024
 (`2024sv`, printed `MCD24`), and its main sets run to Delta Reign (6 Nov 2026). Promo and special-product sets lag
 behind. The app adds such a card as printed — name, number, set code, no picture, price or rarity — and **Refresh
-prices** looks for it again each time, swapping in the real card once the library has it. A set is offered for a card
+prices** looks for it again each time, swapping in the real card once the library has it. **Update, same day:** TCGplayer
+lists it (`McDonald's Promos 2026`, code `M26`, all 15 cards with pictures and prices), so the app now takes those from
+TCGplayer's list (above) and shows the whole set. A set is offered for a card
 read from a photo only if its own printed code is at most one letter from the code read, so the 2024 Eevee 13/15
 (`MCD24`) is never put in place of a 2026 one (`M26`).
 
@@ -39,7 +42,11 @@ an Illustration rare by satoma. It gives Cardmarket prices only (TCGplayer is `n
 Evolution sets yet** (none of M2's 116; older Scarlet & Violet sets such as SV6 have them). Its cards carry their
 Pokédex number (`dexId`), and the English library filtered by it (`/v2/en/cards?dexId=eq:87`) gives the English name.
 Its `/rarities` adds three the English library doesn't use: Character Rare, Character Super Rare and Triple Rare. The
-app now reads each card's language and looks Japanese cards up there; the checks run against it.
+app now reads each card's language and looks Japanese cards up there; the checks run against it. **Update, same day:**
+TCGplayer's Japanese category has M2 Inferno X whole (116 cards; ジュゴン 084/080 is an Art Rare at a $2.10 market
+price), so Japanese cards now take their picture and US-dollar price from TCGplayer's list. **Also found:** TCGdex has no
+pictures or prices of the McDonald's 2023 and 2024 sets (15 cards each) and no pictures of the 119 Mega Evolution promos
+(`mep`, which it does price, with TCGplayer's product id); both now come from TCGplayer.
 
 **Looking a set up on the web.** For a set TCGdex doesn't have, the app asks Claude (the photo reader's key) to
 search the web for it, with Anthropic's web search and web fetch tools: its name, how it came out and its card list.

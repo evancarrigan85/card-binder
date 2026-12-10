@@ -223,7 +223,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
   </nav>
 </header>
 <main id="main"><p class="muted">Loading your binder…</p></main>
-<footer>Card facts, pictures and prices come from the free, open <a href="https://tcgdex.dev/">TCGdex</a> API: TCGplayer market prices in US dollars and the European Cardmarket price trend, refreshed daily. A few pictures TCGdex doesn’t have yet come from the <a href="https://pokemontcg.io/">Pokémon TCG API</a>’s picture library. Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
+<footer>Card facts, pictures and prices come from the free, open <a href="https://tcgdex.dev/">TCGdex</a> API: TCGplayer market prices in US dollars and the European Cardmarket price trend, refreshed daily. A few pictures TCGdex doesn’t have yet come from the <a href="https://pokemontcg.io/">Pokémon TCG API</a>’s picture library. For cards TCGdex has no picture or price of yet (sets it hasn’t added, and Japanese cards), they come from the card shop <a href="https://www.tcgplayer.com/">TCGplayer</a>’s own list, copied here from <a href="https://tcgcsv.com/">tcgcsv.com</a> (each card says on which day). Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
 <div id="modal"></div>
 <script>
 {
@@ -446,7 +446,7 @@ function setCards(id) {
   const p = (async () => {
     await loadSets().catch(() => {});
     let l;
-    if (isJa(id)) return ((await setDetail(id)).cards || []).map(b => slimT(jaRec(Object.assign({ set: { id } }, b)))).sort(byNo);
+    if (isJa(id)) { const l = ((await setDetail(id)).cards || []).map(b => slimT(jaRec(Object.assign({ set: { id } }, b)))).sort(byNo); await pool(l, 8, tpFill); return l; }
     try {
       const d = await gql(`{ cards(filters: { id: ${JSON.stringify(id + '-')} }) { ${CF} } }`);
       if (!Array.isArray(d.cards)) throw new Error('list');
@@ -477,6 +477,7 @@ function slimT(d, full) {
   if (d.rarity == null) c.nr = 1;
   if (!full) c.lite = 1;
   applyTdx(c, d);
+  if (!c.img && c.tp) tpPic(c);
   if (!versions(c).length) c.p = variantsP(d.variants);
   return c;
 }
@@ -501,7 +502,7 @@ function applyTdx(c, d) {
       pid = pid || v.productId;
     }
     if (Object.keys(p).length) { c.p = p; c.pd = String(tp.updated || '').slice(0, 10); c.via = 'TCGdex'; got = true; }
-    if (/^\d+$/.test(String(pid || ''))) c.url = 'https://www.tcgplayer.com/product/' + pid;
+    if (/^\d+$/.test(String(pid || ''))) { c.url = 'https://www.tcgplayer.com/product/' + pid; c.tp = +pid; }
   }
   const cm = pr.cardmarket;
   if (cm && (cm.avg30 || cm['avg30-holo'])) {
@@ -525,8 +526,8 @@ const euro = n => '€' + (+n).toFixed(2);
 // a card's whole record from the library, put into the card object already on screen or in the binder
 function upd(c, d) {
   const n = slimT(d, true);
-  if (!n.img && c.img) { n.img = c.img; n.big = c.big; if (c.alt) n.alt = c.alt; }
-  for (const k of ['lite', 'nr', 'alt', 'url', 'cmx', 'cm', 'pd', 'via']) delete c[k];
+  if (!n.img && c.img) { n.img = c.img; n.big = c.big; if (c.alt) n.alt = c.alt; if (c.tpPic) n.tpPic = 1; }
+  for (const k of ['lite', 'nr', 'alt', 'url', 'cmx', 'cm', 'pd', 'via', 'tp', 'tps', 'tpPic', 'tpPr']) delete c[k];
   Object.assign(c, n);
 }
 // a version she picked that the library no longer lists falls back to its first
@@ -542,6 +543,7 @@ async function enrich(c) {
       // its Pokémon's English name: waited for on a card she keeps or is looking at, filled in later on a set's list
       const en = addEn(c); if (own(c.id) || db.wish[c.id] || modalId === c.id) await en; else en.then(() => later());
     } else upd(c, await api('/cards/' + encodeURIComponent(c.id)));
+    await tpFill(c);
     const o = own(c.id); if (o && o.c === c) fixV(o);
     return true;
   } catch (e) { return false; }
@@ -566,6 +568,97 @@ const PIC_ALT = { '2011bw': 'mcd11', '2012bw': 'mcd12', '2016xy': 'mcd16', '2019
   swsh9tg: 'swsh9tg', swsh10tg: 'swsh10tg', swsh11tg: 'swsh11tg', swsh12tg: 'swsh12tg', xy8: 'xy8', xyp: 'xyp',
   'tk-ex-latia': 'tk1a', 'tk-ex-latio': 'tk1b', 'tk-ex-p': 'tk2a', 'tk-ex-m': 'tk2b' };
 const altPic = (sid, no, big) => `https://images.pokemontcg.io/${PIC_ALT[sid]}/${encodeURIComponent(/^\d+$/.test(no) ? String(+no) : no)}${big ? '_hires' : ''}.png`;
+
+/* TCGplayer's own list, for what the library doesn't have: the cards of sets it hasn't added yet (a card added as printed),
+   and Japanese cards (the Japanese library prices them in euros only, and has no pictures of the newest sets). The card
+   shop TCGplayer lists every Pokémon set it sells, English and Japanese, with each card's picture and market price.
+   tcgcsv.com republishes that list daily, but a page on another site can't read it (it sends no CORS header), so
+   tools/tcgplayer.mjs copies it into tcgp/ beside this page (tcgp/sets.json says on which day). A card takes a picture or price from it only when
+   its set code, its number, its set's size and (where both are in English letters) its name all agree. The pictures are
+   TCGplayer's own (its picture server lets any page show them). */
+const TPL = 'tcgp/';
+const tpImg = (pid, big) => `https://tcgplayer-cdn.tcgplayer.com/product/${pid}_${big ? 'in_1000x1000' : '400w'}.jpg`;
+function tpPic(c) { c.img = tpImg(c.tp); c.big = tpImg(c.tp, true); c.tpPic = 1; }
+// read once a visit: if it can't be had (a page opened from the disk can't read files beside it), nothing waits on it
+// again until Refresh prices
+let tpIdx = null;
+const tpIndex = () => tpIdx || (tpIdx = location.protocol === 'file:' ? Promise.reject(new Error('file')) : getJSON(TPL + 'sets.json')
+  .then(d => d.sets.map(([id, lang, code, name, date, n]) => ({ id, lang, code, name, date, n, made: d.made }))));
+// a picture the library has (or TCGplayer's in its place); a card added as printed has only TCGplayer's
+const libPic = c => (!c.x || c.tpPic) && safeUrl(c.img) ? c.img : '';
+const hasPrice = c => versions(c).some(v => { const x = c.p[v]; return !!x && (x.m ?? x.mid ?? x.lo) != null; });
+// is there something TCGplayer's list could add: a picture, a price, or a newer copy of the price it gave
+const tpWants = c => !!c && (!!c.x || !libPic(c) || !hasPrice(c) || !!c.tpPr);
+const tpLang = c => isJa(c.id) || c.lang === 'ja' || (c.x && jaRead(c.g)) ? 'ja' : 'en';
+const ck = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// TCGplayer's sets with the card's code, in its language. Codes aren't unique there (21 English sets are "PR"), so each
+// is tried until one has the card. A card's code may be read with its language ("M26EN") or a regulation letter ("JM2").
+// An English set's code comes with the library's full record of it; the library calls McDonald's sets MCD24 where
+// TCGplayer (and the cards) say M24.
+async function tpSetsFor(c) {
+  let code = c.set.code;
+  if (!code && !c.x && !isJa(c.id) && c.set.id) { await setDetail(c.set.id).catch(() => {}); code = c.set.code = (setMap.get(c.set.id) || {}).code || ''; }
+  const codes = [...new Set([code, c.g && c.g.set_code].map(ck).filter(Boolean).flatMap(k => [k, k.replace(/^MCD(\d\d)$/, 'M$1')]))]; if (!codes.length) return [];
+  const lang = tpLang(c), l = (await tpIndex()).filter(s => { const a = ck(s.code);
+    return s.lang === lang && !!a && codes.some(k => k === a || k === a + 'EN' || (lang === 'ja' && /^[D-K][A-Z]/.test(k) && k.slice(1) === a)); });
+  return l.sort((a, b) => (b.id === c.tps) - (a.id === c.tps));
+}
+// the card in one of TCGplayer's sets: same number, same set size where both say, and the same name where it can be told
+// (a Japanese name can't be compared with TCGplayer's English one; a Japanese card's English name, its Pokémon, can)
+function tpPick(rows, c) {
+  const want = numKey(c.no), pt = +c.set.pt || 0, names = [c.en, c.name, c.g && c.g.name].filter(n => n && !CJK.test(n));
+  const l = rows.filter(r => { const [a, t] = String(r[0]).split('/').map(x => (x || '').trim()); return numKey(a) === want && (!pt || !/^\d+$/.test(t) || +t === pt); })
+    .filter(r => !names.length || names.some(n => sameName(r[1], n)));
+  // of several printings the plainest: a stamped or special one is named with "(…)"
+  return l.sort((a, b) => /\(/.test(a[1]) - /\(/.test(b[1]) || a[2] - b[2])[0] || null;
+}
+function tpPut(c, r, s) {
+  c.tp = r[2]; c.tps = s.id; if (c.x) c.set.tpn = s.name;
+  if (!libPic(c) || c.tpPic) tpPic(c);
+  const p = {}; for (const [k, v] of Object.entries(r[4] || {})) if (Array.isArray(v) && v.some(x => x != null)) p[k] = { m: v[0], lo: v[1], mid: v[2], hi: null };
+  if (Object.keys(p).length && (c.tpPr || !hasPrice(c))) { c.p = p; c.pd = s.made; c.via = 'tcgcsv.com'; c.tpPr = 1; }
+  if (!safeUrl(c.url)) c.url = 'https://www.tcgplayer.com/product/' + r[2];
+}
+async function tpFill(c) {
+  if (!tpWants(c)) return false;
+  try {
+    for (const s of await tpSetsFor(c)) { const r = tpPick((await getJSON(TPL + s.id + '.json')).c, c); if (r) { tpPut(c, r, s); return true; } }
+  } catch (e) {}
+  return false;
+}
+// her cards (and wishlist) the library lacks a picture or price for, from TCGplayer's list: when the page opens, so a
+// newer copy's prices come in too
+async function tpMine() {
+  const os = Object.values(db.cards).filter(o => tpWants(o.c) && (o.c.x || o.c.src === 't')), ws = Object.values(db.wish).filter(c => tpWants(c) && (c.x || c.src === 't'));
+  if (!os.length && !ws.length) return 0;
+  const before = JSON.stringify([os.map(o => o.c), ws]);
+  await pool([...os.map(o => o.c), ...ws], 6, tpFill);
+  for (const o of os) if (!versions(o.c).includes(o.v)) o.v = versionFor(o.c, (o.c.g || {}).finish);
+  if (JSON.stringify([os.map(o => o.c), ws]) === before) return 0;
+  xList.clear(); snapshot(); save(); render(true);
+  return os.filter(o => o.c.tp).length;
+}
+// a set the library doesn't have, as TCGplayer lists it: her own cards where she has them, the rest as they'd be added
+const xList = new Map(); // set id → { v }: { s, cards } once loaded, null if TCGplayer doesn't list it, undefined while loading
+function tpSetCards(id) {
+  let e = xList.get(id); if (e) return e;
+  e = { v: undefined }; xList.set(id, e);
+  (async () => {
+    const hers = Object.values(db.cards).filter(o => o.c.set.id === id).map(o => o.c), one = hers.find(c => c.tps); if (!one) return null;
+    const s = (await tpIndex()).find(x => x.id === one.tps); if (!s) return null;
+    const rows = (await getJSON(TPL + s.id + '.json')).c, by = new Map();
+    // one card a number: the plainest printing, as tpPick takes it
+    for (const r of rows) { const k = numKey(String(r[0]).split('/')[0].trim()), h = by.get(k); if (!h || (/\(/.test(h[1]) && !/\(/.test(r[1]))) by.set(k, r); }
+    const xs = one.set, cards = [...by.entries()].map(([k, r]) => {
+      const mine = hers.find(c => numKey(c.no) === k); if (mine) return mine;
+      const c = asWritten({ name: r[1], number: r[0], set_code: xs.code, finish: 'unsure', language: s.lang === 'ja' ? 'japanese' : 'english' });
+      c.set = Object.assign({}, xs); c.id = xs.id + '-' + c.no.toLowerCase() + '-' + norm(c.name); tpPut(c, r, s);
+      found.set(c.id, c); return c;
+    });
+    return { s, cards: cards.sort(byNo) };
+  })().then(v => { e.v = v; later(); }, () => { e.v = null; later(); });
+  return e;
+}
 
 /* Cards saved before the move to TCGdex carry pokemontcg.io's ids (sv6-38, not sv06-038). Each is found in TCGdex by
    its set (by name, or this list where the two libraries name a set differently) and its number, and only when the
@@ -730,7 +823,7 @@ const label = c => [cardName(c), String(c.no) + (c.set.pt ? '/' + c.set.pt : '')
 const cardName = c => c.en ? `${c.name} · ${c.en}` : c.name;
 const holder = (l, cls, x) => `<div class="alt xc ${x ? '' : 'np'} ${cls}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</div>`;
 function pic(c, cls = '') {
-  const u = (!c.x && safeUrl(c.img)) || mine(c.id);
+  const u = libPic(c) || mine(c.id);
   return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" data-ph="${esc(JSON.stringify(label(c)))}">` : holder(label(c), cls, c.x);
 }
 document.addEventListener('error', e => {
@@ -761,7 +854,7 @@ const ORDER = {
 };
 // a set's name: for a set the library doesn't have, what the web found; a Japanese set says so, in English letters once the web has given them
 const webName = id => (db.info[id] && db.info[id].found && db.info[id].name) || '';
-const setTitle = s => isJa(s.id) ? `${webName(s.id) || s.name} (Japanese)` : (s.id.startsWith('x-') && webName(s.id)) || s.name;
+const setTitle = s => isJa(s.id) ? `${webName(s.id) || s.name} (Japanese)` : (s.id.startsWith('x-') && (webName(s.id) || s.tpn)) || s.name;
 // the binder's sections: by set, each with its symbol and how many of its cards she has; by rarity, each tier
 function sections(list) {
   if (bf.sort === 'set') {
@@ -1233,7 +1326,7 @@ async function photoFiles(files) {
       j.status = 'matching'; soon();
       await pool(j.cards, 4, async it => {
         await lookUp(it);
-        if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
+        if (it.status === 'missing') { it.card = asWritten(it.g); await tpFill(it.card); it.v = versionFor(it.card, it.g.finish); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
         else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
         keepCut(it); soon();
       });
@@ -1247,7 +1340,7 @@ async function photoFiles(files) {
    part of the photo, stood upright and cut to a card's shape (360 × 503, like the pictures she cuts herself). It shows in
    the list to check, “Fix picture” opens the picture cutter right on it, and only the cut is kept, on this device. The
    photo itself stays in memory while the list is open and is gone once the cards are added or the list is cleared. */
-const needPic = c => !!c && (!!c.x || !safeUrl(c.img));
+const needPic = c => !!c && !libPic(c);
 // her photo turned so that a card whose top points this way stands upright (one turned copy kept per way)
 function turnPhoto(j, top) {
   if (!j.src || !top || top === 'up') return j.src;
@@ -1328,6 +1421,7 @@ function xNote(j) {
   const xc = j.cards.filter(it => it.card && it.card.x); if (!xc.length) return '';
   const codes = [...new Set(xc.map(it => it.card.set.code).filter(Boolean))];
   const n = xc.length, one = n === 1, cut = xc.every(it => cutShown(it) || mine(it.card.id));
+  if (xc.every(it => it.card.tp)) return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, with ${one ? 'its picture and price' : 'their pictures and prices'} from TCGplayer’s list of the cards it sells. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
   return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${cut ? (one ? 'a price' : 'prices') : one ? 'a picture or price' : 'pictures or prices'}${cut ? `, and ${one ? 'its picture is' : 'their pictures are'} from your photo` : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
 }
 function cutLine(j, it, key) {
@@ -1422,17 +1516,35 @@ V.set = (id) => {
     const xs = mine[0] ? mine[0].c.set : { name: 'This set', code: '', pt: 0 };
     const info = db.info[id], known = info && info.found;
     if (!info && mine.length && getKey() && !asking.has(id) && !askFail.has(id)) setTimeout(() => askFor(id), 0);
+    // TCGplayer's list of the set, when her cards were found in it: every card, with its picture and price
+    const tl = mine.some(o => o.c.tps) ? tpSetCards(id).v : null;
     const have = new Set(mine.map(o => numKey(o.c.no)));
-    const list = known ? info.cards.map((k, i) => ({ k, i, n: numKey(parseNo(k.number, xs.code).nums[0] || k.number) })) : [];
+    const list = known && !tl ? info.cards.map((k, i) => ({ k, i, n: numKey(parseNo(k.number, xs.code).nums[0] || k.number) })) : [];
     const got = list.filter(r => have.has(r.n)).length;
-    return `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(known && info.name ? info.name : xs.name)}</h2>
-    ${known && info.name ? `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''}</p>` : ''}
-    <div class="panel about" style="margin:14px 0"><h3>About this set</h3>
+    const about = `<div class="panel about" style="margin:14px 0"><h3>About this set</h3>
       ${info ? (known ? webBlock(info, id) : `<p>Claude searched the web but couldn’t work out which set this is.</p>${webBlock(info, id)}`) : askState(id, 'Find out about this set')
         || '<p class="small muted">A grown-up can set up the photo reader on the Add page; then Claude can look this set up on the web: its name, how it came out and every card in it.</p>'}
       ${list.length ? `<p style="margin-top:12px"><b>Every card in it, as the web lists them</b> · you have ${got} of ${list.length}</p>
         <ul class="ck">${list.map(r => `<li class="${have.has(r.n) ? 'on' : ''}"><span class="n">${esc(r.k.number)}</span><b>${esc(r.k.name)}</b>${have.has(r.n) ? '<span class="ok">✓ have it</span>' : `<button class="btn ghost" data-xadd="${esc(id)}:${r.i}" aria-label="I have ${esc(r.k.name)}">＋ I have it</button>`}</li>`).join('')}</ul>` : ''}
-    </div>
+    </div>`;
+    const head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(setTitle(xs))}</h2>`;
+    if (tl) {
+      if (setView.id !== id) setView = { id, show: 'all', cards: null, err: '', open: false };
+      const cs = tl.cards, p = setProgress(xs), missing = cs.filter(c => !own(c.id)), missMain = missing.filter(c => !secret(c));
+      const toFinish = missMain.reduce((t, c) => t + ((priceOf(c) || {}).usd || 0), 0);
+      const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
+      return head + `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''} · ${cs.length} cards${tl.s.name !== setTitle(xs) ? `, which TCGplayer lists as “${esc(tl.s.name)}”` : ''}</p>
+      <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
+      <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
+      <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
+      ${about}
+      <p class="note">The card library doesn’t have this set yet. The cards, pictures and prices here are from <b>TCGplayer’s list</b> of the cards it sells${tl.s.made ? `, as it was on ${esc(longDate(tl.s.made))}` : ''}. Your cards from it were added as they’re printed. Once the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real cards.</p>
+      <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
+      <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
+    }
+    return head + `${known && info.name ? `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''}</p>` : ''}
+    ${about}
+    ${tl === undefined ? '<p><span class="spin"></span> Looking for the set in TCGplayer’s list…</p>' : ''}
     <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Refresh prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
     <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
   }
@@ -1520,7 +1632,7 @@ V.value = () => {
   <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(dates[0])}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(dates[dates.length - 1]) : ''}` : ''}</span></div>
   ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
   <div class="cols">
-    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${!o.c.x && safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
+    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
       <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarest.c.rarity || 'rarity not listed')}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(best.c.rarity || 'rarity not listed')}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
@@ -1715,16 +1827,17 @@ function drawModal(c) {
   const t = TIERS[tierOf(c.rarity)];
   const tr = trend(c, v);
   let how = '';
-  if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
+  if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
+  else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
   else if (setList && !setList.some(x => x.nr) && !c.nr) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;
   }
   const fresh = !$('#modal .sheet');
-  const canPic = (c.x || !safeUrl(c.img)) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
+  const canPic = !libPic(c) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
   const top = fresh ? 0 : $('#modal .sheet').scrollTop;
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheetw" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
-    <div>${!c.x && safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
+    <div>${libPic(c) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
       : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
       ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label><input type="file" id="myPic" accept="image/*" hidden>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
         ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
@@ -1738,7 +1851,8 @@ function drawModal(c) {
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
         ${mp ? '<dt>Picture</dt><dd>your own photo, kept on this device</dd>' : ''}
-        ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}</dl>
+        ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}
+        ${libPic(c) && c.tpPic ? `<dt>Picture</dt><dd>TCGplayer’s, from its list of the cards it sells (the card library doesn’t have one yet)</dd>` : ''}</dl>
       ${c.x && o ? printedHTML(c) : ''}
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
@@ -1814,7 +1928,7 @@ async function refindJa() {
 async function refreshPrices(btn) {
   if (!Object.keys(db.cards).length) return;
   btn.disabled = true; let done = 0, missed = 0, swapped = 0;
-  memo.clear(); setCache.clear(); coded.clear();
+  memo.clear(); setCache.clear(); coded.clear(); xList.clear(); tpIdx = null;
   const say = h => { btn.innerHTML = '<span class="spin"></span> ' + h; };
   try {
     await loadSets();
@@ -1827,11 +1941,14 @@ async function refreshPrices(btn) {
     const ids = Object.keys(db.cards).filter(id => db.cards[id].c.src === 't' && !db.cards[id].c.x);
     let n = 0; say(`Checking 0 of ${ids.length}…`);
     await pool(ids, 6, async id => { const o = db.cards[id]; if (o && await enrich(o.c)) done++; else missed++; say(`Checking ${++n} of ${ids.length}…`); });
-    const left = Object.values(db.cards).filter(o => o.c.x).length, old = Object.values(db.cards).filter(o => isOld(o.c)).length;
+    // cards still added as printed, and Japanese ones: TCGplayer's list
+    await tpMine();
+    const left = Object.values(db.cards).filter(o => o.c.x).length, listed = Object.values(db.cards).filter(o => o.c.x && o.c.tpPr).length, old = Object.values(db.cards).filter(o => isOld(o.c)).length;
     snapshot(); save();
     toast((missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`)
       + (swapped ? `. ${swapped} added as printed ${swapped === 1 ? 'was' : 'were'} found in the card library` : '')
       + (left ? `. ${left} ${left === 1 ? 'is' : 'are'} from sets the library doesn’t have yet` : '')
+      + (!listed ? '' : listed === left ? (left === 1 ? '; its price is from TCGplayer’s list' : '; their prices are from TCGplayer’s list') : `; ${listed} of them have prices from TCGplayer’s list`)
       + (old ? `. ${old} saved from the old card library couldn’t be matched yet` : ''));
   } catch (e) { toast('Could not reach the card library. Try again later.'); }
   render();
@@ -1900,7 +2017,7 @@ document.addEventListener('click', e => {
     const o = Object.values(db.cards).find(o => o.c.set.id === sid); if (!k || !o) return;
     const xs = o.c.set, no = parseNo(k.number, xs.code).nums[0] || k.number;
     const c = asWritten({ name: k.name, number: `${no}${xs.pt ? '/' + xs.pt : ''}`, set_code: xs.code, finish: 'unsure' });
-    found.set(c.id, c); addCard(c.id); render(); return;
+    found.set(c.id, c); addCard(c.id); render(); tpMine().catch(() => {}); return;
   }
   if (t.id === 'picDel' && modalId) { delete pics[modalId]; savePics(); render(); toast('Picture removed'); return; }
   if (t.dataset.addm) { addCard(t.dataset.addm, modalVer); render(); return; }
@@ -1924,14 +2041,15 @@ document.addEventListener('click', e => {
   if (t.dataset.phagain) {
     const [j, i] = t.dataset.phagain.split(':').map(Number); const it = phItem(j, i); if (!it) return;
     it.status = 'looking'; render();
-    lookUp(it).then(() => {
-      if (it.status === 'missing') { it.card = asWritten(it.g); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
+    lookUp(it).then(async () => {
+      if (it.status === 'missing') { it.card = asWritten(it.g); await tpFill(it.card); it.v = versionFor(it.card, it.g.finish); it.status = 'found'; it.pick = it.g.confidence === 'high'; }
       else if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
       keepCut(it); render();
     });
     return;
   }
-  if (t.dataset.phx) { const [j, i] = t.dataset.phx.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = asWritten(it.g); it.status = 'found'; it.v = ''; it.pick = true; keepCut(it); render(); } return; }
+  if (t.dataset.phx) { const [j, i] = t.dataset.phx.split(':').map(Number); const it = phItem(j, i); if (it) { const c = it.card = asWritten(it.g); it.status = 'found'; it.v = ''; it.pick = true; keepCut(it); render();
+    tpFill(c).then(got => { if (got && it.card === c) { it.v = versionFor(c, it.g.finish); render(); } }); } return; }
   if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { dropCut(it); it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
   if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });
@@ -1982,7 +2100,7 @@ window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px
 lastView = route().join('-');
 window.cardBinder = Object.freeze({ matchGuess }); // for the checks (test/check.cjs): how a reading from a photo is matched
 render();
-loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}); }).catch(() => {});
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
 }
 </script>
 </body>
