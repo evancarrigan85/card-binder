@@ -10,11 +10,14 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
 - **Rarity guide:** what every rarity symbol means, and how many of each rarity a set really has.
 
-It is one file, `index.html`, with no build step. Card facts and pictures come from the free
-[Pokémon TCG API](https://pokemontcg.io/); prices are refreshed daily from the free [TCGdex](https://tcgdex.dev/) API
-(TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price trend). The Pokémon TCG API is
-deprecated (existing keys end 1 March 2027), so search should move to TCGdex before then — see
-[`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and what was tested. The collection is saved in the browser on that device only (`localStorage`);
+It is one file, `index.html`, with no build step. Card facts, pictures, set lists and prices come from the free, open
+[TCGdex](https://tcgdex.dev/) API (TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price
+trend), refreshed daily. For the cards TCGdex has no picture of yet — Trainer Galleries, the Shining Fates Shiny Vault,
+the Galarian Gallery, some promos — the page uses the picture from the [Pokémon TCG API](https://pokemontcg.io/)'s
+picture library where it has one, and says so on the card. Until December 2026 search and pictures came from the
+Pokémon TCG API, which is deprecated (its keys end 1 March 2027); a collection saved then is moved to TCGdex's card ids
+the next time the page opens. See [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and
+what was tested. The collection is saved in the browser on that device only (`localStorage`);
 **Value → Save a backup** downloads it as a file, and **Load a backup** brings it back.
 
 ## Adding cards by photo
@@ -22,7 +25,9 @@ deprecated (existing keys end 1 March 2027), so search should move to TCGdex bef
 The photo is made smaller in the browser (which also removes its location and other camera data), then sent to
 **Claude**, Anthropic's AI, which reads the name, number and set code printed on each card. Each card is then looked up in
 the card library by its number, set size and set code, and the name has to match. A card counts as found only when
-the name, number, set size and set code all agree; one that agrees on less is only offered as a choice, never ticked.
+the name, number, set size and set code all agree; one that agrees on less is only offered as a choice, never ticked,
+and a set whose own printed code is more than one letter away from the one read is not offered at all (a 2026
+McDonald's Eevee, `M26`, is not the 2024 one, `MCD24`, though both are 13/15).
 Cards it is unsure of come up unticked; a card it could read only by name offers the likely ones to tap; nothing goes
 into the binder until she taps **Add**. The photo is not kept.
 
@@ -53,13 +58,14 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 ```
 
 It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
-fails on any script error or anything wider than the screen. The photo checks do **not** call Claude: they answer
+fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
+ids and checks that it moves over whole. The photo checks do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of four cards, so they prove what the page sends (the size of the photo, no
 location data, the request's settings) and what it does with an answer — matching, choices, adding, undo, a wrong key, a
 refusal — but not how well the real model reads cards. `test/live-reader.cjs` covers the connection: it sends one photo from the
 page to the real API with a made-up key, which Anthropic refuses before any model runs, and checks that the browser was
 allowed to call it and that the page says the key isn't working. On a network that re-signs HTTPS, point `BROWSER_HOME`
-at a folder whose `.pki/nssdb` trusts that network's certificate authority. The card API often answers with a server error and then
-answers correctly a moment later, so the page retries each request.
+at a folder whose `.pki/nssdb` trusts that network's certificate authority. A request to the card library that fails or gets a server error is
+tried again a few times before the page says so.
 
 Fan-made; not made by or connected to The Pokémon Company or Nintendo.

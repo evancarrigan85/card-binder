@@ -25,6 +25,7 @@ const srv = http.createServer((q, r) => {
     await page.click('#sForm button[type=submit]');
     await page.waitForSelector('.grid .tile', { timeout: 60000 });
     ok(`${label}: name search finds cards`, await page.locator('.grid > .tile').count() >= 10);
+    ok(`${label}: no cards from the Pocket phone game`, await page.locator('.grid [data-card^="A1"], .grid [data-card^="A2"], .grid [data-card^="A3"], .grid [data-card^="P-A"], .grid [data-card^="B1"], .grid [data-card^="B2"]').count() === 0);
     const quick = page.locator('[data-quick]');
     ok(`${label}: every result has a labelled add button`, /Add to collection/.test(await quick.first().textContent()) && await quick.first().isVisible());
     for (let i = 0; i < 4; i++) await quick.nth(i).click();
@@ -40,15 +41,15 @@ const srv = http.createServer((q, r) => {
     await page.click('[data-card="base1-4"]');
     await page.waitForSelector('.sheet');
     await page.waitForSelector('.sheet >> text=/one of \\d+/', { timeout: 60000 });
-    ok(`${label}: card view says how rare it is in its set`, /one of 16 Rare Holo cards in Base, out of 102/.test(await page.textContent('.sheet')));
+    ok(`${label}: card view says how rare it is in its set`, /one of 16 Rare Holo cards in Base Set, out of 102/.test(await page.textContent('.sheet')));
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });
     await page.click('#mClose');
     await page.fill('#sQ', '038/167'); await page.click('#sForm button[type=submit]');
-    await page.waitForSelector('[data-card="sv6-38"]', { timeout: 60000 });
+    await page.waitForSelector('[data-card="sv06-038"]', { timeout: 60000 });
     ok(`${label}: the number as printed, with its zero, finds Chandelure`, (await page.locator('.grid > .tile').count()) === 1);
-    await page.click('[data-card="sv6-38"]');
+    await page.click('[data-card="sv06-038"]');
     await page.waitForSelector('.sheet >> text=/in Europe/', { timeout: 60000 });
     ok(`${label}: card view shows the Cardmarket trend`, /(Going up|Going down|About the same) in Europe/.test(await page.textContent('.sheet')));
     ok(`${label}: card view takes TCGdex's newer price`, /TCGplayer price from 20\d\d-\d\d-\d\d via TCGdex/.test(await page.textContent('.sheet')));
@@ -57,8 +58,9 @@ const srv = http.createServer((q, r) => {
     await page.screenshot({ path: `${out}/${label}-trend.png` });
     await page.click('#mClose');
     await page.fill('#sQ', 'Charizard ex'); await page.click('#sForm button[type=submit]');
-    await page.waitForSelector('[data-card="sv3pt5-199"]', { timeout: 60000 });
-    await page.click('[data-quick="sv3pt5-199"]');
+    await page.waitForSelector('[data-card="sv03.5-199"]', { timeout: 60000 });
+    await page.click('[data-quick="sv03.5-199"]');
+    ok(`${label}: its rarity is the library's, in plain spelling`, /Special Illustration Rare/.test(await page.textContent('.tile:has([data-card="sv03.5-199"])')));
     await page.screenshot({ path: `${out}/${label}-add.png` });
     await page.click('a[data-tab=binder]'); await page.waitForSelector('.binder');
     ok(`${label}: filters ${label === 'phone' ? 'fold away' : 'are open'}`, (await page.locator('#bSort').isVisible()) === (label === 'desktop'));
@@ -83,18 +85,60 @@ const srv = http.createServer((q, r) => {
     await page.goto(base + '#set-base1');
     await page.waitForSelector('.kpi.hero', { timeout: 60000 });
     ok(`${label}: set page counts progress`, /of 102/.test(await page.textContent('.kpi.hero b')));
+    ok(`${label}: set page gives the date in words, and no secret cards for a set without any`, /came out 9 January 1999 · 102 cards$/.test((await page.textContent('.sethead p')).trim()));
+    await page.click('details.rarb summary');
+    await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
+    ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
+    ok(`${label}: the rarity panel stays open while they come in`, await page.locator('details.rarb[open] .bar').count() >= 3 && /Rare Holo/.test(await page.textContent('details.rarb')));
     await page.click('[data-show=miss]');
     ok(`${label}: missing filter`, await page.locator('.grid > .tile').count() === 101);
     await page.screenshot({ path: `${out}/${label}-set.png` });
     await page.click('a[data-tab=sets]'); await page.waitForSelector('.setcard');
     ok(`${label}: sets tab lists my sets`, await page.locator('.setcard').count() >= 2);
+    // a card TCGdex has no picture of shows pokemontcg.io's, and says where it is from
+    await page.goto(base + '#set-sv06');
+    await page.waitForSelector('.sethead >> text=/secret/', { timeout: 60000 });
+    ok(`${label}: a set with secret cards says how many`, /226 cards \(167 numbered \+ 59 secret\)/.test(await page.textContent('.sethead p')));
+    await page.goto(base + '#set-swsh11tg');
+    await page.waitForSelector('[data-card="swsh11tg-TG05"]', { timeout: 60000 });
+    const tg = page.locator('[data-card="swsh11tg-TG05"] img'); await tg.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => { const i = document.querySelector('[data-card="swsh11tg-TG05"] img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 60000 });
+    ok(`${label}: a Trainer Gallery card gets its picture from pokemontcg.io's picture library`, (await tg.getAttribute('src')) === 'https://images.pokemontcg.io/swsh11tg/TG05.png');
+    await page.click('[data-card="swsh11tg-TG05"]');
+    ok(`${label}: and its card view says where the picture is from`, /Pokémon TCG API’s picture library/.test(await page.textContent('.sheet')) && /Trainer Gallery Rare Holo/.test(await page.textContent('.sheet')));
+    await page.click('#mClose');
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
-    ok(`${label}: rarity guide lists every rarity`, await page.locator('tbody tr').count() >= 44);
+    const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
+    ok(`${label}: rarity guide lists every rarity (${rrows.length})`, rrows.length >= 40 && ['Rare Holo V', 'Trainer Gallery Rare Holo', 'Secret Rare', 'Special Illustration Rare', 'Rare BREAK'].every(r => rrows.includes(r)));
     await page.screenshot({ path: `${out}/${label}-rarity.png` });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(`${label}: nothing wider than the screen (${wide}px)`, wide <= 1);
     ok(`${label}: no script errors ${errs.join(' | ')}`, errs.length === 0);
     await ctx.close();
+
+    /* ---- a collection saved before the move from pokemontcg.io to TCGdex is moved over ---- */
+    if (label === 'desktop') {
+      const mctx = await browser.newContext(opts);
+      const old = (id, name, no, set, extra) => Object.assign({ id, name, no, rarity: 'Rare', types: [], sup: 'Pokémon', sub: [], artist: '', set, img: `https://images.pokemontcg.io/${set.id}/${no}.png`, big: `https://images.pokemontcg.io/${set.id}/${no}_hires.png`, p: { normal: { m: 1 } } }, extra || {});
+      const twm = { id: 'sv6', name: 'Twilight Masquerade', series: 'Scarlet & Violet', pt: 167, t: 226, date: '2024/05/24', sym: '', code: 'TWM' };
+      const OLD = { v: 1, hist: [], cur: { code: 'USD', rate: 1.37 }, wish: { 'sv6-39': old('sv6-39', 'Chi-Yu', '39', twm) }, cards: {
+        'sv6-38': { q: 2, v: 'reverseHolofoil', at: 1, c: old('sv6-38', 'Chandelure', '38', twm, { p: { holofoil: { m: 0.2 }, reverseHolofoil: { m: 0.3 } } }) },
+        'base1-4': { q: 1, v: 'holofoil', at: 2, c: old('base1-4', 'Charizard', '4', { id: 'base1', name: 'Base', series: 'Base', pt: 102, t: 102, date: '1999/01/09', sym: '', code: 'BS' }, { p: { holofoil: { m: 300 } } }) },
+        'swsh45sv-SV103': { q: 1, v: 'holofoil', at: 3, c: old('swsh45sv-SV103', 'Wooloo', 'SV103', { id: 'swsh45sv', name: 'Shining Fates Shiny Vault', series: 'Sword & Shield', pt: 122, t: 122, date: '2021/02/19', sym: '', code: 'SHF' }) } } };
+      await mctx.addInitScript(o => { if (!localStorage.getItem('cardbinder.v1')) localStorage.setItem('cardbinder.v1', o); }, JSON.stringify(OLD));
+      const mp = await mctx.newPage();
+      const merrs = []; mp.on('pageerror', e => merrs.push(e.message));
+      await mp.goto(base + '#binder');
+      await mp.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return d.cards['sv06-038'] && d.cards['swsh4.5sv-SV103'] && d.wish['sv06-039']; }, null, { timeout: 120000 });
+      const d = await mp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')));
+      ok(`${label}: saved cards move to TCGdex's ids, keeping how many and which version`, !d.cards['sv6-38'] && d.cards['sv06-038'].q === 2 && d.cards['sv06-038'].v === 'reverseHolofoil' && d.cards['sv06-038'].c.src === 't' && /assets\.tcgdex\.net/.test(d.cards['sv06-038'].c.img));
+      ok(`${label}: a card with the same id in both libraries isn't doubled`, d.cards['base1-4'].q === 1 && d.cards['base1-4'].c.src === 't' && d.cards['base1-4'].v === 'holofoil');
+      ok(`${label}: a card TCGdex has no picture of keeps the one it had`, !d.cards['swsh45sv-SV103'] && d.cards['swsh4.5sv-SV103'].c.img === 'https://images.pokemontcg.io/swsh45sv/SV103.png');
+      ok(`${label}: the wishlist moves too`, !d.wish['sv6-39'] && d.wish['sv06-039'].src === 't');
+      ok(`${label}: the binder shows the moved cards`, await mp.locator('.pocket[data-card]').count() === 3);
+      ok(`${label}: no script errors while moving ${merrs.join(' | ')}`, merrs.length === 0);
+      await mctx.close();
+    }
 
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
@@ -159,12 +203,12 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a photo stored sideways is sent upright`, h > w);
     ok(`${label}: the reader is told a card shiny all over is a holo`, /shiny all over/.test(b.system || ''));
     ok(`${label}: the location and other camera data are not sent`, img.length > 1000 && img[0] === 0xFF && img[1] === 0xD8 && !img.includes('GPS-SECRET-PLACE') && !img.includes('Exif'));
-    ok(`${label}: Chandelure 038/167 TWM is found, as a reverse holo`, await pg.locator('.pk.on [data-card="sv6-38"]').count() === 1 && await pg.$eval('.pk:has([data-card="sv6-38"]) select', s => s.value) === 'reverseHolofoil');
+    ok(`${label}: Chandelure 038/167 TWM is found, as a reverse holo`, await pg.locator('.pk.on [data-card="sv06-038"]').count() === 1 && await pg.$eval('.pk:has([data-card="sv06-038"]) select', s => s.value) === 'reverseHolofoil');
     ok(`${label}: Pikachu 58/102 is found in Base`, await pg.locator('.pk.on [data-card="base1-58"]').count() === 1);
     ok(`${label}: a card read only by name offers choices`, await pg.locator('text=/Couldn’t read the number. Which Pikachu is it/').isVisible() && await pg.locator('[data-phs="Pikachu"]').isVisible() && await pg.locator('[data-pho]').count() >= 2);
     ok(`${label}: an unreadable card says so`, await pg.locator('text=Couldn’t find this card.').isVisible());
-    ok(`${label}: Rhydon 090/196 LOR is found in Lost Origin`, await pg.locator('.pk.on [data-card="swsh11-90"]').count() === 1);
-    ok(`${label}: Eevee 013/015 M26 is not mistaken for another set's Eevee`, (await pg.locator('.pk [data-card*="pop"], .pk [data-card^="mcd"]').count()) === 0);
+    ok(`${label}: Rhydon 090/196 LOR is found in Lost Origin`, await pg.locator('.pk.on [data-card="swsh11-090"]').count() === 1);
+    ok(`${label}: Eevee 013/015 M26 is not mistaken for another set's Eevee`, (await pg.locator('.pk [data-card^="pop"], .pk [data-card^="20"]').count()) === 0);
     const rev = await pg.textContent('.review');
     ok(`${label}: it is ticked to add as printed, and the list says why once`, await pg.locator('.pk.on .alt.xc:has-text("Eevee")').count() === 1 && /1 card here is from set M26, which the card library doesn’t have yet/.test(rev));
     if (!/1 card here is from set M26/.test(rev)) console.log('     review list:', rev.replace(/\s+/g, ' ').slice(0, 900));
@@ -175,7 +219,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: picking a choice adds it to the list`, /^Add 5 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
     await pg.click('#phAdd');
     ok(`${label}: all added at once`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards/.test(await pg.textContent('.toast')));
-    ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv6-38'].v === 'reverseHolofoil'));
+    ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv06-038'].v === 'reverseHolofoil'));
     ok(`${label}: the photo is not kept on the device`, await pg.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) n += (localStorage.getItem(localStorage.key(i)) || '').length; return n < 60000 && !/\/9j\//.test(JSON.stringify(localStorage)); }));
     await pg.click('.toast .undo');
     ok(`${label}: Undo takes the whole photo's cards back out`, (await pg.textContent('#nCards')) === '0');
@@ -190,7 +234,7 @@ const srv = http.createServer((q, r) => {
     await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/6 cards found/', { timeout: 120000 });
     await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
-    ok(`${label}: cards already in the binder say so, in case it's the same card again`, (await pg.locator('.pk .have').count()) === 4 && /Already in your binder/.test(await pg.textContent('.pk:has([data-card="sv6-38"])')));
+    ok(`${label}: cards already in the binder say so, in case it's the same card again`, (await pg.locator('.pk .have').count()) === 4 && /Already in your binder/.test(await pg.textContent('.pk:has([data-card="sv06-038"])')));
     await pg.click('#phClear');
     await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
@@ -208,7 +252,7 @@ const srv = http.createServer((q, r) => {
     await pg.click('#refresh');
     const rt = await (await pg.waitForSelector('.toast >> text=/Prices checked|Could not/', { timeout: 120000 })).textContent();
     ok(`${label}: Refresh prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
-      && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv6-38'].q === 2 && !!c['x-m26-15-13-eevee']; }));
+      && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv06-038'].q === 2 && !!c['x-m26-15-13-eevee']; }));
     await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
     await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });

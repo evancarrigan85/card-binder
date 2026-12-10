@@ -7,20 +7,30 @@ the service's own pages or third-party comparisons found by web search, and has 
 
 | Source | What it gives | Cost | Status |
 |---|---|---|---|
-| [Pokémon TCG API](https://pokemontcg.io/) (`api.pokemontcg.io/v2`) | Every English card: name, set, number, rarity, types, artist, pictures; TCGplayer prices per version (normal, holo, reverse holo, 1st Edition); a Cardmarket trend price | Free, works without a key | **Tested.** About half of all requests fail with a 500/502 and succeed on retry, so the app retries. TCGplayer prices were dated 15 Oct 2026, nearly two months old. **Reported:** deprecated; new sign-ups closed; existing keys work until **1 March 2027**; [Scrydex](https://scrydex.com/faq) is the named successor. Whether key-less access survives that date is not stated. |
-| [TCGdex](https://tcgdex.dev/) (`api.tcgdex.net/v2/en`) | The same cards (14 languages reported), pictures, and per card: TCGplayer USD prices per version (low, mid, market, direct low) and Cardmarket EUR prices (average, low, trend, 1-, 7- and 30-day averages, with reverse holo kept separately) | Free, no key, open source ([cards-database](https://github.com/tcgdex/cards-database)) | **Tested.** Fast, sends CORS headers so a web page can call it, prices dated 9 Dec 2026 (updated daily). Its server takes TCGplayer prices from [tcgcsv.com](https://tcgcsv.com/), a public daily copy of TCGplayer's prices. Card ids differ from pokemontcg.io (`sv06-038` vs `sv6-38`); the app matches set by name and card by number, and uses a price only when the names agree. Its FAQ warns that a few cards share a price because of id-matching errors. |
+| [TCGdex](https://tcgdex.dev/) (`api.tcgdex.net/v2/en`, and its GraphQL endpoint `api.tcgdex.net/v2/graphql`) | **Everything the app shows**: every English card (name, set, number, rarity, types, artist, which versions were printed), pictures, set lists and set symbols, and per card TCGplayer USD prices per version (low, mid, market, direct low) and Cardmarket EUR prices (average, low, trend, 1-, 7- and 30-day averages, with reverse holo kept separately) | Free, no key, open source ([cards-database](https://github.com/tcgdex/cards-database)) | **Tested.** Fast, sends CORS headers so a web page can call it, prices dated 9 Dec 2026 (updated daily). Its server takes TCGplayer prices from [tcgcsv.com](https://tcgcsv.com/), a public daily copy of TCGplayer's prices. Its FAQ warns that a few cards share a price because of id-matching errors. It also lists the *Pokémon TCG Pocket* phone game's cards (sets `A1`, `A2`, `P-A`, `B1`…); the app leaves those out. |
+| [Pokémon TCG API picture library](https://pokemontcg.io/) (`images.pokemontcg.io`) | Pictures only, for the cards TCGdex has none of yet | Free, no key | **Tested.** Of the 21,439 non-Pocket cards TCGdex lists, 1,629 have no picture; this library has 791 of them (Trainer Galleries, the Shining Fates Shiny Vault, the Galarian Gallery, Celebrations, some promos and McDonald's sets). The card view says where such a picture is from. The rest show the card's name and number on a plain card. **Reported:** the Pokémon TCG API is deprecated; new sign-ups are closed and existing keys work until **1 March 2027**; [Scrydex](https://scrydex.com/faq) is the named successor. Whether the picture library stays up after that date is not stated: if it goes, those cards show their name and number instead, and nothing else changes. |
+
+**Until December 2026** the app took cards, pictures and set lists from the Pokémon TCG API (`api.pokemontcg.io/v2`)
+and only prices from TCGdex. That API failed about half of all requests with a 500/502 (each succeeded on retry), its
+TCGplayer prices were nearly two months old, and its keys end on 1 March 2027, so everything moved to TCGdex. A
+collection saved before the move uses the old library's card ids (`sv6-38`); the page moves each card to TCGdex's id
+(`sv06-038`) the next time it opens — set by name, card by number, and only if the names agree — keeping how many and
+which version. A card it can't match yet stays as it was and **Refresh prices** tries again.
+
+**Rarities.** TCGdex names fewer rarities than the old library did: an EX, GX or V card is just "Rare" or "Ultra Rare"
+with its kind in a separate field, and a Base Set holo is "Rare" with its holo-only printing in another. The app works
+the old, more telling names back out from the card itself (its `ex`/`GX`/`V` suffix, a ◇ or "BREAK" in its name, a
+Trainer Gallery set, a card printed only as a holo), so the rarity guide and the set pages read as before.
 
 **Gap found with a real photo (10 Dec 2026):** five of seven cards were from a 15-card set printed `M26` (© 2026,
-with the look of McDonald's Happy Meal promos), and **neither source has it**: pokemontcg.io's newest McDonald's set
-is 2022 (`mcd22`), TCGdex's is 2024 (`2024sv`, printed `MCD24`). Promo and special-product sets lag behind the main
-sets, which both had up to Delta Reign (6 Nov 2026). The app adds such a card as printed — name, number, set code,
-no picture, price or rarity — and **Refresh prices** looks for it again each time, swapping in the real card once a
-library has it. TCGdex does list the 2023 and 2024 McDonald's sets that pokemontcg.io lacks, but only by name and
-number: its 2024 Eevee (`2024sv-13`) has no picture, no price and rarity "None". So a TCGdex fallback would add little
-for these cards today, and was not built.
+with the look of McDonald's Happy Meal promos), and **TCGdex doesn't have it yet**: its newest McDonald's set is 2024
+(`2024sv`, printed `MCD24`), and its main sets run to Delta Reign (6 Nov 2026). Promo and special-product sets lag
+behind. The app adds such a card as printed — name, number, set code, no picture, price or rarity — and **Refresh
+prices** looks for it again each time, swapping in the real card once the library has it. A set is offered for a card
+read from a photo only if its own printed code is at most one letter from the code read, so the 2024 Eevee 13/15
+(`MCD24`) is never put in place of a 2026 one (`M26`).
 
-**Plan:** before March 2027, move search, pictures and set lists to TCGdex as well, so the app has no source that
-might close. Scrydex is the paid alternative if TCGdex ever falls short.
+**If TCGdex ever falls short,** Scrydex is the paid alternative (below).
 
 ## Paid price APIs (reported, not tried)
 

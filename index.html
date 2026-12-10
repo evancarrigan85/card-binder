@@ -131,6 +131,7 @@ th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);verti
 th{font-size:13px;color:var(--mute)}
 .alt.xc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;padding:4px;border:2px dashed #b9b3a3;border-radius:6px;font-size:12px;font-weight:800;line-height:1.2;text-align:center;background:var(--sleeve)}
 .alt.xc span{font-weight:600}
+.alt.xc.np{border-style:solid;border-color:#d8d2c2}
 .have{color:#8a5300;font-weight:700}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
@@ -181,11 +182,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
   </nav>
 </header>
 <main id="main"><p class="muted">Loading your binder…</p></main>
-<footer>Card facts and pictures come from the free <a href="https://pokemontcg.io/">Pokémon TCG API</a>; prices are TCGplayer market prices (US dollars), refreshed daily through the free, open <a href="https://tcgdex.dev/">TCGdex</a> API, which also gives the Cardmarket price trend. Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
+<footer>Card facts, pictures and prices come from the free, open <a href="https://tcgdex.dev/">TCGdex</a> API: TCGplayer market prices in US dollars and the European Cardmarket price trend, refreshed daily. A few pictures TCGdex doesn’t have yet come from the <a href="https://pokemontcg.io/">Pokémon TCG API</a>’s picture library. Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
 <div id="modal"></div>
 <script>
 {
-const API = 'https://api.pokemontcg.io/v2';
 const KEY = 'cardbinder.v1';
 const EUR_USD = 1.15; // only used when a card has no TCGplayer price; shown as an estimate
 const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 } });
@@ -230,19 +230,26 @@ function money(usd, approx) {
 }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
+/* ---------- the card library: TCGdex ----------
+   Every card fact, picture, set list and price comes from TCGdex (tcgdex.dev): free and open, needs no key, and
+   refreshes its TCGplayer and Cardmarket prices daily. Lists (a set's cards, a name search) come from its GraphQL
+   endpoint in one request, with each card's rarity; a card's prices come from its REST endpoint, one card at a time.
+   Until December 2026 search and pictures came from pokemontcg.io, whose keys stop working on 1 March 2027 (its
+   successor, Scrydex, is paid); cards saved before the move are moved over by moveOld(). */
+const TDX = 'https://api.tcgdex.net/v2/en';
+const GQL = 'https://api.tcgdex.net/v2/graphql';
 const memo = new Map();
-async function api(path, base = API) {
-  const key = base + path;
+function getJSON(url, init) {
+  const key = url + (init ? ' ' + init.body : '');
   if (memo.has(key)) return memo.get(key);
-  // The card library often answers a request with a server error and then the same request
-  // correctly a moment later, so a failed or server-error answer is tried again a few times.
+  // a failed or server-error answer is tried again a few times before it counts
   const p = (async () => {
     let err;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       if (i) await new Promise(r => setTimeout(r, 300 * i));
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
       try {
-        const r = await fetch(base + path, { signal: ctl.signal });
+        const r = await fetch(url, Object.assign({ signal: ctl.signal }, init));
         if (r.ok) return await r.json();
         err = new Error('The card library answered ' + r.status);
         if (r.status < 500 && r.status !== 429) throw err;
@@ -255,57 +262,142 @@ async function api(path, base = API) {
   p.catch(() => memo.delete(key));
   return p;
 }
-const FIELDS = 'id,name,number,rarity,types,supertype,subtypes,set,images,tcgplayer,cardmarket,artist';
-function slim(c) {
-  const p = {};
-  for (const [k, v] of Object.entries((c.tcgplayer && c.tcgplayer.prices) || {}))
-    p[k] = { m: v.market ?? null, lo: v.low ?? null, mid: v.mid ?? null, hi: v.high ?? null };
-  return {
-    id: c.id, name: c.name, no: c.number, rarity: c.rarity || '', types: c.types || [], sup: c.supertype || '',
-    sub: c.subtypes || [], artist: c.artist || '',
-    set: { id: c.set.id, name: c.set.name, series: c.set.series, pt: c.set.printedTotal, t: c.set.total, date: c.set.releaseDate, sym: c.set.images && c.set.images.symbol, code: c.set.ptcgoCode || '' },
-    img: c.images && c.images.small, big: c.images && c.images.large,
-    p, url: c.tcgplayer && c.tcgplayer.url, pd: c.tcgplayer && c.tcgplayer.updatedAt && c.tcgplayer.updatedAt.replace(/\//g, '-'),
-    cm: c.cardmarket && c.cardmarket.prices ? (c.cardmarket.prices.trendPrice || c.cardmarket.prices.averageSellPrice || null) : null
-  };
+const api = path => getJSON(TDX + path);
+async function gql(query) {
+  const j = await getJSON(GQL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query }) });
+  if (!j || !j.data) throw new Error('The card library answered with an error');
+  return j.data;
 }
-
-/* ---------- second source: TCGdex ----------
-   pokemontcg.io (search, pictures, set lists) closed new sign-ups in 2026 and names Scrydex, a paid service,
-   as its successor. TCGdex is free, needs no key and refreshes TCGplayer and Cardmarket prices daily, so it
-   freshens the prices and adds Cardmarket's 1-, 7- and 30-day averages (the price trend). Its card ids differ
-   (sv06-038, not sv6-38): a set is matched by name, a card by its number, and a price is used only when the
-   card's name matches too. */
-const TDX = 'https://api.tcgdex.net/v2/en';
-const TDX_ALIAS = { base1: 'base1', hgss1: 'hgss1', hgss2: 'hgss2', hgss3: 'hgss3', hgss4: 'hgss4', fut20: 'fut2020', svp: 'svp', sve: 'sve', me55c: '30th-c' };
+async function pool(items, n, fn) {
+  let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
+}
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 const numKey = n => { const s = String(n || '').toUpperCase(); return /^\d+$/.test(s) ? String(+s) : s.replace(/^([A-Z]+)0*(\d)/, '$1$2'); };
-let tdxSets = null;
-async function tdxSetId(set) {
-  if (TDX_ALIAS[set.id]) return TDX_ALIAS[set.id];
-  if (!tdxSets) {
-    const l = await api('/sets', TDX);
-    tdxSets = new Map(); for (const x of l) if (!/^(A\d|P-A|B\d)/.test(x.id)) tdxSets.set(norm(x.name), x.id); // leave out the Pocket app's sets
+const byNo = (a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0) || String(a.no).localeCompare(String(b.no), undefined, { numeric: true });
+const sortNew = l => l.slice().sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '') || byNo(a, b));
+
+/* sets. The list leaves out the sets of the Pocket phone game, which TCGdex also holds. */
+let allSets = null, setMap = new Map(), pocket = new Set();
+const isPocket = id => pocket.has(id) || /^(A\d|P-A|B\d)/.test(id);
+async function loadSets() {
+  if (allSets) return allSets;
+  let l = null;
+  try { const c = JSON.parse(localStorage.getItem('cardbinder.sets3') || 'null'); if (c && c.day === today() && c.sets) l = c; } catch (e) {}
+  if (!l) {
+    const d = await gql('{ sets { id name releaseDate cardCount { official total } serie { id name } logo symbol } }');
+    const sets = [], pk = [];
+    for (const s of d.sets || []) {
+      if (!s || !s.id) continue;
+      if (s.serie && s.serie.id === 'tcgp') { pk.push(s.id); continue; }
+      const cc = s.cardCount || {};
+      sets.push({ id: s.id, name: s.name, series: (s.serie || {}).name || '', pt: cc.official || 0, t: cc.total || 0, date: s.releaseDate || '',
+        sym: safeUrl(s.symbol) ? s.symbol + '.png' : '', logo: safeUrl(s.logo) ? s.logo + '.webp' : '', code: '' });
+    }
+    sets.sort((a, b) => b.date.localeCompare(a.date) || b.t - a.t);
+    l = { day: today(), sets, pocket: pk };
+    try { ['cardbinder.sets', 'cardbinder.sets2'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('cardbinder.sets3', JSON.stringify(l)); } catch (e) {}
   }
-  return tdxSets.get(norm(set.name)) || null;
+  pocket = new Set(l.pocket || []); setMap = new Map(l.sets.map(s => [s.id, s]));
+  return (allSets = l.sets);
 }
-async function tdxCard(c) {
-  const sid = await tdxSetId(c.set); if (!sid) return null;
-  const st = await api('/sets/' + encodeURIComponent(sid), TDX);
-  const hit = (st.cards || []).find(x => numKey(x.localId) === numKey(c.no));
-  if (!hit || norm(hit.name) !== norm(c.name)) return null;
-  return api('/cards/' + encodeURIComponent(hit.id), TDX);
+// one set in full: its printed code ("TWM"), release date and every card's number and name
+async function setDetail(id) {
+  const d = await api('/sets/' + encodeURIComponent(id));
+  const s = setMap.get(id), a = d && d.abbreviation && d.abbreviation.official;
+  if (s && a) s.code = a;
+  return d;
+}
+// the sets whose printed code is this one; "LOR" also finds its Trainer Gallery, "LOR:TG"
+const coded = new Map();
+function setsByCode(code) {
+  if (!coded.has(code)) {
+    const p = (async () => {
+      const l = await api('/sets?abbreviation.official=' + encodeURIComponent(code)), out = [];
+      await pool(l.filter(b => !isPocket(b.id)), 4, async b => {
+        const d = await setDetail(b.id);
+        if (String((d.abbreviation || {}).official || '').toUpperCase().split(':')[0] === code) out.push(b.id);
+      });
+      return out;
+    })();
+    coded.set(code, p); p.catch(() => coded.delete(code));
+  }
+  return coded.get(code);
+}
+
+/* cards */
+const CF = 'id localId name rarity suffix category stage trainerType energyType types illustrator image variants { normal holo reverse firstEdition } set { id }';
+const sidOf = x => (x.set && x.set.id) || String(x.id).slice(0, String(x.id).length - String(x.localId).length - 1);
+// every card whose name (or number) holds this text, as the library matches it
+async function cardsWhere(field, value) {
+  await loadSets().catch(() => {});
+  let l;
+  try {
+    const d = await gql(`{ cards(filters: { ${field}: ${JSON.stringify(String(value))} }) { ${CF} } }`);
+    if (!Array.isArray(d.cards)) throw new Error('list');
+    l = d.cards.filter(Boolean);
+  } catch (e) { l = await api(`/cards?${field}=${encodeURIComponent(value)}`); } // the plainer list, without rarities
+  return l.filter(x => x && x.id && !isPocket(sidOf(x))).map(x => slimT(x));
+}
+const setCache = new Map();
+function setCards(id) {
+  if (setCache.has(id)) return setCache.get(id);
+  const p = (async () => {
+    await loadSets().catch(() => {});
+    let l;
+    try {
+      const d = await gql(`{ cards(filters: { id: ${JSON.stringify(id + '-')} }) { ${CF} } }`);
+      if (!Array.isArray(d.cards)) throw new Error('list');
+      l = d.cards.filter(x => x && sidOf(x) === id);
+      if (!l.length) throw new Error('empty');
+    } catch (e) { l = ((await setDetail(id)).cards || []).map(b => Object.assign({ set: { id } }, b)); }
+    return l.map(x => slimT(x)).sort(byNo);
+  })();
+  setCache.set(id, p); p.catch(() => setCache.delete(id));
+  return p;
+}
+const CAT = { Pokemon: 'Pokémon', Trainer: 'Trainer', Energy: 'Energy' };
+// TCGdex's card record → the card as this page keeps it. A list entry ("lite") has no prices yet; a brief one has no
+// rarity yet ("nr"); both are filled in by enrich().
+function slimT(d, full) {
+  const sid = sidOf(d), S = setMap.get(sid) || {}, ds = d.set || {}, cc = ds.cardCount || {};
+  const no = String(d.localId ?? '');
+  const c = {
+    id: d.id, name: d.name || '', no, rarity: d.rarity == null ? '' : rarName(d, sid), types: d.types || [],
+    sup: CAT[d.category] || d.category || '', sub: [d.stage, d.suffix, d.trainerType, d.energyType].filter(Boolean), artist: d.illustrator || '',
+    set: { id: sid, name: ds.name || S.name || sid, series: S.series || '', pt: cc.official || S.pt || 0, t: cc.total || S.t || 0, date: S.date || '',
+      sym: S.sym || (safeUrl(ds.symbol) ? ds.symbol + '.png' : ''), code: S.code || '' },
+    img: '', big: '', p: {}, src: 't'
+  };
+  if (safeUrl(d.image)) { c.img = d.image + '/low.webp'; c.big = d.image + '/high.webp'; }
+  else if (PIC_ALT[sid]) { c.img = altPic(sid, no); c.big = altPic(sid, no, true); c.alt = 1; }
+  if (d.rarity == null) c.nr = 1;
+  if (!full) c.lite = 1;
+  applyTdx(c, d);
+  if (!versions(c).length) c.p = variantsP(d.variants);
+  return c;
+}
+// the versions a card is made in, when TCGplayer has no price for any of them
+function variantsP(v) {
+  const p = {}, e = () => ({ m: null, lo: null, mid: null, hi: null }); if (!v) return p;
+  if (v.normal) p.normal = e();
+  if (v.holo) p.holofoil = e();
+  if (v.reverse) p.reverseHolofoil = e();
+  if (v.firstEdition) p[v.holo && !v.normal ? '1stEditionHolofoil' : '1stEditionNormal'] = e();
+  return p;
 }
 const camel = k => k.replace(/-([a-z0-9])/g, (m, x) => x.toUpperCase());
 function applyTdx(c, d) {
-  const pr = d && norm(d.name) === norm(c.name) && d.pricing; if (!pr) return false;
+  const pr = d && d.pricing; if (!pr) return false;
   let got = false;
   const tp = pr.tcgplayer;
   if (tp) {
-    const p = {};
-    for (const [k, v] of Object.entries(tp)) if (v && typeof v === 'object' && (v.marketPrice != null || v.midPrice != null || v.lowPrice != null))
+    const p = {}; let pid = null;
+    for (const [k, v] of Object.entries(tp)) if (v && typeof v === 'object' && (v.marketPrice != null || v.midPrice != null || v.lowPrice != null)) {
       p[camel(k)] = { m: v.marketPrice ?? null, lo: v.lowPrice ?? null, mid: v.midPrice ?? null, hi: v.highPrice ?? null };
+      pid = pid || v.productId;
+    }
     if (Object.keys(p).length) { c.p = p; c.pd = String(tp.updated || '').slice(0, 10); c.via = 'TCGdex'; got = true; }
+    if (/^\d+$/.test(String(pid || ''))) c.url = 'https://www.tcgplayer.com/product/' + pid;
   }
   const cm = pr.cardmarket;
   if (cm && (cm.avg30 || cm['avg30-holo'])) {
@@ -326,12 +418,87 @@ function trend(c, v) {
   return { a7, a30, d: x.d, small, word: small || Math.abs(r) < 0.1 ? 'steady' : r > 0 ? 'going up' : 'going down' };
 }
 const euro = n => '€' + (+n).toFixed(2);
-async function enrich(c) {
-  if (c.x) return false;
-  try { const d = await tdxCard(c); return applyTdx(c, d); } catch (e) { return false; }
+// a card's whole record from the library, put into the card object already on screen or in the binder
+function upd(c, d) {
+  const n = slimT(d, true);
+  if (!n.img && c.img) { n.img = c.img; n.big = c.big; if (c.alt) n.alt = c.alt; }
+  for (const k of ['lite', 'nr', 'alt', 'url', 'cmx', 'cm', 'pd', 'via']) delete c[k];
+  Object.assign(c, n);
 }
-async function pool(items, n, fn) {
-  let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
+// a version she picked that the library no longer lists falls back to its first
+function fixV(o) { if (o && !versions(o.c).includes(o.v)) o.v = versions(o.c)[0] || ''; }
+async function enrich(c) {
+  if (!c || c.x || c.src !== 't') return false;
+  try {
+    await loadSets().catch(() => {});
+    upd(c, await api('/cards/' + encodeURIComponent(c.id)));
+    const o = own(c.id); if (o && o.c === c) fixV(o);
+    return true;
+  } catch (e) { return false; }
+}
+// fill in the prices (and any missing rarity) of cards on screen, a few at a time, redrawing now and then
+const filling = new Set();
+async function fill(list) {
+  const todo = list.filter(c => c.lite && !c.x && !filling.has(c.id));
+  todo.forEach(c => filling.add(c.id));
+  let mine = false;
+  await pool(todo, 6, async c => { if (await enrich(c) && own(c.id) && own(c.id).c === c) mine = true; filling.delete(c.id); later(); });
+  if (mine) { snapshot(); save(); }
+}
+
+/* Pictures. About 7% of TCGdex's cards have no picture yet, most of them in sets kids like: the Trainer Galleries, the
+   Shining Fates Shiny Vault, the Crown Zenith Galarian Gallery, Dragon Majesty, Shining Legends and the promos.
+   pokemontcg.io's picture library (images.pokemontcg.io, no key) has about 800 of them, checked on 10 Dec 2026; a
+   picture that isn't there becomes the card's name and number. */
+const PIC_ALT = { '2011bw': 'mcd11', '2012bw': 'mcd12', '2016xy': 'mcd16', '2019sm': 'mcd19', '2021swsh': 'mcd21', '2022swsh': 'mcd22',
+  bog: 'bp', bwp: 'bwp', cel25: 'cel25', ecard2: 'ecard2', ecard3: 'ecard3', hgssp: 'hsp', pl2: 'pl2', pop6: 'pop6', sm2: 'sm2', sm6: 'sm6', sm10: 'sm10',
+  'sm3.5': 'sm35', 'sm7.5': 'sm75', smp: 'smp', sve: 'sve', svp: 'svp', swshp: 'swshp', 'swsh4.5sv': 'swsh45sv', 'swsh12.5gg': 'swsh12pt5gg',
+  swsh9tg: 'swsh9tg', swsh10tg: 'swsh10tg', swsh11tg: 'swsh11tg', swsh12tg: 'swsh12tg', xy8: 'xy8', xyp: 'xyp',
+  'tk-ex-latia': 'tk1a', 'tk-ex-latio': 'tk1b', 'tk-ex-p': 'tk2a', 'tk-ex-m': 'tk2b' };
+const altPic = (sid, no, big) => `https://images.pokemontcg.io/${PIC_ALT[sid]}/${encodeURIComponent(/^\d+$/.test(no) ? String(+no) : no)}${big ? '_hires' : ''}.png`;
+
+/* Cards saved before the move to TCGdex carry pokemontcg.io's ids (sv6-38, not sv06-038). Each is found in TCGdex by
+   its set (by name, or this list where the two libraries name a set differently) and its number, and only when the
+   card's name matches too. */
+const TDX_ALIAS = { base1: 'base1', hgss1: 'hgss1', hgss2: 'hgss2', hgss3: 'hgss3', hgss4: 'hgss4', fut20: 'fut2020', svp: 'svp', sve: 'sve', me55c: '30th-c',
+  swsh45sv: 'swsh4.5sv', swsh12pt5gg: 'swsh12.5gg', sm35: 'sm3.5', sm75: 'sm7.5', mcd21: '2021swsh', mcd22: '2022swsh', hsp: 'hgssp', bp: 'bog', cel25c: 'cel25cc' };
+const isOld = c => !!c && !c.x && c.src !== 't';
+async function tdxSetId(set) {
+  if (TDX_ALIAS[set.id]) return TDX_ALIAS[set.id];
+  const s = (await loadSets()).find(x => norm(x.name) === norm(set.name));
+  return s ? s.id : null;
+}
+async function tdxCard(c) {
+  const sid = await tdxSetId(c.set); if (!sid) return null;
+  const st = await setDetail(sid);
+  const hit = (st.cards || []).find(x => numKey(x.localId) === numKey(c.no));
+  if (!hit || norm(hit.name) !== norm(c.name)) return null;
+  return api('/cards/' + encodeURIComponent(hit.id));
+}
+let moving = null;
+function moveOld() {
+  if (!moving) moving = (async () => {
+    const ids = Object.keys(db.cards).filter(id => isOld(db.cards[id].c)), wids = Object.keys(db.wish).filter(id => isOld(db.wish[id]));
+    if (!ids.length && !wids.length) return 0;
+    await loadSets();
+    const got = new Map();
+    await pool([...ids.map(id => db.cards[id].c), ...wids.map(id => db.wish[id])], 4, async c => {
+      try { const d = await tdxCard(c); if (d) { const n = slimT(d, true); if (!n.img && c.img) { n.img = c.img; n.big = c.big; } got.set(c.id, n); } } catch (e) {}
+    });
+    let n = 0;
+    for (const id of ids) {
+      const o = db.cards[id], c = got.get(id); if (!o || !c) continue;
+      const v = versions(c).includes(o.v) ? o.v : versions(c)[0] || '';
+      n++;
+      if (c.id === id) { o.c = c; o.v = v; continue; } // some ids are the same in both libraries (base1-4)
+      if (db.cards[c.id]) db.cards[c.id].q += o.q; else db.cards[c.id] = { c, q: o.q, v, at: o.at };
+      delete db.cards[id];
+    }
+    for (const id of wids) { const c = got.get(id); if (!c) continue; delete db.wish[id]; if (!db.cards[c.id]) db.wish[c.id] = c; n++; }
+    if (n) { snapshot(); save(); render(true); }
+    return n;
+  })().finally(() => { moving = null; });
+  return moving;
 }
 
 /* ---------- versions and prices ---------- */
@@ -363,53 +530,72 @@ const TIERS = {
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
   'Uncommon': [2, 'Black diamond ◆.'],
-  'Rare': [3, 'Black star ★. In older sets the picture isn’t shiny; from Scarlet & Violet (2023) on, every Rare has a shiny picture.'],
-  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
+  'Rare': [3, 'Black star ★, and the picture isn’t shiny. Found in older sets.'],
+  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture. From Scarlet & Violet (2023) on, every Rare is like this.'],
   'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
-  'Classic Collection': [4, 'Reprints of famous older cards, made for anniversary sets (Celebrations, 2021; 30th Celebration, 2026).'],
+  'Classic Collection': [4, 'Reprints of famous older cards, made for the Celebrations anniversary set (2021).'],
   'Double Rare': [4, 'Two black stars ★★. In Scarlet & Violet (2023 on) these are the Pokémon ex cards.'],
   'Rare Holo ex': [4, 'A Pokémon-ex card from the EX series (2003–2007): lower-case “ex” after the name.'],
   'Rare Holo EX': [4, 'A Pokémon-EX card (2012–2016), with capital “EX”.'],
-  'Rare Holo GX': [4, 'A Pokémon-GX card from the Sun & Moon series (2017–2019).'],
+  'Rare Holo GX': [4, 'A Pokémon-GX card from the Sun & Moon series (2017–2019), including the TAG TEAM cards with two or three Pokémon.'],
   'Rare Holo V': [4, 'A Pokémon V card from Sword & Shield (2020–2023).'],
-  'Holo Rare V': [4, 'A Pokémon V card (the card library spells this rarity two ways).'],
   'Rare Holo VMAX': [4, 'A giant Pokémon VMAX card from Sword & Shield.'],
-  'Holo Rare VMAX': [4, 'A Pokémon VMAX card (the same rarity spelled another way).'],
   'Rare Holo VSTAR': [4, 'A Pokémon VSTAR card from Sword & Shield (2022–2023).'],
-  'Holo Rare VSTAR': [4, 'A Pokémon VSTAR card (the same rarity spelled another way).'],
   'Rare Holo LV.X': [4, 'A level-up “LV.X” card from Diamond & Pearl and Platinum (2007–2009).'],
   'Rare BREAK': [4, 'A sideways BREAK card from XY (2015–2016).'],
   'Rare Prime': [4, 'A Pokémon Prime card from HeartGold & SoulSilver (2010–2011).'],
   'LEGEND': [4, 'Half of a two-card picture from HeartGold & SoulSilver: the two halves go side by side.'],
   'Rare Prism Star': [4, 'A Prism Star ◇ card from Sun & Moon. Only one of each allowed in a deck.'],
-  'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
   'Radiant Rare': [4, 'A Radiant Pokémon from Sword & Shield (2022–2023), shown in its Shiny colours. Only one Radiant card allowed in a deck.'],
   'Amazing Rare': [4, 'An Amazing Pokémon from Sword & Shield (2020–2021): a rainbow splash bursts out of the picture.'],
   'ACE SPEC Rare': [4, 'An ACE SPEC card: a very strong Trainer card. Only one ACE SPEC allowed in a deck.'],
-  'Rare ACE': [4, 'An ACE SPEC card from Black & White (2012–2013). Only one allowed in a deck.'],
-  'Rare Shining': [5, 'A “Shining” Pokémon from the Neo series (2001–2002), in its Shiny colours.'],
-  'Rare Shiny': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets of 2019–2021.'],
-  'Rare Shiny GX': [5, 'A Shiny Pokémon-GX from Hidden Fates (2019).'],
-  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from Paldean Fates (2024) and similar sets.'],
+  'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
+  'Rare Shining': [5, 'A “Shining” Pokémon in its Shiny colours, from the Neo series (2001–2002) and Shining Legends (2017).'],
+  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
+  'Shiny Rare V': [5, 'A Shiny Pokémon V from Shining Fates (2021).'],
+  'Shiny Rare VMAX': [5, 'A Shiny Pokémon VMAX from Shining Fates (2021).'],
   'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
-  'Trainer Gallery Rare Holo': [5, 'A card from the “Trainer Gallery” inside a Sword & Shield set: a Pokémon with its trainer, in special art.'],
-  'Rare Ultra': [5, 'A full-art card (older name for Ultra Rare): the picture fills the whole card.'],
-  'Ultra Rare': [5, 'Two silver stars ★★ (Scarlet & Violet): a full-art Pokémon ex or Trainer.'],
+  'Trainer Gallery Rare Holo': [5, 'A card from a “Trainer Gallery” (or Crown Zenith’s Galarian Gallery) inside a Sword & Shield set: a Pokémon, often with its trainer, in special art.'],
+  'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. For older sets the card library also calls the powerful special cards Ultra Rare — Pokémon-EX, GX and V — even when the picture doesn’t fill the card.'],
+  'Full Art Trainer': [5, 'A Trainer card whose picture fills the whole card, from the Silver Tempest Trainer Gallery (2022).'],
   'Illustration Rare': [5, 'One gold star ★: a regular Pokémon whose artwork covers the whole card, often a little scene.'],
-  'MEGA_ATTACK_RARE': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series.'],
-  'Futuristic Rare': [5, 'A special rarity the card library uses for only a few cards.'],
-  'Pikachu Rare': [5, 'A special Pikachu rarity the card library uses for only a few cards.'],
-  'Rare Rainbow': [6, 'A “rainbow rare”: the whole card in rainbow foil (2017–2022). Usually a secret rare.'],
-  'Rare Secret': [6, 'A secret rare: its number is bigger than the set’s printed total, like 115/102.'],
+  'Mega Attack Rare': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series (2025 on).'],
+  'Futuristic Rare': [5, 'A special rarity the card library uses for two cards in 30th Celebration (2026).'],
+  'Pikachu Rare': [5, 'A special rarity for the run of Pikachu cards in 30th Celebration (2026).'],
+  'RGB Rare': [5, 'A special rarity for three Mew cards in 30th Celebration (2026).'],
+  'Secret Rare': [6, 'A secret rare: its number is bigger than the set’s printed total, like 115/102. Often a rainbow or gold card.'],
   'Special Illustration Rare': [6, 'Two gold stars ★★: full-card art of a Pokémon ex or Trainer, usually the most wanted cards in a set.'],
   'Hyper Rare': [6, 'Three gold stars ★★★: a gold card. The top rarity of a Scarlet & Violet set.'],
   'Mega Hyper Rare': [6, 'The top rarity of the Mega Evolution series (2025 on): a gold card.'],
   'Black White Rare': [6, 'The top rarity of the Black Bolt and White Flare sets (2025).']
 };
+// names the old card library (pokemontcg.io) used, for a card saved before the move that hasn't been moved yet
+const RAR_OLD = { 'Holo Rare V': 4, 'Holo Rare VMAX': 4, 'Holo Rare VSTAR': 4, 'Rare ACE': 4, 'Rare Shiny': 5, 'Rare Shiny GX': 5, 'Rare Ultra': 5, 'MEGA_ATTACK_RARE': 5, 'Rare Rainbow': 6, 'Rare Secret': 6 };
+// TCGdex's rarity, in the spelling used here, and named more exactly where its own word is a broad one ("Rare", "Ultra
+// Rare") and the card itself shows which kind it is: its "ex", "GX" or "V" suffix, a ◇ or "BREAK" in its name, a
+// Trainer Gallery set, or that it is only made with a shiny picture.
+const RFIX = { 'Holo Rare': 'Rare Holo', 'Holo Rare V': 'Rare Holo V', 'Holo Rare VMAX': 'Rare Holo VMAX', 'Holo Rare VSTAR': 'Rare Holo VSTAR',
+  'Double rare': 'Double Rare', 'Hyper rare': 'Hyper Rare', 'Illustration rare': 'Illustration Rare', 'Special illustration rare': 'Special Illustration Rare',
+  'Shiny rare': 'Shiny Rare', 'Shiny rare V': 'Shiny Rare V', 'Shiny rare VMAX': 'Shiny Rare VMAX', 'Rare PRIME': 'Rare Prime', 'None': '' };
+const SFX = { ex: 'Rare Holo ex', EX: 'Rare Holo EX', GX: 'Rare Holo GX', 'TAG TEAM-GX': 'Rare Holo GX', V: 'Rare Holo V' };
+function rarName(d, sid) {
+  let r = RFIX[d.rarity] ?? String(d.rarity || '');
+  const n = String(d.name || ''), v = d.variants || {};
+  const plain = r === 'Rare' || r === 'Rare Holo';
+  if ((plain || r === 'Ultra Rare') && / BREAK$/.test(n)) return 'Rare BREAK';
+  if (plain && /◇/.test(n)) return 'Rare Prism Star';
+  if (plain && (/ Star$/.test(n) || /★/.test(n))) return 'Rare Holo Star';
+  if (plain && /^Shining /.test(n)) return 'Rare Shining';
+  if (plain && SFX[d.suffix]) return SFX[d.suffix];
+  if (plain && /^swsh[\d.]+(tg|gg)$/.test(sid)) return 'Trainer Gallery Rare Holo';
+  if (r === 'Rare' && v.holo && !v.normal) return 'Rare Holo';
+  return r;
+}
 const XR = 'Not in the card library yet';
-const tierOf = r => r === XR ? -1 : (RAR[r] ? RAR[r][0] : 3); // otherwise an unknown or missing rarity counts as Rare
+const tierOf = r => r === XR ? -1 : RAR[r] ? RAR[r][0] : RAR_OLD[r] ?? 3; // otherwise an unknown or missing rarity counts as Rare
 const secret = c => { const n = parseInt(c.no, 10); return c.set.pt && n > c.set.pt; };
 function tierChip(c) {
+  if (c.nr) return `<span class="chip muted">Rarity…</span>`;
   const t = TIERS[tierOf(c.rarity)];
   return `<span class="chip" style="color:${t.c}"><span class="tier">${t.sym}</span> ${esc(c.rarity || 'Rarity not listed')}</span>`;
 }
@@ -417,12 +603,20 @@ const TYPEC = { Grass: '#4caf50', Fire: '#ef5b2a', Water: '#3d8fe0', Lightning: 
 const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup || 'Other');
 
 /* ---------- card picture ---------- */
+// A card without a picture shows its name and number instead: dashed for a card added as printed, solid for a card
+// the library has but has no picture of. A picture that fails to load turns into the same (the listener below).
+const label = c => [c.name, String(c.no) + (c.set.pt ? '/' + c.set.pt : ''), c.x ? c.set.code : c.set.name];
+const holder = (l, cls, x) => `<div class="alt xc ${x ? '' : 'np'} ${cls}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</div>`;
 function pic(c, cls = '') {
-  if (c.x) return `<div class="alt xc ${cls}"><b>${esc(c.name)}</b><span>${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}</span>${c.set.code ? `<span>${esc(c.set.code)}</span>` : ''}</div>`;
-  const u = safeUrl(c.img);
-  return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'alt',textContent:this.alt}))">`
-           : `<div class="alt">${esc(c.name)}</div>`;
+  const u = !c.x && safeUrl(c.img);
+  return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" data-ph="${esc(JSON.stringify(label(c)))}">` : holder(label(c), cls, c.x);
 }
+document.addEventListener('error', e => {
+  const i = e.target; if (!i || i.tagName !== 'IMG' || i.dataset.ph == null) return;
+  let l = null; try { l = JSON.parse(i.dataset.ph); } catch (er) {}
+  const d = document.createElement('div'); d.innerHTML = l ? holder(l, i.className.replace(/[^\w -]/g, ''), false) : '<span></span>';
+  i.replaceWith(d.firstElementChild);
+}, true);
 
 /* ---------- views ---------- */
 const V = {};
@@ -466,30 +660,45 @@ V.binder = () => {
 };
 
 /* add */
-let addState = { q: '', set: '', page: 1, res: null, busy: false, err: '', total: 0 };
-function buildQuery(raw, setId) {
-  const s = raw.trim().replace(/["\\:()]/g, ' ').replace(/\s+/g, ' ').trim();
-  const parts = [];
+let addState = { q: '', set: '', page: 1, res: null, all: null, busy: false, err: '', total: 0 };
+// "Pikachu", "58/102", "Pikachu 58/102", "TG05/TG30" or "58": what to ask the library for, and what to keep of its answer
+function parseSearch(raw) {
+  const s = String(raw).replace(/["\\:()*{}]/g, ' ').replace(/\s+/g, ' ').trim();
   const m = s.match(/^(.*?)\s*#?([A-Za-z]{0,4}\d+[a-z]?)\s*\/\s*([A-Za-z]{0,4}\d+)$/);
-  if (m) { if (m[1]) parts.push(`name:"${m[1]}*"`); parts.push(`number:${/^\d+$/.test(m[2]) ? +m[2] : m[2]}`); if (/^\d+$/.test(m[3])) parts.push(`set.printedTotal:${+m[3]}`); }
-  else if (/^\d+$/.test(s)) parts.push(`number:${+s}`);
-  else if (s) parts.push(`name:"${s}*"`);
-  if (setId) parts.push(`set.id:${setId}`);
-  return parts.join(' ');
+  if (m) return { name: m[1].trim(), no: m[2], total: /^\d+$/.test(m[3]) ? +m[3] : 0 };
+  if (/^#?\d+[a-z]?$/i.test(s)) return { name: '', no: s.replace('#', ''), total: 0 };
+  return { name: s, no: '', total: 0 };
 }
+async function findCards(raw, setId) {
+  const { name, no, total } = parseSearch(raw);
+  if (!name && !no) return [];
+  const k = no && numKey(no), nn = norm(name);
+  let list;
+  if (setId) list = await setCards(setId);
+  else if (no) list = await cardsWhere('localId', /^\d+[a-z]?$/i.test(no) ? no.replace(/^0+(?=\d)/, '') : no.toUpperCase());
+  else list = await cardsWhere('name', name);
+  return remember(sortNew(list.filter(c => (!k || numKey(c.no) === k) && (!total || +c.set.pt === total) && (!nn || norm(c.name).includes(nn)))));
+}
+let searchN = 0;
 async function runSearch(more) {
-  const q = buildQuery(addState.q, addState.set);
-  if (!q) return;
-  addState.busy = true; addState.err = ''; if (!more) { addState.page = 1; addState.res = null; } render();
+  const raw = addState.q.trim(); if (!raw) return;
+  const my = more ? searchN : ++searchN;
+  addState.busy = true; addState.err = ''; if (!more) { addState.page = 1; addState.res = null; addState.all = null; } render();
   try {
-    const d = await api(`/cards?q=${encodeURIComponent(q)}&orderBy=-set.releaseDate,number&pageSize=30&page=${addState.page}&select=${FIELDS}`);
-    const got = d.data.map(slim);
-    addState.res = more ? (addState.res || []).concat(got) : got; addState.total = d.totalCount;
-  } catch (e) { addState.err = e.name === 'AbortError' ? 'The card library took too long. Try again.' : 'Could not reach the card library. Check the internet and try again.'; }
+    const all = addState.all || await findCards(raw, addState.set);
+    if (my !== searchN) return;
+    addState.all = all; addState.total = all.length; addState.res = all.slice(0, addState.page * 30);
+  } catch (e) { if (my !== searchN) return; addState.err = e.name === 'AbortError' ? 'The card library took too long. Try again.' : 'Could not reach the card library. Check the internet and try again.'; }
   addState.busy = false; render();
+  if (addState.res) fill(addState.res);
 }
 const found = new Map(); // id -> slim card seen on screen
-function remember(list) { for (const c of list) found.set(c.id, c); return list; }
+// Cards seen on screen, by id. A list keeps the copy already held when that one has its prices, so filling in a card
+// once fills it in everywhere it shows.
+function remember(list) {
+  list.forEach((c, i) => { const h = found.get(c.id); if (h && h !== c && (!h.lite || c.lite)) list[i] = h; else found.set(c.id, c); });
+  return list;
+}
 function tileHTML(c, mode) {
   const o = own(c.id); const w = db.wish[c.id];
   const pr = priceOf(c, o && o.v);
@@ -605,40 +814,58 @@ function parseNo(raw, code) {
 const clean = s => String(s || '').replace(/["\\:()*]/g, ' ').replace(/\s+/g, ' ').trim();
 const sameName = (a, b) => { const x = norm(a), y = norm(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
 // A card counts as found only when the name, the number, the set size and the set code (where one is printed) all agree.
-// One that agrees on name and number but not the rest is only offered as a choice, never ticked: in a real photo,
-// Eevee 013/015 from a set the library doesn't have must not become Eevee 13/17 from POP Series 3.
+// One that agrees on name and number but not the rest is only offered as a choice, never ticked. And a set whose own
+// printed code is far from the one read can't be the card's set: in a real photo, Eevee 013/015 from McDonald's 2026
+// (code M26, a set the library doesn't have) must not become Eevee 13/15 from McDonald's 2024 (MCD24), nor Eevee 13/17
+// from POP Series 3. A code one letter off ("TWN" for TWM) is still offered, in case it was misread.
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
+  return d[b.length];
+}
+const full = ids => Promise.all(ids.slice(0, 12).map(id => api('/cards/' + encodeURIComponent(id)).then(d => slimT(d, true))));
 async function matchGuess(g) {
+  const sets = await loadSets();
   const nm = clean(g.name); const { nums, total, code } = parseNo(g.number, g.set_code);
-  const fitTotal = c => !total || +c.set.pt === total;
-  const sure = c => fitTotal(c) && (!code || c.set.code === code);
-  const q = async s => remember((await api(`/cards?q=${encodeURIComponent(s)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`)).data.map(slim));
-  const named = l => nm ? l.filter(c => sameName(c.name, nm)) : l;
   const writable = !!(nm && nums.length);
+  const keys = new Set(nums.map(numKey));
+  const known = code ? await setsByCode(code) : [];
+  const setOf = id => setMap.get(id) || { id, pt: 0, code: '' };
+  const fitTotal = id => !total || +setOf(id).pt === total;
+  const sure = id => fitTotal(id) && (!code || known.includes(id));
+  const codeOk = id => { if (!code || known.includes(id)) return true; const k = String(setOf(id).code || '').toUpperCase().split(':')[0]; return !k || lev(k, code) <= 1; };
+  const named = l => nm ? l.filter(b => sameName(b.name, nm)) : l;
+  const seen = new Map(); // card id → its set
+  // up to 12 choices, newest sets first
+  const choose = async ids => ({ status: 'choose', card: null, options: sortNew(await full(sortNew(ids.map(id => ({ id, no: '', set: setOf(seen.get(id)) }))).map(x => x.id))), writable });
   if (nums.length) {
-    const nq = nums.length > 1 ? '(' + nums.map(n => 'number:' + n).join(' OR ') + ')' : 'number:' + nums[0];
+    const inSets = ids => pool(ids.slice(0, 12), 4, async sid => {
+      const d = await setDetail(sid);
+      for (const b of named(d.cards || [])) if (keys.has(numKey(b.localId))) seen.set(b.id, sid);
+    });
     const tries = [];
-    if (total && code) tries.push(`${nq} set.printedTotal:${total} set.ptcgoCode:${code}`);
-    if (total) tries.push(`${nq} set.printedTotal:${total}`);
-    if (code) tries.push(`${nq} set.ptcgoCode:${code}`);
-    if (nm) tries.push(`${nq} name:"${nm}"`);
-    const seen = new Map();
-    for (const s of tries) {
-      for (const c of named(await q(s))) seen.set(c.id, c);
-      const ok = [...seen.values()].filter(sure);
-      if (ok.length === 1) return { status: 'found', card: ok[0], options: [], writable };
-      if (ok.length > 1) return { status: 'choose', card: null, options: ok.slice(0, 12), writable };
+    if (total && code) tries.push(() => inSets(known.filter(fitTotal)));
+    if (total) tries.push(() => inSets(sets.filter(s => s.pt === total).map(s => s.id)));
+    if (code) tries.push(() => inSets(known));
+    if (nm) tries.push(async () => { for (const c of await cardsWhere('name', nm)) if (keys.has(numKey(c.no)) && sameName(c.name, nm)) seen.set(c.id, c.set.id); });
+    for (const t of tries) {
+      await t();
+      const ok = [...seen.keys()].filter(id => sure(seen.get(id)));
+      if (ok.length === 1) return { status: 'found', card: (await full(ok))[0], options: [], writable };
+      if (ok.length > 1) return choose(ok);
     }
-    const near = [...seen.values()].filter(fitTotal);
-    if (near.length) return { status: 'choose', card: null, options: near.slice(0, 12), writable };
+    const cand = [...seen.keys()].filter(id => fitTotal(seen.get(id)));
+    if (code) await pool([...new Set(cand.map(id => seen.get(id)))], 4, sid => setDetail(sid).catch(() => {})); // learn their codes
+    const near = cand.filter(id => codeOk(seen.get(id)));
+    if (near.length) return choose(near);
     // Nothing in the library fits. If the set code printed on the card is one the library doesn't know, its set isn't
     // in the library yet: the card is added as printed. Otherwise the number was probably misread.
-    let known = false; try { known = !!code && (await loadSets()).some(x => x.code === code); } catch (e) {}
-    return { status: writable && code && !known ? 'missing' : 'none', card: null, options: [], writable };
+    return { status: writable && code && !known.length ? 'missing' : 'none', card: null, options: [], writable };
   }
   if (nm) {
-    let l = code ? named(await q(`name:"${nm}" set.ptcgoCode:${code}`)) : [];
-    if (!l.length) l = named(await q(`name:"${nm}"`));
-    if (l.length) return { status: 'choose', card: null, options: l.slice(0, 12), writable };
+    let l = named(await cardsWhere('name', nm));
+    if (known.length) { const k = l.filter(c => known.includes(c.set.id)); if (k.length) l = k; }
+    if (l.length) { for (const c of l) seen.set(c.id, c.set.id); return choose(sortNew(l).slice(0, 12).map(c => c.id)); }
   }
   return { status: 'none', card: null, options: [], writable };
 }
@@ -769,38 +996,11 @@ V.add = () => {
 };
 
 /* sets */
-let allSets = null;
-async function loadSets() {
-  if (allSets) return allSets;
-  try {
-    const c = JSON.parse(localStorage.getItem('cardbinder.sets2') || 'null');
-    if (c && c.day === today()) return (allSets = c.sets);
-  } catch (e) {}
-  const d = await api('/sets?orderBy=-releaseDate&pageSize=250&select=id,name,series,printedTotal,total,releaseDate,images,ptcgoCode');
-  allSets = d.data.map(s => ({ id: s.id, name: s.name, series: s.series, pt: s.printedTotal, t: s.total, date: s.releaseDate, sym: s.images && s.images.symbol, logo: s.images && s.images.logo, code: s.ptcgoCode || '' }));
-  try { localStorage.removeItem('cardbinder.sets'); localStorage.setItem('cardbinder.sets2', JSON.stringify({ day: today(), sets: allSets })); } catch (e) {}
-  return allSets;
-}
 function setOptions(sel) {
   if (!allSets) return '';
   const by = new Map();
   for (const s of allSets) { if (!by.has(s.series)) by.set(s.series, []); by.get(s.series).push(s); }
   return [...by].map(([ser, l]) => `<optgroup label="${esc(ser)}">${l.map(s => `<option value="${esc(s.id)}" ${sel === s.id ? 'selected' : ''}>${esc(s.name)} (${esc((s.date || '').slice(0, 4))})</option>`).join('')}</optgroup>`).join('');
-}
-const setCache = new Map();
-async function setCards(id) {
-  if (setCache.has(id)) return setCache.get(id);
-  const p = (async () => {
-    let page = 1, out = [];
-    for (;;) {
-      const d = await api(`/cards?q=set.id:${encodeURIComponent(id)}&orderBy=number&pageSize=250&page=${page}&select=${FIELDS}`);
-      out = out.concat(d.data.map(slim));
-      if (out.length >= d.totalCount || !d.data.length) break; page++;
-    }
-    return out.sort((a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0) || a.no.localeCompare(b.no));
-  })();
-  setCache.set(id, p); p.catch(() => setCache.delete(id));
-  return p;
 }
 function setProgress(s) {
   const mine = Object.values(db.cards).filter(o => o.c.set.id === s.id);
@@ -817,7 +1017,7 @@ V.sets = () => {
   <p class="lead">Every card belongs to a set — the little symbol near the bottom of the card shows which. A set is complete when you have every number up to the total printed on the card (the <b>102</b> in 58/102). Cards numbered higher than that are <b>secret rares</b>: extra cards hidden in the set.</p>
   ${wish.length ? `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3>Sets I collect</h3>
-  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="">` : '<span></span>'}<b>${esc(s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${esc(s.series)} ${esc((s.date || '').slice(0, 4))}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${esc(s.series)} ${esc((s.date || '').slice(0, 4))}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
 };
@@ -830,7 +1030,11 @@ V.set = (id) => {
     <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Refresh prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
     <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
   }
-  if (setView.id !== id) { setView = { id, show: 'all', cards: null, err: '' }; setCards(id).then(c => { setView.cards = c; render(); }).catch(() => { setView.err = 'Could not load this set. Check the internet and try again.'; render(); }); }
+  if (setView.id !== id) {
+    setView = { id, show: 'all', cards: null, err: '', open: false };
+    setCards(id).then(c => { if (setView.id !== id) return; setView.cards = remember(c); render(); fill(c); })
+      .catch(() => { if (setView.id === id) { setView.err = 'Could not load this set. Check the internet and try again.'; render(); } });
+  }
   const s = (allSets || []).find(a => a.id === id) || (setView.cards && setView.cards[0] && setView.cards[0].set) || { name: id };
   const cs = setView.cards;
   let head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p>`;
@@ -841,13 +1045,15 @@ V.set = (id) => {
   const missing = cs.filter(c => !own(c.id));
   const missMain = missing.filter(c => !secret(c));
   const toFinish = missMain.reduce((t, c) => t + ((priceOf(c) || {}).usd || 0), 0);
+  const adding = missMain.filter(c => c.lite).length; // prices still coming in
   const counts = {}; for (const c of cs) counts[c.rarity || '—'] = (counts[c.rarity || '—'] || 0) + 1;
+  const counted = !cs.some(c => c.nr);
   const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
-  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo">` : ''}<div><h2>${esc(s.name)}</h2><p class="muted" style="margin:4px 0">${esc(s.series || '')} · came out ${esc(s.date || '')} · ${cs.length} cards (${s.pt || '?'} numbered + ${Math.max(0, cs.length - (s.pt || cs.length))} secret)</p></div></div>
+  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo">` : ''}<div><h2>${esc(s.name)}</h2><p class="muted" style="margin:4px 0">${esc(s.series || '')} · came out ${esc(longDate(s.date))} · ${cs.length} cards${s.pt && cs.length > s.pt ? ` (${s.pt} numbered + ${cs.length - s.pt} secret)` : ''}</p></div></div>
   <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
   <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
-  <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
-  <details class="panel" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">How rare is each kind of card in this set?</summary><div class="bars">${Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
+  <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : 'if you bought every missing numbered card'}</span></div></div>
+  <details class="panel rarb" style="margin-bottom:16px" ${setView.open ? 'open' : ''}><summary style="cursor:pointer;font-weight:800">How rare is each kind of card in this set?</summary>${counted ? '' : '<p class="small muted"><span class="spin"></span> Counting the rarities…</p>'}<div class="bars">${!counted ? '' : Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
   <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
   <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
 };
@@ -886,7 +1092,7 @@ V.value = () => {
   <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(dates[0])}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(dates[dates.length - 1]) : ''}` : ''}</span></div>
   ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
   <div class="cols">
-    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="">` : '<span></span>'}<span><b>${esc(o.c.name)}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(o.c.set.name)}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
+    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${!o.c.x && safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(o.c.name)}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(o.c.set.name)}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
       <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarest.c.rarity || 'rarity not listed')}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(best.c.rarity || 'rarity not listed')}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
@@ -943,6 +1149,12 @@ V.rarity = () => {
   </tbody></table>`;
 };
 
+// "2024-05-24" or "2024/05/24" as "24 May 2024"
+function longDate(d) {
+  const m = /^(\d{4})[-/](\d\d)[-/](\d\d)/.exec(d || ''); if (!m) return d || '';
+  return new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
 /* ---------- card detail ---------- */
 let modalId = null, modalVer = null, modalSet = null;
 async function openCard(id) {
@@ -951,8 +1163,8 @@ async function openCard(id) {
   const c = (own(id) && own(id).c) || found.get(id) || db.wish[id];
   if (!c) return;
   drawModal(c);
-  if (!c.x) setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
-  if (c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
+  if (c.src === 't') setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
+  if (c.lite || c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
 }
 function drawModal(c) {
   const setList = modalSet;
@@ -962,13 +1174,14 @@ function drawModal(c) {
   const tr = trend(c, v);
   let how = '';
   if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
-  else if (setList) {
+  else if (setList && !setList.some(x => x.nr) && !c.nr) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(c.set.name)}, out of ${setList.length} cards in the set.`;
   }
+  const fresh = !$('#modal .sheet');
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <button class="x" id="mClose" aria-label="Close">✕</button>
-    <div>${safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">` : `<div class="big alt">${esc(c.name)}</div>`}</div>
+    <div>${!c.x && safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">` : holder(label(c), 'big', c.x)}</div>
     <div>
       <h2 id="mTitle">${esc(c.name)}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
@@ -976,7 +1189,8 @@ function drawModal(c) {
       ${how ? `<p class="note">${how}</p>` : ''}
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
-        ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}</dl>
+        ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
+        ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}</dl>
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
         <span class="small muted">${pv && pv.lo != null ? `Cheapest one for sale: ${money(pv.lo)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'TCGplayer price from ' + esc(String(c.pd).replace(/\//g, '-')) + (c.via ? ' via ' + esc(c.via) : '') : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
@@ -987,7 +1201,7 @@ function drawModal(c) {
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
       </div>
     </div></div></div>`;
-  const first = $('#mClose'); first && first.focus({ preventScroll: true });
+  const first = $('#mClose'); if (fresh && first) first.focus({ preventScroll: true });
 }
 function closeModal() { modalId = null; $('#modal').innerHTML = ''; }
 
@@ -1010,10 +1224,13 @@ function snapshot() {
 async function refreshPrices(btn) {
   if (!Object.keys(db.cards).length) return;
   btn.disabled = true; let done = 0, missed = 0, swapped = 0;
-  memo.clear();
+  memo.clear(); setCache.clear(); coded.clear();
+  const say = h => { btn.innerHTML = '<span class="spin"></span> ' + h; };
   try {
+    await loadSets();
+    // cards added as printed: is their set in the library now?
     const xs = Object.keys(db.cards).filter(id => db.cards[id].c.x && db.cards[id].c.g);
-    if (xs.length) btn.innerHTML = `<span class="spin"></span> Looking for ${xs.length} card${xs.length === 1 ? '' : 's'} added as printed…`;
+    if (xs.length) say(`Looking for ${xs.length} card${xs.length === 1 ? '' : 's'} added as printed…`);
     await pool(xs, 3, async id => {
       const o = db.cards[id]; let m; try { m = await matchGuess(o.c.g); } catch (e) { return; }
       if (m.status !== 'found' || !db.cards[id]) return;
@@ -1021,25 +1238,17 @@ async function refreshPrices(btn) {
       if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
       delete db.cards[id]; swapped++;
     });
-    const ids = Object.keys(db.cards).filter(id => !db.cards[id].c.x);
-    const left = Object.keys(db.cards).length - ids.length;
-    for (let i = 0; i < ids.length; i += 40) {
-      const chunk = ids.slice(i, i + 40);
-      btn.innerHTML = `<span class="spin"></span> Checking ${Math.min(i + 40, ids.length)} of ${ids.length}…`;
-      memo.clear();
-      try {
-        const d = await api(`/cards?q=${encodeURIComponent('(' + chunk.map(x => 'id:' + x).join(' OR ') + ')')}&pageSize=250&select=${FIELDS}`);
-        for (const c of d.data) if (db.cards[c.id]) { db.cards[c.id].c = slim(c); done++; }
-      } catch (e) { missed += chunk.length; }
-    }
-    let fresh = 0;
-    btn.innerHTML = `<span class="spin"></span> Getting today’s prices…`;
-    await pool(ids, 4, async id => { const o = db.cards[id]; if (o && await enrich(o.c)) fresh++; });
-    if (fresh > done) { missed = Math.max(0, missed - (fresh - done)); done = fresh; }
+    // cards saved from the old card library
+    if (Object.values(db.cards).some(o => isOld(o.c))) { say('Moving cards to the new card library…'); await moveOld(); }
+    const ids = Object.keys(db.cards).filter(id => db.cards[id].c.src === 't' && !db.cards[id].c.x);
+    let n = 0; say(`Checking 0 of ${ids.length}…`);
+    await pool(ids, 6, async id => { const o = db.cards[id]; if (o && await enrich(o.c)) done++; else missed++; say(`Checking ${++n} of ${ids.length}…`); });
+    const left = Object.values(db.cards).filter(o => o.c.x).length, old = Object.values(db.cards).filter(o => isOld(o.c)).length;
     snapshot(); save();
     toast((missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`)
       + (swapped ? `. ${swapped} added as printed ${swapped === 1 ? 'was' : 'were'} found in the card library` : '')
-      + (left ? `. ${left} ${left === 1 ? 'is' : 'are'} from sets the library doesn’t have yet` : ''));
+      + (left ? `. ${left} ${left === 1 ? 'is' : 'are'} from sets the library doesn’t have yet` : '')
+      + (old ? `. ${old} saved from the old card library couldn’t be matched yet` : ''));
   } catch (e) { toast('Could not reach the card library. Try again later.'); }
   render();
 }
@@ -1057,6 +1266,7 @@ function importBackup(file) {
       for (const o of Object.values(d.cards)) if (!o || !o.c || !o.c.id || !o.c.set) throw 0;
       const n = Object.keys(d.cards).length;
       db = Object.assign(blank(), d); save(); render(); toast(`Loaded a backup with ${n} different card${n === 1 ? '' : 's'}`);
+      moveOld().catch(() => {});
     } catch (e) { toast('That file isn’t a Card Binder backup.'); }
   };
   r.readAsText(file);
@@ -1065,7 +1275,12 @@ function importBackup(file) {
 /* ---------- render and events ---------- */
 function route() { const h = location.hash.slice(1) || 'binder'; return h.startsWith('set-') ? ['set', h.slice(4)] : [V[h] ? h : 'binder']; }
 function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s, o) => s + o.q, 0); }
-function render() {
+// render(true) is a redraw nobody asked for (prices coming in): it leaves an open card alone and waits while she is
+// typing in, or choosing from, a field it would replace.
+let lt = 0; const later = () => { if (!lt) lt = setTimeout(() => { lt = 0; render(true); }, 400); };
+function render(bg) {
+  const a = document.activeElement;
+  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ)$/.test(a.id)) { later(); return; }
   const [view, arg] = route();
   const tab = view === 'set' ? 'sets' : view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -1073,7 +1288,7 @@ function render() {
   $('#main').innerHTML = V[view](arg);
   if (keep && $('#' + keep) && /^(bQ|sQ)$/.test(keep)) { const el = $('#' + keep); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   if (view === 'value') drawHist();
-  if (modalId) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
+  if (modalId && !bg) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
   badge();
 }
 let lastView = '';
@@ -1113,7 +1328,7 @@ document.addEventListener('click', e => {
   if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
   if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });
-document.addEventListener('toggle', e => { const c = e.target.classList; if (!c) return; if (c.contains('filters') && small()) bf.open = e.target.open; if (c.contains('keyd')) ph.open = e.target.open; }, true);
+document.addEventListener('toggle', e => { const c = e.target.classList; if (!c) return; if (c.contains('filters') && small()) bf.open = e.target.open; if (c.contains('keyd')) ph.open = e.target.open; if (c.contains('rarb')) setView.open = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalId) closeModal(); });
 function phItem(j, i) { const job = ph.jobs.find(x => x.id === j); return job && job.cards[i]; }
 document.addEventListener('submit', e => {
@@ -1144,7 +1359,7 @@ window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px
 
 lastView = route().join('-');
 render();
-loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); }).catch(() => {});
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); }).catch(() => {});
 }
 </script>
 </body>
