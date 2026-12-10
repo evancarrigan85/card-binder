@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Binder</title>
+<meta name="description" content="Log a Pokémon card collection, see what each rarity means, what the cards are worth and how close each set is to complete.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  friendly and clear for an 11–13-year-old collector; a parent can read over her shoulder
+   IDEA   a collector's ring binder: nine-pocket sleeves, two pages open side by side, tabs down the edge
+   PICTURE her own cards in the pockets; empty pockets wait for the next card
+   COLOUR binder teal cover, warm white page, one sunny accent; Pokémon type colours only on data
+   TYPE   Fredoka for titles, Nunito for reading */
+:root{color-scheme:light dark;
+ --cover:light-dark(#0e5a63,#0b3c42);--cover2:light-dark(#0a464d,#072b30);
+ --bg:light-dark(#f4f1ea,#121619);--page:light-dark(#fffdf8,#1b2125);--ink:light-dark(#1d2327,#eef1f2);
+ --mute:light-dark(#5d676d,#a3adb2);--line:light-dark(#e3ddd0,#2c353a);--sleeve:light-dark(#ece7dc,#232b30);
+ --sun:#ffc93c;--sunInk:#3b2a00;--good:light-dark(#1d7f4e,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance;font-weight:600}
+h2{font-size:clamp(26px,4vw,36px)}h3{font-size:20px}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{background:linear-gradient(180deg,var(--cover),var(--cover2));color:#fff;padding:14px max(4vw,14px) 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.brand{display:flex;align-items:center;gap:10px;font:600 24px Fredoka,sans-serif}
+.brand svg{width:34px;height:34px;flex:none}
+.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:800;color:#d7eef0;min-height:44px;display:flex;align-items:center;gap:6px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs .sm{display:none}@media(max-width:600px){.tabs .lg{display:none}.tabs .sm{display:inline}.tabs{gap:0}.tabs a{padding:10px 11px}}
+.tabs .n{background:var(--sun);color:var(--sunInk);border-radius:20px;padding:0 7px;font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 80px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lead{color:var(--mute);max-width:68ch;margin:6px 0 18px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800;background:var(--sleeve);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.go{background:var(--sun);color:var(--sunInk)}.btn.dark{background:var(--cover);color:#fff}.btn.ghost{background:none;border:2px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+select,input[type=search],input[type=number],input[type=text]{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--page);padding:8px 12px;font-size:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;color:var(--mute)}
+.panel{background:var(--page);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2.4vw,24px)}
+.muted{color:var(--mute)}.small{font-size:14px}
+/* binder */
+.binder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--cover);padding:14px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.leaf{background:var(--page);padding:clamp(10px,1.6vw,18px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,12px);position:relative}
+.leaf:first-child{border-radius:12px 0 0 12px;border-right:2px dashed var(--line)}.leaf:last-child{border-radius:0 12px 12px 0}
+.leaf .pg{position:absolute;bottom:2px;right:12px;font-size:12px;color:var(--mute)}
+.pocket{aspect-ratio:63/88;background:var(--sleeve);border-radius:8px;position:relative;border:0;padding:0;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.pocket img{width:100%;height:100%;object-fit:cover;display:block;border-radius:6px}
+.pocket::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28),transparent 35%);pointer-events:none}
+.pocket.empty::after{display:none}
+.pocket .q{position:absolute;top:4px;right:4px;background:var(--sun);color:var(--sunInk);font-weight:800;font-size:12px;border-radius:10px;padding:0 6px;z-index:1}
+.pocket .nm{position:absolute;inset:auto 0 0;padding:16px 6px 5px;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:left;line-height:1.2}
+.pocket .alt{display:flex;align-items:center;justify-content:center;height:100%;padding:8px;font-weight:800;font-size:13px;text-align:center}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}
+.filters>summary{display:none}.filters[open]>summary{color:var(--mute)}
+@media(max-width:820px){.filters>summary{display:flex;align-items:center;min-height:44px;font-weight:800;cursor:pointer;margin-bottom:8px}}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+@media(max-width:820px){.binder{grid-template-columns:1fr;padding:8px}.leaf:first-child,.leaf:last-child{border-radius:12px;border-right:0}.leaf+.leaf{display:none}}
+/* grids of cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tile{background:none;border:0;padding:0;text-align:left;position:relative}
+.tile img,.tile .alt{width:100%;aspect-ratio:63/88;border-radius:8px;display:block;background:var(--sleeve);object-fit:cover}
+.tile .alt{display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-weight:800}
+.tile .cap{font-size:13px;line-height:1.3;margin-top:5px}
+.tile .cap b{display:block;font-size:14px}
+.tile.miss img{filter:grayscale(1);opacity:.35}
+.tile .own{position:absolute;top:6px;left:6px;background:var(--good);color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:1px 7px}
+.tile .add{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;background:var(--sun);color:var(--sunInk);border:0;font:800 22px/1 Nunito;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tile .wish{position:absolute;top:6px;left:6px;background:#e67fb5;color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:1px 7px}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-weight:800;font-size:13px;background:var(--sleeve);white-space:nowrap}
+.tier{font-family:Fredoka,sans-serif;letter-spacing:1px}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(10,20,24,.6);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--page);border-radius:20px;max-width:880px;width:100%;max-height:calc(100vh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:22px;position:relative}
+.sheet .big{width:100%;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);aspect-ratio:63/88;object-fit:cover;background:var(--sleeve)}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--sleeve);font-size:22px;font-weight:800}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0}
+.facts dt{color:var(--mute);font-weight:700}.facts dd{margin:0}
+.price{font:600 clamp(30px,5vw,40px) Fredoka,sans-serif;white-space:nowrap}
+.step{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:12px}
+.step button{width:44px;height:44px;border:0;background:none;font-size:22px;font-weight:800}
+.step span{min-width:2.2em;text-align:center;font-weight:800}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:2px solid var(--line);background:none;border-radius:20px;padding:6px 12px;min-height:40px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--cover);border-color:var(--cover);color:#fff}
+.note{background:var(--sleeve);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+@media(max-width:700px){.sheet{grid-template-columns:1fr;padding:16px}.sheet .big{max-width:240px;margin:0 auto;display:block}}
+/* value */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font:600 clamp(26px,4vw,34px) Fredoka,sans-serif;white-space:nowrap}
+.kpi.hero{background:var(--cover);color:#fff;border:0}.kpi.hero .muted{color:#cfe7ea}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:18px;background:var(--sleeve);border-radius:9px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:9px;background:var(--cover)}
+.bar .v{font-weight:800;white-space:nowrap;text-align:right}
+.top10{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.top10 li button{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:4px;text-align:left;border-radius:10px}
+.top10 li button:hover{background:var(--sleeve)}
+.top10 img{width:44px;border-radius:4px;display:block}
+.top10 .r{font:600 18px Fredoka;color:var(--mute);text-align:center}
+.fig{position:relative;height:200px;margin-top:10px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+/* sets */
+.setlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.setcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;text-decoration:none;background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px}
+.setcard img{width:28px;height:28px;object-fit:contain;grid-row:span 2}
+.prog{grid-column:1/-1;height:12px;background:var(--sleeve);border-radius:6px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--good);border-radius:6px}
+.sethead{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:16px}
+.sethead img.logo{max-height:70px;max-width:220px;object-fit:contain}
+/* rarity guide */
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}
+.rung{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px;border-top:6px solid var(--c)}
+.rung .sym{font:600 26px Fredoka;color:var(--c)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw}
+.empty{text-align:center;padding:40px 16px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--cover);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="2" width="22" height="30" rx="3" fill="#fffdf8" transform="rotate(-8 16 17)"/><rect x="8" y="3" width="22" height="30" rx="3" fill="#ffc93c"/><path d="M19 9l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#0e5a63"/></svg>
+    Card Binder
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#binder" data-tab="binder"><span class="lg">My binder</span><span class="sm">Binder</span> <span class="n" id="nCards">0</span></a>
+    <a href="#add" data-tab="add">Add<span class="lg"> cards</span></a>
+    <a href="#sets" data-tab="sets">Sets</a>
+    <a href="#value" data-tab="value">Value</a>
+    <a href="#rarity" data-tab="rarity">Rarity<span class="lg"> guide</span></a>
+  </nav>
+</header>
+<main id="main"><p class="muted">Loading your binder…</p></main>
+<footer>Card facts, pictures and prices come from the free <a href="https://pokemontcg.io/">Pokémon TCG API</a>; prices are TCGplayer market prices (US dollars). Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
+<div id="modal"></div>
+<script>
+{
+const API = 'https://api.pokemontcg.io/v2';
+const KEY = 'cardbinder.v1';
+const EUR_USD = 1.15; // only used when a card has no TCGplayer price; shown as an estimate
+const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 } });
+
+/* ---------- saved collection ---------- */
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.cards) return Object.assign(blank(), d);
+  } catch (e) {}
+  return blank();
+}
+let db = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast('Could not save on this device — try “Save a backup”.'); }
+  badge();
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => (typeof u === 'string' && u.startsWith('https://')) ? u : '';
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+function money(usd, approx) {
+  if (usd == null || isNaN(usd)) return '—';
+  const cad = db.cur.code === 'CAD';
+  const n = cad ? usd * (+db.cur.rate || 1) : usd;
+  const s = n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (approx ? '≈ ' : '') + (cad ? 'CA$' : 'US$') + s;
+}
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+const memo = new Map();
+async function api(path) {
+  if (memo.has(path)) return memo.get(path);
+  // The card library often answers a request with a server error and then the same request
+  // correctly a moment later, so a failed or server-error answer is tried again a few times.
+  const p = (async () => {
+    let err;
+    for (let i = 0; i < 9; i++) {
+      if (i) await new Promise(r => setTimeout(r, 300 * i));
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+      try {
+        const r = await fetch(API + path, { signal: ctl.signal });
+        if (r.ok) return await r.json();
+        err = new Error('The card library answered ' + r.status);
+        if (r.status < 500 && r.status !== 429) throw err;
+      } catch (e) { err = e; if (e.name === 'AbortError' || /answered 4(?!29)/.test(e.message)) throw e; }
+      finally { clearTimeout(tm); }
+    }
+    throw err;
+  })();
+  memo.set(path, p);
+  p.catch(() => memo.delete(path));
+  return p;
+}
+const FIELDS = 'id,name,number,rarity,types,supertype,subtypes,set,images,tcgplayer,cardmarket,artist';
+function slim(c) {
+  const p = {};
+  for (const [k, v] of Object.entries((c.tcgplayer && c.tcgplayer.prices) || {}))
+    p[k] = { m: v.market ?? null, lo: v.low ?? null, mid: v.mid ?? null, hi: v.high ?? null };
+  return {
+    id: c.id, name: c.name, no: c.number, rarity: c.rarity || '', types: c.types || [], sup: c.supertype || '',
+    sub: c.subtypes || [], artist: c.artist || '',
+    set: { id: c.set.id, name: c.set.name, series: c.set.series, pt: c.set.printedTotal, t: c.set.total, date: c.set.releaseDate, sym: c.set.images && c.set.images.symbol },
+    img: c.images && c.images.small, big: c.images && c.images.large,
+    p, url: c.tcgplayer && c.tcgplayer.url, pd: c.tcgplayer && c.tcgplayer.updatedAt,
+    cm: c.cardmarket && c.cardmarket.prices ? (c.cardmarket.prices.trendPrice || c.cardmarket.prices.averageSellPrice || null) : null
+  };
+}
+
+/* ---------- versions and prices ---------- */
+const VNAME = { normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse holo', '1stEditionHolofoil': '1st Edition holo', '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited holo', unlimited: 'Unlimited', '1stEdition': '1st Edition' };
+const VORDER = ['normal', 'holofoil', 'reverseHolofoil', 'unlimitedHolofoil', 'unlimited', '1stEditionNormal', '1stEditionHolofoil', '1stEdition'];
+const versions = c => Object.keys(c.p || {}).sort((a, b) => (VORDER.indexOf(a) + 99) % 99 - (VORDER.indexOf(b) + 99) % 99);
+function priceOf(c, v) {
+  const vs = versions(c); const pv = c.p && (c.p[v] || c.p[vs[0]]);
+  const x = pv && (pv.m ?? pv.mid ?? pv.lo);
+  if (x != null) return { usd: x, est: false };
+  if (c.cm) return { usd: c.cm * EUR_USD, est: true };
+  return null;
+}
+const own = id => db.cards[id];
+const valueOf = id => { const o = own(id); const p = o && priceOf(o.c, o.v); return p ? p.usd * o.q : 0; };
+
+/* ---------- rarity ---------- */
+const TIERS = {
+  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of every pack. Black circle at the bottom of the card.' },
+  2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack. Black diamond.' },
+  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. Black star; sometimes the picture is shiny (holo).' },
+  4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name: ex, EX, GX, V, VMAX, VSTAR and others.' },
+  5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.' },
+  6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set — the ones collectors hunt for.' },
+  0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from packs: given at events or sold in boxes and tins.' }
+};
+// every rarity the card library uses: [tier, what it looks like / where it comes from]
+const RAR = {
+  'Common': [1, 'Black circle ●. The most common cards in a set.'],
+  'Uncommon': [2, 'Black diamond ◆.'],
+  'Rare': [3, 'Black star ★, picture not shiny.'],
+  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
+  'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
+  'Classic Collection': [4, 'Reprints of famous older cards, made for anniversary sets (Celebrations, 2021; 30th Celebration, 2026).'],
+  'Double Rare': [4, 'Two black stars ★★. In Scarlet & Violet (2023 on) these are the Pokémon ex cards.'],
+  'Rare Holo ex': [4, 'A Pokémon-ex card from the EX series (2003–2007): lower-case “ex” after the name.'],
+  'Rare Holo EX': [4, 'A Pokémon-EX card (2012–2016), with capital “EX”.'],
+  'Rare Holo GX': [4, 'A Pokémon-GX card from the Sun & Moon series (2017–2019).'],
+  'Rare Holo V': [4, 'A Pokémon V card from Sword & Shield (2020–2023).'],
+  'Holo Rare V': [4, 'A Pokémon V card (the card library spells this rarity two ways).'],
+  'Rare Holo VMAX': [4, 'A giant Pokémon VMAX card from Sword & Shield.'],
+  'Holo Rare VMAX': [4, 'A Pokémon VMAX card (the same rarity spelled another way).'],
+  'Rare Holo VSTAR': [4, 'A Pokémon VSTAR card from Sword & Shield (2022–2023).'],
+  'Holo Rare VSTAR': [4, 'A Pokémon VSTAR card (the same rarity spelled another way).'],
+  'Rare Holo LV.X': [4, 'A level-up “LV.X” card from Diamond & Pearl and Platinum (2007–2009).'],
+  'Rare BREAK': [4, 'A sideways BREAK card from XY (2015–2016).'],
+  'Rare Prime': [4, 'A Pokémon Prime card from HeartGold & SoulSilver (2010–2011).'],
+  'LEGEND': [4, 'Half of a two-card picture from HeartGold & SoulSilver: the two halves go side by side.'],
+  'Rare Prism Star': [4, 'A Prism Star ◇ card from Sun & Moon. Only one of each allowed in a deck.'],
+  'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
+  'Radiant Rare': [4, 'A Radiant Pokémon from Sword & Shield (2022–2023), shown in its Shiny colours. Only one Radiant card allowed in a deck.'],
+  'Amazing Rare': [4, 'An Amazing Pokémon from Sword & Shield (2020–2021): a rainbow splash bursts out of the picture.'],
+  'ACE SPEC Rare': [4, 'An ACE SPEC card: a very strong Trainer card. Only one ACE SPEC allowed in a deck.'],
+  'Rare ACE': [4, 'An ACE SPEC card from Black & White (2012–2013). Only one allowed in a deck.'],
+  'Rare Shining': [5, 'A “Shining” Pokémon from the Neo series (2001–2002), in its Shiny colours.'],
+  'Rare Shiny': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets of 2019–2021.'],
+  'Rare Shiny GX': [5, 'A Shiny Pokémon-GX from Hidden Fates (2019).'],
+  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from Paldean Fates (2024) and similar sets.'],
+  'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
+  'Trainer Gallery Rare Holo': [5, 'A card from the “Trainer Gallery” inside a Sword & Shield set: a Pokémon with its trainer, in special art.'],
+  'Rare Ultra': [5, 'A full-art card (older name for Ultra Rare): the picture fills the whole card.'],
+  'Ultra Rare': [5, 'Two silver stars ★★ (Scarlet & Violet): a full-art Pokémon ex or Trainer.'],
+  'Illustration Rare': [5, 'One gold star ★: a regular Pokémon whose artwork covers the whole card, often a little scene.'],
+  'MEGA_ATTACK_RARE': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series.'],
+  'Futuristic Rare': [5, 'A special rarity the card library uses for only a few cards.'],
+  'Pikachu Rare': [5, 'A special Pikachu rarity the card library uses for only a few cards.'],
+  'Rare Rainbow': [6, 'A “rainbow rare”: the whole card in rainbow foil (2017–2022). Usually a secret rare.'],
+  'Rare Secret': [6, 'A secret rare: its number is bigger than the set’s printed total, like 115/102.'],
+  'Special Illustration Rare': [6, 'Two gold stars ★★: full-card art of a Pokémon ex or Trainer, usually the most wanted cards in a set.'],
+  'Hyper Rare': [6, 'Three gold stars ★★★: a gold card. The top rarity of a Scarlet & Violet set.'],
+  'Mega Hyper Rare': [6, 'The top rarity of the Mega Evolution series (2025 on): a gold card.'],
+  'Black White Rare': [6, 'The top rarity of the Black Bolt and White Flare sets (2025).']
+};
+const tierOf = r => (RAR[r] ? RAR[r][0] : 3); // an unknown or missing rarity counts as Rare
+const secret = c => { const n = parseInt(c.no, 10); return c.set.pt && n > c.set.pt; };
+function tierChip(c) {
+  const t = TIERS[tierOf(c.rarity)];
+  return `<span class="chip" style="color:${t.c}"><span class="tier">${t.sym}</span> ${esc(c.rarity || 'Rarity not listed')}</span>`;
+}
+const TYPEC = { Grass: '#4caf50', Fire: '#ef5b2a', Water: '#3d8fe0', Lightning: '#e0b000', Psychic: '#a45fc9', Fighting: '#b5653a', Darkness: '#3d4452', Metal: '#8794a3', Fairy: '#e67fb5', Dragon: '#b08d2e', Colorless: '#a8a291', Trainer: '#6c7a89', Energy: '#909090' };
+const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup || 'Other');
+
+/* ---------- card picture ---------- */
+function pic(c, cls = '') {
+  const u = safeUrl(c.img);
+  return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'alt',textContent:this.alt}))">`
+           : `<div class="alt">${esc(c.name)}</div>`;
+}
+
+/* ---------- views ---------- */
+const V = {};
+let binderPage = 0;
+const bf = { sort: 'added', type: '', set: '', tier: '', q: '', open: false };
+const small = () => matchMedia('(max-width:820px)').matches;
+
+V.binder = () => {
+  const all = Object.values(db.cards);
+  if (!all.length) return `<div class="empty panel"><h2>Your binder is empty</h2><p class="lead" style="margin-inline:auto">Add the cards you have. Type a Pokémon’s name, or the number at the bottom of the card (like <b>58/102</b>), and tap the card that matches yours.</p><a class="btn go" href="#add">Add your first card</a></div>`;
+  let list = all.filter(o => (!bf.type || kind(o.c) === bf.type) && (!bf.set || o.c.set.id === bf.set) &&
+    (bf.tier === '' || String(tierOf(o.c.rarity)) === bf.tier) && (!bf.q || o.c.name.toLowerCase().includes(bf.q.toLowerCase())));
+  const S = {
+    added: (a, b) => a.at - b.at,
+    value: (a, b) => valueOf(b.c.id) - valueOf(a.c.id),
+    rare: (a, b) => (tierOf(b.c.rarity) || 0.5) - (tierOf(a.c.rarity) || 0.5) || valueOf(b.c.id) - valueOf(a.c.id),
+    set: (a, b) => (a.c.set.date || '').localeCompare(b.c.set.date || '') || parseInt(a.c.no, 10) - parseInt(b.c.no, 10),
+    name: (a, b) => a.c.name.localeCompare(b.c.name)
+  };
+  list.sort(S[bf.sort]);
+  const per = matchMedia('(max-width:820px)').matches ? 9 : 18;
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  binderPage = Math.min(binderPage, pages - 1);
+  const slice = list.slice(binderPage * per, binderPage * per + per);
+  const pocket = o => o ? `<button class="pocket" data-card="${esc(o.c.id)}" aria-label="${esc(o.c.name)}">${o.q > 1 ? `<span class="q">×${o.q}</span>` : ''}${pic(o.c)}</button>` : `<div class="pocket empty" aria-hidden="true"></div>`;
+  const leaf = (k) => `<div class="leaf">${Array.from({ length: 9 }, (_, i) => pocket(slice[k * 9 + i])).join('')}<span class="pg">page ${binderPage * (per / 9) + k + 1}</span></div>`;
+  const types = [...new Set(all.map(o => kind(o.c)))].sort();
+  const sets = [...new Map(all.map(o => [o.c.set.id, o.c.set])).values()].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const qty = all.reduce((s, o) => s + o.q, 0);
+  return `<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${money(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
+  <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>▸ Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'added') ? ' (on)' : ''}</summary><div class="tools">
+    <label class="f">Order<select id="bSort">${[['added', 'Order I added them'], ['value', 'Most valuable first'], ['rare', 'Rarest first'], ['set', 'By set and number'], ['name', 'A to Z']].map(([k, n]) => `<option value="${k}" ${bf.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="f">Type<select id="bType"><option value="">All types</option>${types.map(t => `<option ${bf.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Set<select id="bSet"><option value="">All sets</option>${sets.map(s => `<option value="${esc(s.id)}" ${bf.set === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label class="f">Rarity<select id="bTier"><option value="">Any rarity</option>${[1, 2, 3, 4, 5, 6, 0].map(k => `<option value="${k}" ${bf.tier === String(k) ? 'selected' : ''}>${TIERS[k].sym} ${TIERS[k].name}</option>`).join('')}</select></label>
+    <label class="f">Find<input type="search" id="bQ" value="${esc(bf.q)}" placeholder="Name"></label>
+  </div></details>
+  ${list.length ? `<div class="binder">${leaf(0)}${per > 9 ? leaf(1) : ''}</div>
+  <div class="pager"><button class="btn" id="prev" ${binderPage ? '' : 'disabled'} aria-label="Previous page">◀ Back</button><span class="muted">${binderPage + 1} of ${pages}</span><button class="btn" id="next" ${binderPage < pages - 1 ? '' : 'disabled'} aria-label="Next page">Next ▶</button></div>`
+    : `<p class="empty muted">No cards match those choices.</p>`}`;
+};
+
+/* add */
+let addState = { q: '', set: '', page: 1, res: null, busy: false, err: '', total: 0 };
+function buildQuery(raw, setId) {
+  const s = raw.trim().replace(/["\\:()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const parts = [];
+  const m = s.match(/^(.*?)\s*#?([A-Za-z]{0,4}\d+[a-z]?)\s*\/\s*([A-Za-z]{0,4}\d+)$/);
+  if (m) { if (m[1]) parts.push(`name:"${m[1]}*"`); parts.push(`number:${/^\d+$/.test(m[2]) ? +m[2] : m[2]}`); if (/^\d+$/.test(m[3])) parts.push(`set.printedTotal:${+m[3]}`); }
+  else if (/^\d+$/.test(s)) parts.push(`number:${+s}`);
+  else if (s) parts.push(`name:"${s}*"`);
+  if (setId) parts.push(`set.id:${setId}`);
+  return parts.join(' ');
+}
+async function runSearch(more) {
+  const q = buildQuery(addState.q, addState.set);
+  if (!q) return;
+  addState.busy = true; addState.err = ''; if (!more) { addState.page = 1; addState.res = null; } render();
+  try {
+    const d = await api(`/cards?q=${encodeURIComponent(q)}&orderBy=-set.releaseDate,number&pageSize=30&page=${addState.page}&select=${FIELDS}`);
+    const got = d.data.map(slim);
+    addState.res = more ? (addState.res || []).concat(got) : got; addState.total = d.totalCount;
+  } catch (e) { addState.err = e.name === 'AbortError' ? 'The card library took too long. Try again.' : 'Could not reach the card library. Check the internet and try again.'; }
+  addState.busy = false; render();
+}
+const found = new Map(); // id -> slim card seen on screen
+function remember(list) { for (const c of list) found.set(c.id, c); return list; }
+function tileHTML(c, mode) {
+  const o = own(c.id); const w = db.wish[c.id];
+  const pr = priceOf(c, o && o.v);
+  return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tile" data-card="${esc(c.id)}" style="width:100%">${pic(c)}
+    <div class="cap"><b>${esc(c.name)}</b>${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
+    ${o ? `<span class="own">Have ×${o.q}</span>` : w ? `<span class="wish">Wishlist</span>` : ''}
+    ${mode !== 'set' || !o ? `<button class="add" data-quick="${esc(c.id)}" aria-label="Add ${esc(c.name)} to my binder">＋</button>` : ''}</div>`;
+}
+V.add = () => {
+  const r = addState.res;
+  return `<h2>Add cards</h2>
+  <p class="lead">Type a Pokémon’s name, or the number printed at the bottom of the card, like <b>25/165</b> or <b>Pikachu 25/165</b>. Then tap the card that looks exactly like yours — the same picture matters, because the same Pokémon is printed many times.</p>
+  <form id="sForm" class="row" style="margin-bottom:18px">
+    <input type="search" id="sQ" value="${esc(addState.q)}" placeholder="Pikachu, or 58/102" style="flex:1 1 260px" aria-label="Card name or number" autocomplete="off">
+    <select id="sSet" aria-label="Only this set" style="flex:0 1 260px"><option value="">Every set</option>${setOptions(addState.set)}</select>
+    <button class="btn go" type="submit">Search</button>
+  </form>
+  ${addState.err ? `<p class="note" style="color:var(--bad)">${esc(addState.err)}</p>` : ''}
+  ${addState.busy && !r ? `<p><span class="spin"></span> Looking through every card…</p>` : ''}
+  ${r ? (r.length ? `<p class="muted small">${addState.total} card${addState.total === 1 ? '' : 's'} found, newest sets first.</p><div class="grid">${remember(r).map(c => tileHTML(c)).join('')}</div>
+     ${r.length < addState.total ? `<div class="pager"><button class="btn" id="more" ${addState.busy ? 'disabled' : ''}>${addState.busy ? '<span class="spin"></span>' : 'Show more'}</button></div>` : ''}`
+    : `<p class="note">No card matches “${esc(addState.q)}”. Check the spelling, or try just the number at the bottom of the card.</p>`) : ''}`;
+};
+
+/* sets */
+let allSets = null;
+async function loadSets() {
+  if (allSets) return allSets;
+  try {
+    const c = JSON.parse(localStorage.getItem('cardbinder.sets') || 'null');
+    if (c && c.day === today()) return (allSets = c.sets);
+  } catch (e) {}
+  const d = await api('/sets?orderBy=-releaseDate&pageSize=250&select=id,name,series,printedTotal,total,releaseDate,images');
+  allSets = d.data.map(s => ({ id: s.id, name: s.name, series: s.series, pt: s.printedTotal, t: s.total, date: s.releaseDate, sym: s.images && s.images.symbol, logo: s.images && s.images.logo }));
+  try { localStorage.setItem('cardbinder.sets', JSON.stringify({ day: today(), sets: allSets })); } catch (e) {}
+  return allSets;
+}
+function setOptions(sel) {
+  if (!allSets) return '';
+  const by = new Map();
+  for (const s of allSets) { if (!by.has(s.series)) by.set(s.series, []); by.get(s.series).push(s); }
+  return [...by].map(([ser, l]) => `<optgroup label="${esc(ser)}">${l.map(s => `<option value="${esc(s.id)}" ${sel === s.id ? 'selected' : ''}>${esc(s.name)} (${esc((s.date || '').slice(0, 4))})</option>`).join('')}</optgroup>`).join('');
+}
+const setCache = new Map();
+async function setCards(id) {
+  if (setCache.has(id)) return setCache.get(id);
+  const p = (async () => {
+    let page = 1, out = [];
+    for (;;) {
+      const d = await api(`/cards?q=set.id:${encodeURIComponent(id)}&orderBy=number&pageSize=250&page=${page}&select=${FIELDS}`);
+      out = out.concat(d.data.map(slim));
+      if (out.length >= d.totalCount || !d.data.length) break; page++;
+    }
+    return out.sort((a, b) => (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0) || a.no.localeCompare(b.no));
+  })();
+  setCache.set(id, p); p.catch(() => setCache.delete(id));
+  return p;
+}
+function setProgress(s) {
+  const mine = Object.values(db.cards).filter(o => o.c.set.id === s.id);
+  const main = new Set(mine.filter(o => !secret(o.c)).map(o => o.c.no)).size;
+  const sec = new Set(mine.filter(o => secret(o.c)).map(o => o.c.no)).size;
+  return { main, sec, pt: s.pt || s.t || 0, t: s.t || s.pt || 0 };
+}
+V.sets = () => {
+  const mineSets = [...new Map(Object.values(db.cards).map(o => [o.c.set.id, o.c.set])).values()]
+    .map(s => Object.assign({}, s, (allSets || []).find(a => a.id === s.id) || {})).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const wish = Object.values(db.wish);
+  const wishTotal = wish.reduce((s, c) => s + ((priceOf(c) || {}).usd || 0), 0);
+  return `<h2>Sets</h2>
+  <p class="lead">Every card belongs to a set — the little symbol near the bottom of the card shows which. A set is complete when you have every number up to the total printed on the card (the <b>102</b> in 58/102). Cards numbered higher than that are <b>secret rares</b>: extra cards hidden in the set.</p>
+  ${wish.length ? `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
+  <h3>Sets I collect</h3>
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="">` : '<span></span>'}<b>${esc(s.name)}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${esc(s.series)} ${esc((s.date || '').slice(0, 4))}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  <h3 style="margin-top:28px">Look inside any set</h3>
+  <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
+};
+let setView = { id: '', show: 'all', cards: null, err: '' };
+V.set = (id) => {
+  if (setView.id !== id) { setView = { id, show: 'all', cards: null, err: '' }; setCards(id).then(c => { setView.cards = c; render(); }).catch(() => { setView.err = 'Could not load this set. Check the internet and try again.'; render(); }); }
+  const s = (allSets || []).find(a => a.id === id) || (setView.cards && setView.cards[0] && setView.cards[0].set) || { name: id };
+  const cs = setView.cards;
+  let head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p>`;
+  if (setView.err) return head + `<p class="note">${esc(setView.err)}</p>`;
+  if (!cs) return head + `<p><span class="spin"></span> Opening ${esc(s.name)}…</p>`;
+  remember(cs);
+  const p = setProgress(Object.assign({ id, pt: s.pt, t: s.t }, s));
+  const missing = cs.filter(c => !own(c.id));
+  const missMain = missing.filter(c => !secret(c));
+  const toFinish = missMain.reduce((t, c) => t + ((priceOf(c) || {}).usd || 0), 0);
+  const counts = {}; for (const c of cs) counts[c.rarity || '—'] = (counts[c.rarity || '—'] || 0) + 1;
+  const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
+  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo">` : ''}<div><h2>${esc(s.name)}</h2><p class="muted" style="margin:4px 0">${esc(s.series || '')} · came out ${esc(s.date || '')} · ${cs.length} cards (${s.pt || '?'} numbered + ${Math.max(0, cs.length - (s.pt || cs.length))} secret)</p></div></div>
+  <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
+  <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
+  <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
+  <details class="panel" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:800">How rare is each kind of card in this set?</summary><div class="bars">${Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
+  <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
+  <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
+};
+
+/* value */
+function bars(rows, fmt) {
+  const max = Math.max(...rows.map(r => r.v), 0.0001);
+  return `<div class="bars">${rows.map(r => `<div class="bar"><span>${r.label}</span><span class="t"><i style="width:${Math.max(1.5, r.v / max * 100)}%;${r.c ? 'background:' + r.c : ''}"></i></span><span class="v">${fmt(r.v, r)}</span></div>`).join('')}</div>`;
+}
+V.value = () => {
+  const all = Object.values(db.cards);
+  const total = all.reduce((s, o) => s + valueOf(o.c.id), 0);
+  const qty = all.reduce((s, o) => s + o.q, 0);
+  const priced = all.filter(o => priceOf(o.c, o.v));
+  const top = all.filter(o => valueOf(o.c.id) > 0).sort((a, b) => priceOf(b.c, b.v).usd - priceOf(a.c, a.v).usd).slice(0, 10);
+  const group = (keyFn, labelFn, colFn) => { const m = new Map(); for (const o of all) { const k = keyFn(o); const g = m.get(k) || { k, v: 0, n: 0, o, priced: 0 }; g.v += valueOf(o.c.id); g.n += o.q; if (priceOf(o.c, o.v)) g.priced++; m.set(k, g); } return [...m.values()].map(g => ({ label: labelFn(g), v: g.v, n: g.n, priced: g.priced, c: colFn && colFn(g) })); };
+  const cash = (v, r) => r.priced ? money(v) : '<span class="muted">no price yet</span>';
+  const bySet = group(o => o.c.set.id, g => esc(g.o.c.set.name)).sort((a, b) => b.v - a.v).slice(0, 10);
+  const byType = group(o => kind(o.c), g => esc(g.k), g => TYPEC[g.k]).sort((a, b) => b.n - a.n);
+  const byTier = group(o => tierOf(o.c.rarity), g => `<span style="color:${TIERS[g.k].c}" class="tier">${TIERS[g.k].sym}</span> ${TIERS[g.k].name}`, g => TIERS[g.k].c).sort((a, b) => b.v - a.v);
+  const best = top[0];
+  const each = []; for (const o of priced) for (let i = 0; i < o.q; i++) each.push(priceOf(o.c, o.v).usd);
+  each.sort((a, b) => a - b);
+  const median = each.length ? (each.length % 2 ? each[(each.length - 1) / 2] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2) : null;
+  const rarest = all.slice().sort((a, b) => (tierOf(b.c.rarity) || 0.5) - (tierOf(a.c.rarity) || 0.5))[0];
+  const oldest = all.slice().sort((a, b) => (a.c.set.date || '9').localeCompare(b.c.set.date || '9'))[0];
+  const dates = all.map(o => o.c.pd).filter(Boolean).sort();
+  return `<h2>What my collection is worth</h2>
+  <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
+  ${all.length ? `<div class="kpis">
+    <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'every card has a price'}</span></div>
+    <div class="kpi"><span class="muted">Cards</span><b>${qty}</b><span class="muted">${all.length} different</span></div>
+    <div class="kpi"><span class="muted">Most valuable</span><b>${best ? money(priceOf(best.c, best.v).usd) : '—'}</b><span class="muted">${best ? esc(best.c.name) : ''}</span></div>
+    <div class="kpi"><span class="muted">Half my cards are worth less than</span><b>${median == null ? '—' : money(median)}</b><span class="muted">most cards are worth a little; a few are worth a lot</span></div>
+  </div>
+  <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(dates[0])}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(dates[dates.length - 1]) : ''}` : ''}</span></div>
+  ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
+  <div class="cols">
+    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${safeUrl(o.c.img) ? `<img src="${esc(o.c.img)}" alt="">` : '<span></span>'}<span><b>${esc(o.c.name)}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(o.c.set.name)}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
+    <div class="panel"><h3>Rare is not the same as valuable</h3>
+      <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarest.c.rarity || 'rarity not listed')}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(best.c.rarity || 'rarity not listed')}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
+      <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
+      ${oldest ? `<p class="small">Your oldest card: <b>${esc(oldest.c.name)}</b> from ${esc(oldest.c.set.name)}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
+    </div>
+    <div class="panel"><h3>Value by rarity</h3>${bars(byTier, (v, r) => `${cash(v, r)}<br><span class="small muted">${r.n} card${r.n === 1 ? '' : 's'}</span>`)}</div>
+    <div class="panel"><h3>Cards by type</h3>${bars(byType.map(r => Object.assign({}, r, { v: r.n })), (v) => v)}</div>
+    <div class="panel" style="grid-column:1/-1"><h3>Value by set</h3>${bars(bySet, cash)}</div>
+  </div>` : `<div class="empty panel"><p>Add some cards and this page shows what they’re worth.</p><a class="btn go" href="#add">Add cards</a></div>`}
+  <div class="cols">
+    <div class="panel"><h3>Money</h3><p class="small muted">Prices come in US dollars. Show them in Canadian dollars instead?</p>
+      <div class="seg" role="group" aria-label="Currency">${['USD', 'CAD'].map(k => `<button data-cur="${k}" aria-pressed="${db.cur.code === k}">${k === 'USD' ? 'US dollars' : 'Canadian dollars'}</button>`).join('')}</div>
+      ${db.cur.code === 'CAD' ? `<label class="f" style="margin-top:10px">1 US dollar = how many Canadian dollars? (check today’s rate)<input type="number" id="rate" step="0.01" min="0.5" max="3" value="${esc(db.cur.rate)}" style="max-width:140px"></label>` : ''}</div>
+    <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder lives only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose it.</p>
+      <div class="row"><button class="btn" id="export">⬇ Save a backup</button><label class="btn" for="import" style="cursor:pointer">⬆ Load a backup</label><input type="file" id="import" accept="application/json,.json" hidden></div></div>
+  </div>`;
+};
+function drawHist() {
+  const fig = $('#histFig'); if (!fig) return;
+  const s = fig.querySelector('svg');
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight, h = db.hist; if (!W || h.length < 2) return;
+    const pad = { l: 8, r: 8, t: 22, b: 22 };
+    const xs = h.map(p => new Date(p.d + 'T12:00').getTime()); const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1;
+    const vmax = Math.max(...h.map(p => p.v)) * 1.1 || 1;
+    const X = t => pad.l + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (W - pad.l - pad.r);
+    const Y = v => H - pad.b - v / vmax * (H - pad.t - pad.b);
+    const pts = h.map((p, i) => [X(xs[i]), Y(p.v)]);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
+    const last = h[h.length - 1];
+    s.innerHTML = `<path d="${line} L${pts[pts.length - 1][0]},${H - pad.b} L${pts[0][0]},${H - pad.b}Z" fill="var(--cover)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--cover)" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--cover)"/>`).join('')}
+      <text x="${pad.l}" y="${H - 4}" font-size="12" fill="var(--mute)">${esc(h[0].d)}</text><text x="${W - pad.r}" y="${H - 4}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(last.d)}</text>
+      <text x="${Math.min(pts[pts.length - 1][0], W - 8)}" y="${Math.max(14, pts[pts.length - 1][1] - 10)}" font-size="13" font-weight="800" fill="var(--ink)" text-anchor="end">${esc(money(last.v))}</text>`;
+  };
+  if (window._histRO) window._histRO.disconnect();
+  window._histRO = new ResizeObserver(draw); window._histRO.observe(s); draw();
+}
+
+/* rarity guide */
+V.rarity = () => {
+  const mine = {}; for (const o of Object.values(db.cards)) mine[o.c.rarity] = (mine[o.c.rarity] || 0) + o.q;
+  const ord = k => k === 0 ? 7 : k;
+  const rows = Object.entries(RAR).sort((a, b) => ord(a[1][0]) - ord(b[1][0]));
+  return `<h2>What the rarity symbols mean</h2>
+  <p class="lead">Look at the bottom corner of a card, next to its number. That little symbol tells you how rare it is: how few of them are put into packs. Rarer cards are harder to pull from a pack — but rare doesn’t always mean valuable (see the Value page).</p>
+  <div class="ladder">${[1, 2, 3, 4, 5, 6, 0].map(k => { const t = TIERS[k]; return `<div class="rung" style="--c:${t.c}"><div class="sym">${t.sym}</div><b>${t.name}</b><p class="small muted" style="margin:4px 0 0">${t.what}</p></div>`; }).join('')}</div>
+  <div class="panel"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
+  <h3 style="margin-top:26px">Every rarity, explained</h3>
+  <p class="muted small">Each card era (Base Set, EX, Diamond &amp; Pearl, Sun &amp; Moon, Sword &amp; Shield, Scarlet &amp; Violet, Mega Evolution…) invented its own special cards, so there are a lot of names. “Mine” counts your cards.</p>
+  <table class="stack"><thead><tr><th>Rarity</th><th>Level</th><th>What it is</th><th>Mine</th></tr></thead><tbody>
+  ${rows.map(([r, [k, txt]]) => `<tr><td><b>${esc(r)}</b></td><td><span class="chip" style="color:${TIERS[k].c}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td>${esc(txt)}</td><td>${mine[r] || ''}</td></tr>`).join('')}
+  </tbody></table>`;
+};
+
+/* ---------- card detail ---------- */
+let modalId = null, modalVer = null, modalSet = null;
+async function openCard(id) {
+  if (modalId !== id) { modalVer = null; modalSet = null; }
+  modalId = id;
+  const c = (own(id) && own(id).c) || found.get(id) || db.wish[id];
+  if (!c) return;
+  drawModal(c);
+  setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
+}
+function drawModal(c) {
+  const setList = modalSet;
+  const o = own(c.id); const vs = versions(c);
+  const v = (o && o.v) || (modalVer && vs.includes(modalVer) ? modalVer : vs[0]); const pr = priceOf(c, v); const pv = c.p && c.p[v];
+  const t = TIERS[tierOf(c.rarity)];
+  let how = '';
+  if (setList) {
+    const same = setList.filter(x => x.rarity === c.rarity).length;
+    how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(c.set.name)}, out of ${setList.length} cards in the set.`;
+  }
+  $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="x" id="mClose" aria-label="Close">✕</button>
+    <div>${safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}">` : `<div class="big alt">${esc(c.name)}</div>`}</div>
+    <div>
+      <h2 id="mTitle">${esc(c.name)}</h2>
+      <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
+      <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc((RAR[c.rarity] || [0, t.what])[1])}</p>
+      ${how ? `<p class="note">${how}</p>` : ''}
+      <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(c.set.name)}</a> (${esc((c.set.date || '').slice(0, 4))})</dd>
+        <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
+        ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}</dl>
+      ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
+      <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
+        <span class="small muted">${pv && pv.lo != null ? `Sells for ${money(pv.lo)} to ${money(pv.hi)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'price from ' + esc(c.pd) : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
+      <div class="row" style="margin-top:18px">
+        ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
+             : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my binder</button>`}
+        ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
+      </div>
+    </div></div></div>`;
+  const first = $('#mClose'); first && first.focus({ preventScroll: true });
+}
+function closeModal() { modalId = null; $('#modal').innerHTML = ''; }
+
+/* ---------- actions ---------- */
+function addCard(id, v) {
+  const c = found.get(id) || db.wish[id] || (own(id) && own(id).c); if (!c) return;
+  if (own(id)) own(id).q++;
+  else db.cards[id] = { c, q: 1, v: v || versions(c)[0] || '', at: Date.now() };
+  delete db.wish[id];
+  snapshot(); save(); toast(`Added ${c.name}`);
+}
+function snapshot() {
+  const v = Object.keys(db.cards).reduce((s, id) => s + valueOf(id), 0);
+  const d = today(); const last = db.hist[db.hist.length - 1];
+  if (last && last.d === d) last.v = v; else db.hist.push({ d, v });
+  if (db.hist.length > 400) db.hist = db.hist.slice(-400);
+}
+async function refreshPrices(btn) {
+  const ids = Object.keys(db.cards); if (!ids.length) return;
+  btn.disabled = true; let done = 0, missed = 0;
+  try {
+    for (let i = 0; i < ids.length; i += 40) {
+      const chunk = ids.slice(i, i + 40);
+      btn.innerHTML = `<span class="spin"></span> Checking ${Math.min(i + 40, ids.length)} of ${ids.length}…`;
+      memo.clear();
+      try {
+        const d = await api(`/cards?q=${encodeURIComponent('(' + chunk.map(x => 'id:' + x).join(' OR ') + ')')}&pageSize=250&select=${FIELDS}`);
+        for (const c of d.data) if (db.cards[c.id]) { db.cards[c.id].c = slim(c); done++; }
+      } catch (e) { missed += chunk.length; }
+    }
+    snapshot(); save();
+    toast(missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`);
+  } catch (e) { toast('Could not reach the card library. Try again later.'); }
+  render();
+}
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `card-binder-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function importBackup(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d || typeof d.cards !== 'object') throw 0;
+      for (const o of Object.values(d.cards)) if (!o || !o.c || !o.c.id || !o.c.set) throw 0;
+      const n = Object.keys(d.cards).length;
+      db = Object.assign(blank(), d); save(); render(); toast(`Loaded a backup with ${n} different card${n === 1 ? '' : 's'}`);
+    } catch (e) { toast('That file isn’t a Card Binder backup.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- render and events ---------- */
+function route() { const h = location.hash.slice(1) || 'binder'; return h.startsWith('set-') ? ['set', h.slice(4)] : [V[h] ? h : 'binder']; }
+function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s, o) => s + o.q, 0); }
+function render() {
+  const [view, arg] = route();
+  const tab = view === 'set' ? 'sets' : view;
+  document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const keep = document.activeElement && document.activeElement.id;
+  $('#main').innerHTML = V[view](arg);
+  if (keep && $('#' + keep) && /^(bQ|sQ)$/.test(keep)) { const el = $('#' + keep); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (view === 'value') drawHist();
+  if (modalId) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
+  badge();
+}
+let lastView = '';
+window.addEventListener('hashchange', () => { const v = route().join('-'); if (v !== lastView) { window.scrollTo(0, 0); lastView = v; } closeModal(); render(); });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,label'); if (!t) { if (e.target.id === 'scrim') closeModal(); return; }
+  if (t.dataset.quick) { e.stopPropagation(); addCard(t.dataset.quick); render(); return; }
+  if (t.dataset.card) { openCard(t.dataset.card); return; }
+  if (t.id === 'mClose' || t.hasAttribute('data-close')) { closeModal(); return; }
+  if (t.dataset.addm) { addCard(t.dataset.addm, modalVer); render(); return; }
+  if (t.dataset.wish) { const c = found.get(t.dataset.wish) || db.wish[t.dataset.wish]; if (db.wish[c.id]) delete db.wish[c.id]; else db.wish[c.id] = c; save(); render(); return; }
+  if (t.dataset.qty && modalId) { const o = own(modalId); o.q += +t.dataset.qty; const name = o.c.name; if (o.q <= 0) { found.set(modalId, o.c); delete db.cards[modalId]; toast(`Took ${name} out of the binder`); } snapshot(); save(); render(); return; }
+  if (t.dataset.ver && modalId) { const o = own(modalId); modalVer = t.dataset.ver; if (o) { o.v = modalVer; snapshot(); save(); } render(); return; }
+  if (t.id === 'prev') { binderPage--; render(); return; }
+  if (t.id === 'next') { binderPage++; render(); return; }
+  if (t.id === 'more') { addState.page++; runSearch(true); return; }
+  if (t.dataset.show) { setView.show = t.dataset.show; render(); return; }
+  if (t.dataset.cur) { db.cur.code = t.dataset.cur; save(); render(); return; }
+  if (t.id === 'refresh') { refreshPrices(t); return; }
+  if (t.id === 'export') { exportBackup(); return; }
+});
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('filters') && small()) bf.open = e.target.open; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalId) closeModal(); });
+document.addEventListener('submit', e => { if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); } });
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'bSort') bf.sort = e.target.value; else if (id === 'bType') bf.type = e.target.value; else if (id === 'bSet') bf.set = e.target.value; else if (id === 'bTier') bf.tier = e.target.value;
+  else if (id === 'anySet') { if (e.target.value) location.hash = 'set-' + e.target.value; return; }
+  else if (id === 'sSet') { addState.set = e.target.value; addState.q = $('#sQ').value; if (addState.q.trim()) runSearch(false); return; }
+  else if (id === 'rate') { const r = parseFloat(e.target.value); if (r > 0.5 && r < 3) { db.cur.rate = r; save(); render(); } return; }
+  else if (id === 'import') { if (e.target.files[0]) importBackup(e.target.files[0]); return; }
+  else return;
+  binderPage = 0; render();
+});
+document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } });
+let lastPer = matchMedia('(max-width:820px)').matches;
+window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
+
+lastView = route().join('-');
+render();
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); }).catch(() => {});
+}
+</script>
+</body>
+</html>
