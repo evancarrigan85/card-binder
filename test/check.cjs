@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'ok   ' : 'FAIL ') + name); };
 const srv = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0]));
-  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); r.end(b); } });
+  fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(b); } });
 }).listen(0);
 (async () => {
   const base = `http://localhost:${srv.address().port}/`;
@@ -26,8 +26,14 @@ const srv = http.createServer((q, r) => {
     await page.waitForSelector('.grid .tile', { timeout: 60000 });
     ok(`${label}: name search finds cards`, await page.locator('.grid > .tile').count() >= 10);
     const quick = page.locator('[data-quick]');
+    ok(`${label}: every result has a labelled add button`, /Add to collection/.test(await quick.first().textContent()) && await quick.first().isVisible());
     for (let i = 0; i < 4; i++) await quick.nth(i).click();
     ok(`${label}: quick add counts in the tab`, (await page.textContent('#nCards')) === '4');
+    ok(`${label}: the button then says Add another`, /Add another/.test(await quick.nth(3).textContent()));
+    await page.click('.toast .undo');
+    ok(`${label}: Undo takes the last one back out`, (await page.textContent('#nCards')) === '3');
+    await quick.nth(3).click();
+    ok(`${label}: and it can be added again`, (await page.textContent('#nCards')) === '4');
     await page.fill('#sQ', '4/102'); await page.click('#sForm button[type=submit]');
     await page.waitForSelector('[data-card="base1-4"]', { timeout: 60000 });
     ok(`${label}: number search finds Base Set Charizard`, await page.locator('[data-card="base1-4"]').count() > 0);
@@ -89,6 +95,89 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: nothing wider than the screen (${wide}px)`, wide <= 1);
     ok(`${label}: no script errors ${errs.join(' | ')}`, errs.length === 0);
     await ctx.close();
+
+    /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
+       checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
+    const pctx = await browser.newContext(opts);
+    let mode = 'ok'; const sent = [];
+    const READING = { note: 'The bottom row has some glare.', cards: [
+      { name: 'Chandelure', number: '038/167', set_code: 'TWM', finish: 'reverse_holo', where: 'top left', confidence: 'high' },
+      { name: 'Pikachu', number: '58/102', set_code: '', finish: 'normal', where: 'top middle', confidence: 'medium' },
+      { name: 'Pikachu', number: '', set_code: '', finish: 'unsure', where: 'bottom right', confidence: 'low' },
+      { name: '', number: '', set_code: '', finish: 'unsure', where: 'bottom left', confidence: 'low' }] };
+    await pctx.route('https://api.anthropic.com/**', async route => {
+      const rq = route.request();
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+      if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      sent.push({ headers: await rq.allHeaders(), body: rq.postDataJSON(), url: rq.url() });
+      if (mode === '401') return route.fulfill({ status: 401, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
+      const refusal = mode === 'refusal';
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({
+        id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-opus-5-5',
+        content: refusal ? [] : [{ type: 'text', text: JSON.stringify(READING) }],
+        stop_reason: refusal ? 'refusal' : 'end_turn', stop_sequence: null, usage: { input_tokens: 4700, output_tokens: 300 } }) });
+    });
+    const pg = await pctx.newPage();
+    const perrs = []; pg.on('pageerror', e => perrs.push(e.message)); pg.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && perrs.push(m.text()));
+    await pg.goto(base + '#add');
+    ok(`${label}: photo reader asks a grown-up to set it up first`, await pg.locator('text=A grown-up sets this up once').isVisible() && (await pg.locator('#snap').count()) === 0);
+    await pg.fill('#pkey', 'hello'); await pg.click('#pkForm button[type=submit]');
+    ok(`${label}: a key that isn't a key is refused`, /doesn’t look like/.test(await pg.textContent('.toast')));
+    const KEY = 'sk-ant-test-0123456789abcdef';
+    await pg.fill('#pkey', KEY); await pg.click('#pkForm button[type=submit]');
+    ok(`${label}: once the key is saved, the camera button shows`, await pg.locator('label[for=snap]').isVisible() && await pg.locator('label[for=pick]').isVisible());
+    ok(`${label}: the key is kept apart from the collection and its backups`, await pg.evaluate(() => localStorage.getItem('cardbinder.photokey') === 'sk-ant-test-0123456789abcdef' && !/sk-ant/.test(localStorage.getItem('cardbinder.v1') || '')));
+    // a 12-megapixel photo of nine "cards", with a made-up location in an EXIF block
+    const b64 = await pg.evaluate(async () => {
+      const cv = document.createElement('canvas'); cv.width = 4032; cv.height = 3024; const g = cv.getContext('2d');
+      g.fillStyle = '#286'; g.fillRect(0, 0, 4032, 3024);
+      for (let i = 0; i < 9; i++) { const x = 200 + (i % 3) * 1300, y = 150 + Math.floor(i / 3) * 950; g.fillStyle = '#fd3'; g.fillRect(x, y, 600, 840); g.fillStyle = '#000'; g.font = '80px sans-serif'; g.fillText('Card ' + (i + 1), x + 60, y + 150); }
+      const a = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8))).arrayBuffer());
+      const txt = new TextEncoder().encode('Exif\0\0GPS-SECRET-PLACE'); const len = txt.length + 2;
+      const app1 = new Uint8Array([0xFF, 0xE1, len >> 8, len & 255, ...txt]);
+      const o = new Uint8Array(a.length + app1.length); o.set(a.subarray(0, 2)); o.set(app1, 2); o.set(a.subarray(2), 2 + app1.length);
+      let s = ''; for (const x of o) s += String.fromCharCode(x); return btoa(s);
+    });
+    const photo = { name: 'cards.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
+    ok(`${label}: (the test photo carries a location)`, photo.buffer.includes('GPS-SECRET-PLACE'));
+    await pg.setInputFiles('#pick', photo);
+    await pg.waitForSelector('text=/4 cards found/', { timeout: 120000 });
+    await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
+    const rq = sent[0] || { headers: {}, body: {} }; const b = rq.body || {};
+    ok(`${label}: one photo, one request`, sent.length === 1 && rq.url === 'https://api.anthropic.com/v1/messages');
+    ok(`${label}: request asks for the model, low effort and a fixed answer shape`, b.model === 'claude-opus-5-5' && b.output_config && b.output_config.effort === 'low' && b.output_config.format && b.output_config.format.type === 'json_schema' && b.output_config.format.schema.properties.cards);
+    ok(`${label}: request turns on the refusal fallback`, b.fallbacks === 'default' && /server-side-fallback-2026-07-01/.test(rq.headers['anthropic-beta'] || ''));
+    ok(`${label}: request carries the key and the browser header`, (rq.headers['x-api-key'] === KEY || rq.headers['authorization'] === 'Bearer ' + KEY) && rq.headers['anthropic-dangerous-direct-browser-access'] === 'true');
+    const img = Buffer.from(((((b.messages || [])[0] || {}).content || [])[0] || {}).source?.data || '', 'base64');
+    let w = 0, h = 0; for (let i = 2; i < img.length - 9; i++) if (img[i] === 0xFF && img[i + 1] >= 0xC0 && img[i + 1] <= 0xC2) { h = img.readUInt16BE(i + 5); w = img.readUInt16BE(i + 7); break; }
+    ok(`${label}: photo sent at the size Claude reads (${w}×${h})`, w > 1500 && Math.max(w, h) <= 2576 && Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784);
+    ok(`${label}: the location and other camera data are not sent`, img.length > 1000 && img[0] === 0xFF && img[1] === 0xD8 && !img.includes('GPS-SECRET-PLACE') && !img.includes('Exif'));
+    ok(`${label}: Chandelure 038/167 TWM is found, as a reverse holo`, await pg.locator('.pk.on [data-card="sv6-38"]').count() === 1 && await pg.$eval('.pk:has([data-card="sv6-38"]) select', s => s.value) === 'reverseHolofoil');
+    ok(`${label}: Pikachu 58/102 is found in Base`, await pg.locator('.pk.on [data-card="base1-58"]').count() === 1);
+    ok(`${label}: a card read only by name offers choices`, await pg.locator('text=/Couldn’t read the number. Which Pikachu is it/').isVisible() && await pg.locator('[data-phs="Pikachu"]').isVisible() && await pg.locator('[data-pho]').count() >= 2);
+    ok(`${label}: an unreadable card says so`, await pg.locator('text=Couldn’t find this card.').isVisible());
+    ok(`${label}: retake advice is shown`, await pg.locator('text=/some glare/').isVisible());
+    ok(`${label}: one button adds the cards it is sure of`, /^Add 2 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    await pg.screenshot({ path: `${out}/${label}-photo.png`, fullPage: true });
+    await pg.locator('[data-pho]').first().click();
+    ok(`${label}: picking a choice adds it to the list`, /^Add 3 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    await pg.click('#phAdd');
+    ok(`${label}: all added at once`, (await pg.textContent('#nCards')) === '3' && /Added 3 cards/.test(await pg.textContent('.toast')));
+    ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv6-38'].v === 'reverseHolofoil'));
+    ok(`${label}: the photo is not kept on the device`, await pg.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) n += (localStorage.getItem(localStorage.key(i)) || '').length; return n < 60000 && !/\/9j\//.test(JSON.stringify(localStorage)); }));
+    await pg.click('.toast .undo');
+    ok(`${label}: Undo takes the whole photo's cards back out`, (await pg.textContent('#nCards')) === '0');
+    mode = '401'; await pg.setInputFiles('#pick', photo);
+    await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });
+    ok(`${label}: a wrong key says so in plain words`, true);
+    mode = 'refusal'; await pg.click('#phClear'); await pg.setInputFiles('#pick', photo);
+    await pg.waitForSelector('text=/wouldn’t read this photo/', { timeout: 60000 });
+    ok(`${label}: a refusal says so in plain words`, true);
+    await pg.click('#phClear');
+    const pwide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(`${label}: photo panel fits the screen (${pwide}px)`, pwide <= 1);
+    ok(`${label}: no script errors in the photo flow ${perrs.join(' | ')}`, perrs.length === 0);
+    await pctx.close();
   }
   await browser.close(); srv.close();
   console.log(`${pass} passed, ${fail} failed`);

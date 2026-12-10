@@ -64,7 +64,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
 @media(max-width:820px){.binder{grid-template-columns:1fr;padding:8px}.leaf:first-child,.leaf:last-child{border-radius:12px;border-right:0}.leaf+.leaf{display:none}}
 /* grids of cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+@media(max-width:400px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.addc{font-size:13px}}
 .tile{background:none;border:0;padding:0;text-align:left;position:relative}
 .tile img,.tile .alt{width:100%;aspect-ratio:63/88;border-radius:8px;display:block;background:var(--sleeve);object-fit:cover}
 .tile .alt{display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-weight:800}
@@ -72,7 +73,9 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .tile .cap b{display:block;font-size:14px}
 .tile.miss img{filter:grayscale(1);opacity:.35}
 .tile .own{position:absolute;top:6px;left:6px;background:var(--good);color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:1px 7px}
-.tile .add{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;background:var(--sun);color:var(--sunInk);border:0;font:800 22px/1 Nunito;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tb{background:none;border:0;padding:0;text-align:left;display:block;width:100%}
+.addc{width:100%;margin-top:8px;min-height:44px;border-radius:12px;border:0;background:var(--sun);color:var(--sunInk);font-weight:800;font-size:14px}
+.addc.again{background:var(--sleeve);color:var(--ink)}
 .tile .wish{position:absolute;top:6px;left:6px;background:#e67fb5;color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:1px 7px}
 /* chips */
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 10px;font-weight:800;font-size:13px;background:var(--sleeve);white-space:nowrap}
@@ -126,7 +129,32 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw}
+.snap{border-top:6px solid var(--sun);margin-bottom:8px}
+.snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.snaphead>div:first-child{flex:1 1 320px}
+.btn.big{min-height:52px;padding:12px 20px;font-size:17px}
+.keyset{display:grid;gap:10px;margin-top:12px;max-width:560px}
+.review{margin-top:16px;display:grid;gap:14px}
+.jobhead{display:flex;gap:12px;align-items:center}
+.jt{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--sleeve);flex:none}
+.pks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.pk{display:grid;grid-template-columns:28px 64px minmax(0,1fr);gap:10px;align-items:start;padding:8px;border-radius:12px;background:var(--bg)}
+.pk.on{box-shadow:inset 0 0 0 2px var(--good)}
+.pk input[type=checkbox]{width:24px;height:24px;margin:20px 0 0;accent-color:var(--good)}
+.pkimg{border:0;padding:0;background:var(--sleeve);border-radius:6px;width:64px;aspect-ratio:63/88;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pkimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pk select{min-height:36px;padding:4px 8px;margin-top:6px;font-size:14px}
+.linkb{background:none;border:0;color:inherit;text-decoration:underline;font-size:14px;padding:6px 8px;min-height:36px}
+.pk.wide{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+.opts{display:flex;gap:8px;overflow-x:auto;margin:8px 0 4px;padding-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.opt{flex:0 0 96px;scroll-snap-align:start;border:2px solid var(--line);background:var(--page);border-radius:10px;padding:4px;text-align:left}
+.opt .small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.25;margin-top:4px}
+body:has(.addbar) .toast{bottom:96px}
+.opt img,.opt .alt{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px;display:block}
+.addbar{position:sticky;bottom:10px;display:flex;flex-wrap:wrap;gap:10px;background:var(--page);padding:10px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:4}
+.addbar #phAdd{flex:1 1 220px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw;display:flex;align-items:center;gap:14px}
+.toast .undo{background:var(--sun);color:var(--sunInk);border:0;border-radius:10px;padding:6px 12px;min-height:36px;font-weight:800}
 .empty{text-align:center;padding:40px 16px}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--cover);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -178,9 +206,17 @@ function save() {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => (typeof u === 'string' && u.startsWith('https://')) ? u : '';
-function toast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+function toast(msg, undo) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+  const m = document.createElement('span'); m.textContent = msg; t.appendChild(m);
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.className = 'undo'; b.onclick = () => { t.remove(); undo(); }; t.appendChild(b); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), undo ? 6000 : 2600);
+}
+// Keep a copy of the collection before a change, so the toast's Undo can put it back exactly.
+function undoPoint() {
+  const before = JSON.stringify({ cards: db.cards, wish: db.wish });
+  return () => { const b = JSON.parse(before); db.cards = b.cards; db.wish = b.wish; snapshot(); save(); render(); toast('Undone'); };
 }
 function money(usd, approx) {
   if (usd == null || isNaN(usd)) return '—';
@@ -224,7 +260,7 @@ function slim(c) {
   return {
     id: c.id, name: c.name, no: c.number, rarity: c.rarity || '', types: c.types || [], sup: c.supertype || '',
     sub: c.subtypes || [], artist: c.artist || '',
-    set: { id: c.set.id, name: c.set.name, series: c.set.series, pt: c.set.printedTotal, t: c.set.total, date: c.set.releaseDate, sym: c.set.images && c.set.images.symbol },
+    set: { id: c.set.id, name: c.set.name, series: c.set.series, pt: c.set.printedTotal, t: c.set.total, date: c.set.releaseDate, sym: c.set.images && c.set.images.symbol, code: c.set.ptcgoCode || '' },
     img: c.images && c.images.small, big: c.images && c.images.large,
     p, url: c.tcgplayer && c.tcgplayer.url, pd: c.tcgplayer && c.tcgplayer.updatedAt && c.tcgplayer.updatedAt.replace(/\//g, '-'),
     cm: c.cardmarket && c.cardmarket.prices ? (c.cardmarket.prices.trendPrice || c.cardmarket.prices.averageSellPrice || null) : null
@@ -450,14 +486,234 @@ function remember(list) { for (const c of list) found.set(c.id, c); return list;
 function tileHTML(c, mode) {
   const o = own(c.id); const w = db.wish[c.id];
   const pr = priceOf(c, o && o.v);
-  return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tile" data-card="${esc(c.id)}" style="width:100%">${pic(c)}
+  return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tb" data-card="${esc(c.id)}">${pic(c)}
     <div class="cap"><b>${esc(c.name)}</b>${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
     ${o ? `<span class="own">Have ×${o.q}</span>` : w ? `<span class="wish">Wishlist</span>` : ''}
-    ${mode !== 'set' || !o ? `<button class="add" data-quick="${esc(c.id)}" aria-label="Add ${esc(c.name)} to my binder">＋</button>` : ''}</div>`;
+    <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(c.name)} (${esc(c.set.name)} ${esc(c.no)}) to my collection">${o ? '＋ Add another' : '＋ Add to collection'}</button></div>`;
 }
+
+/* ---------- add by photo ----------
+   Each photo is made smaller in this browser (which also drops its location and other camera data), then sent with
+   the photo-reader key saved on this device to Claude, which says what is printed on each card it can see: name,
+   number and set code. Every card is looked up in the card library by its number, set size and set code, and the
+   name has to match. Nothing is added until she has looked at the list and tapped Add. The photo is not kept. */
+const PKEY = 'cardbinder.photokey';
+const PHOTO_MODEL = 'claude-opus-5-5';
+const SDK_URL = 'vendor/anthropic-sdk-1.14.0.js'; // @anthropic-ai/sdk 1.14.0, bundled for the browser (vendor/README.md)
+const getKey = () => { try { return localStorage.getItem(PKEY) || ''; } catch (e) { return ''; } };
+let sdkP = null;
+function loadSDK() {
+  if (!sdkP) {
+    sdkP = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = SDK_URL;
+      sc.onload = () => (window.AnthropicSDK && window.AnthropicSDK.Anthropic) ? res(window.AnthropicSDK.Anthropic) : rej(new Error('sdk'));
+      sc.onerror = () => rej(new Error('sdk'));
+      document.head.appendChild(sc);
+    });
+    sdkP.catch(() => { sdkP = null; });
+  }
+  return sdkP;
+}
+// Claude reads up to 2,576 px on the long side and about 4,784 squares of 28 × 28 px; send no more than that.
+async function shrink(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = URL.createObjectURL(file); });
+  }
+  const w0 = bmp.width, h0 = bmp.height;
+  const k = Math.min(1, 2576 / Math.max(w0, h0), Math.sqrt(4600 * 784 / (w0 * h0)));
+  const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const data = cv.toDataURL('image/jpeg', 0.86).split(',')[1];
+  const tk = 140 / Math.max(w, h);
+  const tc = document.createElement('canvas'); tc.width = Math.round(w * tk); tc.height = Math.round(h * tk);
+  tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
+  return { data, w, h, thumb: tc.toDataURL('image/jpeg', 0.7) };
+}
+const READ_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['cards', 'note'],
+  properties: {
+    cards: { type: 'array', items: {
+      type: 'object', additionalProperties: false, required: ['name', 'number', 'set_code', 'finish', 'where', 'confidence'],
+      properties: {
+        name: { type: 'string' }, number: { type: 'string' }, set_code: { type: 'string' },
+        finish: { type: 'string', enum: ['holo', 'reverse_holo', 'normal', 'unsure'] },
+        where: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }
+      } } },
+    note: { type: 'string' }
+  }
+};
+const READ_SYSTEM = `You read photos of Pokémon Trading Card Game cards for a young collector's checklist. Copy what is printed; never guess.
+For every card whose front is visible, give:
+- name: the name exactly as printed at the top, with any suffix (ex, EX, V, VMAX, VSTAR, GX, BREAK) and any owner (e.g. "Misty's Psyduck"). For Trainer and Energy cards, the card's title.
+- number: the collector number exactly as printed in a bottom corner, e.g. "038/167", "TG05/TG30", "GG12/GG70", "SVP 045". Empty string if any digit is unclear.
+- set_code: the 2–4 letter set code printed next to the number (e.g. "TWM", "PAL"), or an empty string if there is none or it is unclear.
+- finish: "holo" if the picture box is shiny, "reverse_holo" if the card is shiny everywhere except the picture, "normal" if nothing is shiny, "unsure" if the photo can't show it.
+- where: a few words on where it is in the photo, like "top left" or "middle".
+- confidence: "high" when name and number are both clearly legible, "medium" when one is partly legible, "low" otherwise.
+List the cards in reading order: left to right, top to bottom. Leave out card backs and anything that is not a card. A card too blurry to read is still listed, with what can be read and confidence "low".
+note: one short sentence of advice for a retake if something got in the way (glare, blur, a card cut off), otherwise an empty string.`;
+async function readPhoto(img) {
+  const Anthropic = await loadSDK();
+  const client = new Anthropic({ apiKey: getKey(), dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 90000 });
+  let r;
+  try {
+    r = await client.beta.messages.create({
+      model: PHOTO_MODEL, max_tokens: 8000,
+      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: READ_SCHEMA } },
+      system: READ_SYSTEM,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.data } },
+        { type: 'text', text: 'Read the cards in this photo.' }] }]
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new Error('The photo reader key isn’t working. A grown-up can check it under “Photo reader settings”.');
+    if (e instanceof Anthropic.RateLimitError) throw new Error('The photo reader is busy or has reached its spending limit. Try again in a minute.');
+    if (e instanceof Anthropic.BadRequestError) throw new Error('The photo reader couldn’t use this photo. Try another one.');
+    if (e instanceof Anthropic.APIConnectionError) throw new Error('Couldn’t reach the photo reader. Check the internet and try again.');
+    throw new Error('The photo reader had a problem. Try again in a minute.');
+  }
+  if (r.stop_reason === 'refusal') throw new Error('The photo reader wouldn’t read this photo. Try one with only cards in it.');
+  const txt = r.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  let out; try { out = JSON.parse(txt); } catch (e) { throw new Error('The photo reader’s answer was cut short. Try a photo with fewer cards.'); }
+  if (!out || !Array.isArray(out.cards)) throw new Error('The photo reader’s answer didn’t make sense. Try again.');
+  return out;
+}
+// "038/167" → numbers to try ["38"], set size 167; "TG05/TG30" → ["TG05", "TG5"]; "SVP 045" → ["45"] with set code SVP.
+function parseNo(raw, code) {
+  const s = String(raw || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  let [left, right] = s.split('/').map(x => (x || '').trim());
+  const nums = []; let c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let m;
+  if (right && (m = (left || '').match(/^([A-Z]{2,4}) (\S+)$/))) { if (!c) c = m[1]; left = m[2]; }
+  if (/^\d+[A-Z]?$/.test(left || '')) nums.push(String(parseInt(left, 10)) + left.replace(/^\d+/, ''));
+  else if ((m = (left || '').match(/^([A-Z]{2,4}) ?(0*)(\d+)$/)) && !right) { nums.push(m[1] + m[2] + m[3], m[3]); if (!c) c = m[1]; }
+  else if ((m = (left || '').match(/^([A-Z]{1,3})(0*)(\d+)$/))) { nums.push(left.replace(' ', '')); if (m[2]) nums.push(m[1] + m[3]); }
+  const total = /^\d+$/.test(right || '') ? +right : 0;
+  return { nums, total, code: /^[A-Z0-9]{2,4}$/.test(c) ? c : '' };
+}
+const clean = s => String(s || '').replace(/["\\:()*]/g, ' ').replace(/\s+/g, ' ').trim();
+const sameName = (a, b) => { const x = norm(a), y = norm(b); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
+async function matchGuess(g) {
+  const nm = clean(g.name); const { nums, total, code } = parseNo(g.number, g.set_code);
+  const tries = [];
+  if (nums.length) {
+    const nq = nums.length > 1 ? '(' + nums.map(n => 'number:' + n).join(' OR ') + ')' : 'number:' + nums[0];
+    if (total && code) tries.push(`${nq} set.printedTotal:${total} set.ptcgoCode:${code}`);
+    if (total) tries.push(`${nq} set.printedTotal:${total}`);
+    if (code) tries.push(`${nq} set.ptcgoCode:${code}`);
+    if (nm) tries.push(`${nq} name:"${nm}"`);
+  }
+  let loose = [];
+  for (const q of tries) {
+    const d = await api(`/cards?q=${encodeURIComponent(q)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`);
+    const l = remember(d.data.map(slim));
+    if (!l.length) continue;
+    const named = nm ? l.filter(c => sameName(c.name, nm)) : l;
+    if (named.length === 1) return { status: 'found', card: named[0], options: [] };
+    if (named.length > 1) {
+      const byCode = code ? named.filter(c => c.set.code === code) : [];
+      if (byCode.length === 1) return { status: 'found', card: byCode[0], options: [] };
+      return { status: 'choose', card: null, options: (byCode.length ? byCode : named).slice(0, 12) };
+    }
+    if (!loose.length) loose = l;
+  }
+  if (nm) {
+    const d = await api(`/cards?q=${encodeURIComponent(`name:"${nm}"`)}&orderBy=-set.releaseDate&pageSize=24&select=${FIELDS}`);
+    const l = remember(d.data.map(slim));
+    if (l.length) return { status: 'choose', card: null, options: l.slice(0, 12) };
+  }
+  if (loose.length) return { status: 'choose', card: null, options: loose.slice(0, 12) };
+  return { status: 'none', card: null, options: [] };
+}
+const FINISH_V = { holo: 'holofoil', reverse_holo: 'reverseHolofoil', normal: 'normal' };
+function versionFor(c, finish) { const vs = versions(c); const v = FINISH_V[finish]; return v && vs.includes(v) ? v : (vs[0] || ''); }
+let ph = { jobs: [], n: 0, open: false };
+let rq = 0; const soon = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; render(); }); };
+async function photoFiles(files) {
+  const list = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  if (!list.length) return;
+  if (!getKey()) { toast('A grown-up needs to set up the photo reader first.'); return; }
+  const jobs = list.map(f => ({ id: ++ph.n, file: f, status: 'reading', err: '', note: '', thumb: '', cards: [] }));
+  ph.jobs = ph.jobs.concat(jobs); soon();
+  await pool(jobs, 3, async j => {
+    try {
+      const img = await shrink(j.file); j.thumb = img.thumb; soon();
+      const out = await readPhoto(img);
+      j.note = String(out.note || '').slice(0, 200);
+      j.cards = out.cards.slice(0, 40).map(g => ({ g, status: 'looking', card: null, options: [], pick: false, v: '' }));
+      j.status = 'matching'; soon();
+      await pool(j.cards, 4, async it => {
+        try { Object.assign(it, await matchGuess(it.g)); } catch (e) { it.status = 'error'; }
+        if (it.card) { it.v = versionFor(it.card, it.g.finish); it.pick = it.g.confidence !== 'low'; }
+        soon();
+      });
+      j.status = 'done';
+    } catch (e) { j.status = 'error'; j.err = e.message === 'image' ? 'This file isn’t a photo the browser can open. Try a JPEG or PNG.' : e.message === 'sdk' ? 'The photo reader didn’t load. Check the internet and try again.' : e.message; }
+    delete j.file; soon();
+  });
+}
+const phPicked = () => ph.jobs.filter(j => j.status === 'done').flatMap(j => j.cards.filter(it => it.pick && it.card));
+function photoAddAll() {
+  const picked = phPicked(); if (!picked.length) return;
+  const undo = undoPoint(); let n = 0;
+  for (const it of picked) { found.set(it.card.id, it.card); addCard(it.card.id, it.v, true); n++; }
+  snapshot(); save();
+  ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching');
+  render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection`, undo);
+}
+function photoPanel() {
+  const key = getKey();
+  const setup = `<form id="pkForm" class="keyset"><label class="f">Photo reader key (a Claude API key)<input type="password" id="pkey" autocomplete="off" placeholder="sk-ant-…" ${key ? `value="${'•'.repeat(12)}"` : ''}></label>
+      <div class="row"><button class="btn dark" type="submit">Save key</button>${key ? '<button class="btn ghost" type="button" id="pkDel">Remove key</button>' : ''}</div>
+      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read; this app doesn’t keep the photo.</p></form>`;
+  return `<section class="panel snap" aria-labelledby="snapT">
+    <div class="snaphead"><div><h3 id="snapT">Add by photo</h3><p class="small muted" style="margin:4px 0 0">Lay up to nine cards face up in good light, or open a binder page, and take one photo. Every card it can read comes up below to check, then add them all at once.</p></div>
+    ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label><input type="file" id="snap" accept="image/*" capture="environment" hidden>
+      <label class="btn" for="pick">Choose photos</label><input type="file" id="pick" accept="image/*" multiple hidden></div>` : ''}</div>
+    ${key ? `<details class="small keyd" style="margin-top:10px" ${ph.open ? 'open' : ''}><summary style="cursor:pointer">Photo reader settings</summary>${setup}</details>`
+          : `<div class="note"><b>A grown-up sets this up once.</b> The photo reader uses Claude, an AI from Anthropic, and needs an API key.</div>${setup}`}
+    ${ph.jobs.length ? photoReview() : ''}
+  </section>`;
+}
+const CAM = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function photoReview() {
+  const picked = phPicked().length;
+  const busy = ph.jobs.some(j => j.status === 'reading' || j.status === 'matching');
+  const row = (j, it, i) => {
+    const key = j.id + ':' + i; const c = it.card; const g = it.g;
+    const read = `Read: ${[g.name, g.number, g.set_code].filter(Boolean).join(' · ') || 'nothing legible'}${g.where ? ' (' + g.where + ')' : ''}`;
+    if (it.status === 'looking') return `<li class="pk"><span></span><span class="pkimg"><span class="spin"></span></span><span><b>${esc(g.name || 'A card')}</b><br><span class="small muted">${esc(read)} · finding it…</span></span></li>`;
+    if (c) {
+      const vs = versions(c); const pr = priceOf(c, it.v); const o = own(c.id);
+      return `<li class="pk ${it.pick ? 'on' : ''}"><input type="checkbox" data-pht="${key}" ${it.pick ? 'checked' : ''} aria-label="Add ${esc(c.name)}">
+        <button class="pkimg" data-card="${esc(c.id)}" aria-label="Look at ${esc(c.name)}">${pic(c)}</button>
+        <span><b>${esc(c.name)}</b> ${tierChip(c)}<br><span class="small">${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}${o ? ` · you have ${o.q}` : ''}</span>
+        ${vs.length > 1 ? `<br><select data-phv="${key}" aria-label="Version">${vs.map(v => `<option value="${esc(v)}" ${v === it.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}
+        ${g.confidence === 'low' ? '<br><span class="small" style="color:var(--bad)">Not sure about this one — check it matches your card.</span>' : ''}
+        <br><span class="small muted">${esc(read)}</span>${it.options.length ? `<button class="linkb" data-phre="${key}">Not this one?</button>` : ''}</span></li>`;
+    }
+    const look = g.name ? `<button class="btn ghost" data-phs="${esc(clean(g.name))}">Search all “${esc(clean(g.name))}” cards</button>` : '';
+    if (it.status === 'choose') return `<li class="pk wide"><span><b>${g.number ? 'Which one is it?' : `Couldn’t read the number. Which ${esc(g.name) || 'card'} is it?`}</b> <span class="small muted">${esc(read)}</span>
+        <span class="opts">${it.options.map((o, k) => `<button class="opt" data-pho="${key}:${k}" aria-label="${esc(o.name)}, ${esc(o.set.name)} ${esc(o.no)}">${pic(o)}<span class="small">${esc(o.set.name)} · ${esc(o.no)}</span></button>`).join('')}</span>
+        <span class="small muted">Newest first. Tap the one that looks exactly like yours, or </span>${look || '<span class="small muted">search below.</span>'}</span></li>`;
+    return `<li class="pk wide"><span><b>${it.status === 'error' ? 'Couldn’t look this card up just now.' : 'Couldn’t find this card.'}</b> <span class="small muted">${esc(read)}</span><br>
+        ${look || '<span class="small">Try a closer photo, or search for it by name below.</span>'}</span></li>`;
+  };
+  return `<div class="review">${ph.jobs.map(j => `<div class="job"><div class="jobhead">${j.thumb ? `<img src="${esc(j.thumb)}" alt="" class="jt">` : '<span class="jt"></span>'}
+      <span><b>Photo ${j.id}</b><br><span class="small muted">${j.status === 'reading' ? '<span class="spin"></span> Reading the cards…' : j.status === 'matching' ? `<span class="spin"></span> Found ${j.cards.length} card${j.cards.length === 1 ? '' : 's'}, looking them up…` : j.status === 'error' ? `<span style="color:var(--bad)">${esc(j.err)}</span>` : `${j.cards.length} card${j.cards.length === 1 ? '' : 's'} found`}${j.note ? ' · ' + esc(j.note) : ''}</span></span></div>
+      ${j.cards.length ? `<ul class="pks">${j.cards.map((it, i) => row(j, it, i)).join('')}</ul>` : j.status === 'done' ? '<p class="small muted">No cards found in this photo. Lay them flat, face up, in good light.</p>' : ''}</div>`).join('')}
+    <div class="addbar"><button class="btn go big" id="phAdd" ${picked ? '' : 'disabled'}>${busy && !picked ? '<span class="spin"></span> Still reading…' : `Add ${picked} card${picked === 1 ? '' : 's'} to my collection`}</button><button class="btn ghost" id="phClear">Clear</button></div></div>`;
+}
+
 V.add = () => {
   const r = addState.res;
   return `<h2>Add cards</h2>
+  ${photoPanel()}
+  <h3 style="margin-top:26px">Or search</h3>
   <p class="lead">Type a Pokémon’s name, or the number printed at the bottom of the card, like <b>25/165</b> or <b>Pikachu 25/165</b>. Then tap the card that looks exactly like yours — the same picture matters, because the same Pokémon is printed many times.</p>
   <form id="sForm" class="row" style="margin-bottom:18px">
     <input type="search" id="sQ" value="${esc(addState.q)}" placeholder="Pikachu, or 58/102" style="flex:1 1 260px" aria-label="Card name or number" autocomplete="off">
@@ -678,7 +934,7 @@ function drawModal(c) {
       ${tr ? `<p class="note" style="margin-top:12px"><b>${tr.word === 'going up' ? '↗ Going up' : tr.word === 'going down' ? '↘ Going down' : '→ About the same'}</b> in Europe: on Cardmarket it sold for about ${euro(tr.a7)} on average this week and ${euro(tr.a30)} over the last month.${tr.small ? ' For a cheap card a few cents either way is normal, so that isn’t a real change.' : ''}</p>` : ''}
       <div class="row" style="margin-top:18px">
         ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
-             : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my binder</button>`}
+             : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my collection</button>`}
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
       </div>
     </div></div></div>`;
@@ -687,12 +943,13 @@ function drawModal(c) {
 function closeModal() { modalId = null; $('#modal').innerHTML = ''; }
 
 /* ---------- actions ---------- */
-function addCard(id, v) {
+function addCard(id, v, quiet) {
   const c = found.get(id) || db.wish[id] || (own(id) && own(id).c); if (!c) return;
+  const undo = quiet ? null : undoPoint();
   if (own(id)) own(id).q++;
   else db.cards[id] = { c, q: 1, v: v || versions(c)[0] || '', at: Date.now() };
   delete db.wish[id];
-  snapshot(); save(); toast(`Added ${c.name}`);
+  snapshot(); save(); if (!quiet) toast(`Added ${c.name}`, undo);
   const o = own(id); enrich(o.c).then(got => { if (got && own(id)) { snapshot(); save(); if (!modalId) render(); } });
 }
 function snapshot() {
@@ -776,10 +1033,25 @@ document.addEventListener('click', e => {
   if (t.dataset.cur) { db.cur.code = t.dataset.cur; save(); render(); return; }
   if (t.id === 'refresh') { refreshPrices(t); return; }
   if (t.id === 'export') { exportBackup(); return; }
+  if (t.id === 'phAdd') { photoAddAll(); return; }
+  if (t.id === 'phClear') { ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching'); render(); return; }
+  if (t.id === 'pkDel') { try { localStorage.removeItem(PKEY); } catch (e) {} render(); toast('Photo reader key removed from this device'); return; }
+  if (t.dataset.pho) { const [j, i, k] = t.dataset.pho.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = it.options[k]; it.status = 'found'; it.v = versionFor(it.card, it.g.finish); it.pick = true; render(); } return; }
+  if (t.dataset.phre) { const [j, i] = t.dataset.phre.split(':').map(Number); const it = phItem(j, i); if (it) { it.card = null; it.pick = false; it.status = 'choose'; render(); } return; }
+  if (t.dataset.phs) { addState.q = t.dataset.phs; addState.set = ''; runSearch(false); setTimeout(() => { const f = $('#sForm'); f && f.scrollIntoView({ behavior: 'smooth' }); }, 50); return; }
 });
-document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('filters') && small()) bf.open = e.target.open; }, true);
+document.addEventListener('toggle', e => { const c = e.target.classList; if (!c) return; if (c.contains('filters') && small()) bf.open = e.target.open; if (c.contains('keyd')) ph.open = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalId) closeModal(); });
-document.addEventListener('submit', e => { if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); } });
+function phItem(j, i) { const job = ph.jobs.find(x => x.id === j); return job && job.cards[i]; }
+document.addEventListener('submit', e => {
+  if (e.target.id === 'pkForm') {
+    e.preventDefault(); const v = $('#pkey').value.trim();
+    if (/^•+$/.test(v)) return;
+    if (!/^sk-ant-[A-Za-z0-9_-]{8,}$/.test(v)) { toast('That doesn’t look like a Claude API key (they start with sk-ant-).'); return; }
+    try { localStorage.setItem(PKEY, v); ph.open = false; toast('Photo reader is ready'); } catch (err) { toast('Couldn’t save the key on this device.'); }
+    render(); return;
+  }
+  if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); } });
 document.addEventListener('change', e => {
   const id = e.target.id;
   if (id === 'bSort') bf.sort = e.target.value; else if (id === 'bType') bf.type = e.target.value; else if (id === 'bSet') bf.set = e.target.value; else if (id === 'bTier') bf.tier = e.target.value;
@@ -787,10 +1059,13 @@ document.addEventListener('change', e => {
   else if (id === 'sSet') { addState.set = e.target.value; addState.q = $('#sQ').value; if (addState.q.trim()) runSearch(false); return; }
   else if (id === 'rate') { const r = parseFloat(e.target.value); if (r > 0.5 && r < 3) { db.cur.rate = r; save(); render(); } return; }
   else if (id === 'import') { if (e.target.files[0]) importBackup(e.target.files[0]); return; }
+  else if (id === 'snap' || id === 'pick') { const fs = e.target.files; if (fs && fs.length) photoFiles(fs); return; }
+  else if (e.target.dataset.pht) { const [j, i] = e.target.dataset.pht.split(':').map(Number); const it = phItem(j, i); if (it) { it.pick = e.target.checked; render(); } return; }
+  else if (e.target.dataset.phv) { const [j, i] = e.target.dataset.phv.split(':').map(Number); const it = phItem(j, i); if (it) { it.v = e.target.value; render(); } return; }
   else return;
   binderPage = 0; render();
 });
-document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } });
+document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } else if (e.target.id === 'sQ') addState.q = e.target.value; });
 let lastPer = matchMedia('(max-width:820px)').matches;
 window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
 
