@@ -1,5 +1,7 @@
 # Card Binder
 
+**Open it: https://evancarrigan85.github.io/card-binder/** (on a phone, add it to the home screen).
+
 A Pokémon card collection binder for a young collector. Search for a card by name or by the number printed on it
 (`58/102`), tap the one that matches, and it goes into the binder, shown nine to a page like a real binder.
 
@@ -48,12 +50,14 @@ The browser loads the official Anthropic SDK from `vendor/` (see [`vendor/README
 ## Run it
 
 Open `index.html` in a browser, or serve the folder (`python3 -m http.server`) and open http://localhost:8000.
-To host it, turn on GitHub Pages for this repository (Settings → Pages → deploy from the `main` branch).
+It is hosted by GitHub Pages from the `main` branch, so a push to `main` is live a minute or two later. The site holds
+no one's collection, key or photos: those stay in the browser of the device that uses it.
 
 ## Check it
 
 ```
 node test/check.cjs         # needs Playwright and the internet; prints "N passed, 0 failed"
+SITE=https://evancarrigan85.github.io/card-binder/ node test/check.cjs   # the same checks against the live site
 node test/live-reader.cjs   # one request to the real Claude API with a made-up key: free, proves the connection
 ```
 

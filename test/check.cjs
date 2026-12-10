@@ -1,5 +1,6 @@
 // The card library's failed attempts (which the page retries) show in the console as CORS errors and are not counted.
 // Card Binder checks: node test/check.cjs  (serves the folder itself; needs Playwright and the internet)
+// Against the live site instead: SITE=https://evancarrigan85.github.io/card-binder/ node test/check.cjs
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -12,7 +13,7 @@ const srv = http.createServer((q, r) => {
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(b); } });
 }).listen(0);
 (async () => {
-  const base = `http://localhost:${srv.address().port}/`;
+  const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
   const browser = await chromium.launch();
   for (const [label, opts] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const ctx = await browser.newContext(opts);
