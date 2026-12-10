@@ -150,7 +150,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
   </nav>
 </header>
 <main id="main"><p class="muted">Loading your binder…</p></main>
-<footer>Card facts, pictures and prices come from the free <a href="https://pokemontcg.io/">Pokémon TCG API</a>; prices are TCGplayer market prices (US dollars). Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
+<footer>Card facts and pictures come from the free <a href="https://pokemontcg.io/">Pokémon TCG API</a>; prices are TCGplayer market prices (US dollars), refreshed daily through the free, open <a href="https://tcgdex.dev/">TCGdex</a> API, which also gives the Cardmarket price trend. Your collection is saved only in this browser on this device — use “Save a backup” on the Value page. This is a fan-made tool, not made by or connected to The Pokémon Company or Nintendo.</footer>
 <div id="modal"></div>
 <script>
 {
@@ -192,8 +192,9 @@ function money(usd, approx) {
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 const memo = new Map();
-async function api(path) {
-  if (memo.has(path)) return memo.get(path);
+async function api(path, base = API) {
+  const key = base + path;
+  if (memo.has(key)) return memo.get(key);
   // The card library often answers a request with a server error and then the same request
   // correctly a moment later, so a failed or server-error answer is tried again a few times.
   const p = (async () => {
@@ -202,7 +203,7 @@ async function api(path) {
       if (i) await new Promise(r => setTimeout(r, 300 * i));
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
       try {
-        const r = await fetch(API + path, { signal: ctl.signal });
+        const r = await fetch(base + path, { signal: ctl.signal });
         if (r.ok) return await r.json();
         err = new Error('The card library answered ' + r.status);
         if (r.status < 500 && r.status !== 429) throw err;
@@ -211,8 +212,8 @@ async function api(path) {
     }
     throw err;
   })();
-  memo.set(path, p);
-  p.catch(() => memo.delete(path));
+  memo.set(key, p);
+  p.catch(() => memo.delete(key));
   return p;
 }
 const FIELDS = 'id,name,number,rarity,types,supertype,subtypes,set,images,tcgplayer,cardmarket,artist';
@@ -225,9 +226,72 @@ function slim(c) {
     sub: c.subtypes || [], artist: c.artist || '',
     set: { id: c.set.id, name: c.set.name, series: c.set.series, pt: c.set.printedTotal, t: c.set.total, date: c.set.releaseDate, sym: c.set.images && c.set.images.symbol },
     img: c.images && c.images.small, big: c.images && c.images.large,
-    p, url: c.tcgplayer && c.tcgplayer.url, pd: c.tcgplayer && c.tcgplayer.updatedAt,
+    p, url: c.tcgplayer && c.tcgplayer.url, pd: c.tcgplayer && c.tcgplayer.updatedAt && c.tcgplayer.updatedAt.replace(/\//g, '-'),
     cm: c.cardmarket && c.cardmarket.prices ? (c.cardmarket.prices.trendPrice || c.cardmarket.prices.averageSellPrice || null) : null
   };
+}
+
+/* ---------- second source: TCGdex ----------
+   pokemontcg.io (search, pictures, set lists) closed new sign-ups in 2026 and names Scrydex, a paid service,
+   as its successor. TCGdex is free, needs no key and refreshes TCGplayer and Cardmarket prices daily, so it
+   freshens the prices and adds Cardmarket's 1-, 7- and 30-day averages (the price trend). Its card ids differ
+   (sv06-038, not sv6-38): a set is matched by name, a card by its number, and a price is used only when the
+   card's name matches too. */
+const TDX = 'https://api.tcgdex.net/v2/en';
+const TDX_ALIAS = { base1: 'base1', hgss1: 'hgss1', hgss2: 'hgss2', hgss3: 'hgss3', hgss4: 'hgss4', fut20: 'fut2020', svp: 'svp', sve: 'sve', me55c: '30th-c' };
+const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+const numKey = n => { const s = String(n || '').toUpperCase(); return /^\d+$/.test(s) ? String(+s) : s.replace(/^([A-Z]+)0*(\d)/, '$1$2'); };
+let tdxSets = null;
+async function tdxSetId(set) {
+  if (TDX_ALIAS[set.id]) return TDX_ALIAS[set.id];
+  if (!tdxSets) {
+    const l = await api('/sets', TDX);
+    tdxSets = new Map(); for (const x of l) if (!/^(A\d|P-A|B\d)/.test(x.id)) tdxSets.set(norm(x.name), x.id); // leave out the Pocket app's sets
+  }
+  return tdxSets.get(norm(set.name)) || null;
+}
+async function tdxCard(c) {
+  const sid = await tdxSetId(c.set); if (!sid) return null;
+  const st = await api('/sets/' + encodeURIComponent(sid), TDX);
+  const hit = (st.cards || []).find(x => numKey(x.localId) === numKey(c.no));
+  if (!hit || norm(hit.name) !== norm(c.name)) return null;
+  return api('/cards/' + encodeURIComponent(hit.id), TDX);
+}
+const camel = k => k.replace(/-([a-z0-9])/g, (m, x) => x.toUpperCase());
+function applyTdx(c, d) {
+  const pr = d && norm(d.name) === norm(c.name) && d.pricing; if (!pr) return false;
+  let got = false;
+  const tp = pr.tcgplayer;
+  if (tp) {
+    const p = {};
+    for (const [k, v] of Object.entries(tp)) if (v && typeof v === 'object' && (v.marketPrice != null || v.midPrice != null || v.lowPrice != null))
+      p[camel(k)] = { m: v.marketPrice ?? null, lo: v.lowPrice ?? null, mid: v.midPrice ?? null, hi: v.highPrice ?? null };
+    if (Object.keys(p).length) { c.p = p; c.pd = String(tp.updated || '').slice(0, 10); c.via = 'TCGdex'; got = true; }
+  }
+  const cm = pr.cardmarket;
+  if (cm && (cm.avg30 || cm['avg30-holo'])) {
+    c.cmx = { a7: cm.avg7, a30: cm.avg30, h7: cm['avg7-holo'], h30: cm['avg30-holo'], d: String(cm.updated || '').slice(0, 10) };
+    if (cm.trend) c.cm = cm.trend;
+    got = true;
+  }
+  return got;
+}
+// Cardmarket keeps a card's own price and, for cards that also come as reverse holos, a second "holo" price for those.
+function trend(c, v) {
+  const x = c.cmx; if (!x) return null;
+  const rev = v === 'reverseHolofoil';
+  const a7 = rev ? x.h7 : x.a7, a30 = rev ? x.h30 : x.a30;
+  if (!a7 || !a30) return null;
+  const r = a7 / a30 - 1;
+  const small = Math.abs(a7 - a30) < 0.25; // a few cents up or down on a cheap card is not a trend
+  return { a7, a30, d: x.d, small, word: small || Math.abs(r) < 0.1 ? 'steady' : r > 0 ? 'going up' : 'going down' };
+}
+const euro = n => '€' + (+n).toFixed(2);
+async function enrich(c) {
+  try { const d = await tdxCard(c); return applyTdx(c, d); } catch (e) { return false; }
+}
+async function pool(items, n, fn) {
+  let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
 /* ---------- versions and prices ---------- */
@@ -258,7 +322,7 @@ const TIERS = {
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
   'Uncommon': [2, 'Black diamond ◆.'],
-  'Rare': [3, 'Black star ★, picture not shiny.'],
+  'Rare': [3, 'Black star ★. In older sets the picture isn’t shiny; from Scarlet & Violet (2023) on, every Rare has a shiny picture.'],
   'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
   'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
   'Classic Collection': [4, 'Reprints of famous older cards, made for anniversary sets (Celebrations, 2021; 30th Celebration, 2026).'],
@@ -506,7 +570,7 @@ V.value = () => {
   const median = each.length ? (each.length % 2 ? each[(each.length - 1) / 2] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2) : null;
   const rarest = all.slice().sort((a, b) => (tierOf(b.c.rarity) || 0.5) - (tierOf(a.c.rarity) || 0.5))[0];
   const oldest = all.slice().sort((a, b) => (a.c.set.date || '9').localeCompare(b.c.set.date || '9'))[0];
-  const dates = all.map(o => o.c.pd).filter(Boolean).sort();
+  const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
   return `<h2>What my collection is worth</h2>
   <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
   ${all.length ? `<div class="kpis">
@@ -584,12 +648,14 @@ async function openCard(id) {
   if (!c) return;
   drawModal(c);
   setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
+  if (c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
 }
 function drawModal(c) {
   const setList = modalSet;
   const o = own(c.id); const vs = versions(c);
   const v = (o && o.v) || (modalVer && vs.includes(modalVer) ? modalVer : vs[0]); const pr = priceOf(c, v); const pv = c.p && c.p[v];
   const t = TIERS[tierOf(c.rarity)];
+  const tr = trend(c, v);
   let how = '';
   if (setList) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
@@ -597,7 +663,7 @@ function drawModal(c) {
   }
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <button class="x" id="mClose" aria-label="Close">✕</button>
-    <div>${safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}">` : `<div class="big alt">${esc(c.name)}</div>`}</div>
+    <div>${safeUrl(c.big || c.img) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">` : `<div class="big alt">${esc(c.name)}</div>`}</div>
     <div>
       <h2 id="mTitle">${esc(c.name)}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
@@ -608,7 +674,8 @@ function drawModal(c) {
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}</dl>
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
-        <span class="small muted">${pv && pv.lo != null ? `Sells for ${money(pv.lo)} to ${money(pv.hi)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'price from ' + esc(c.pd) : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
+        <span class="small muted">${pv && pv.lo != null ? `Cheapest one for sale: ${money(pv.lo)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'TCGplayer price from ' + esc(String(c.pd).replace(/\//g, '-')) + (c.via ? ' via ' + esc(c.via) : '') : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
+      ${tr ? `<p class="note" style="margin-top:12px"><b>${tr.word === 'going up' ? '↗ Going up' : tr.word === 'going down' ? '↘ Going down' : '→ About the same'}</b> in Europe: on Cardmarket it sold for about ${euro(tr.a7)} on average this week and ${euro(tr.a30)} over the last month.${tr.small ? ' For a cheap card a few cents either way is normal, so that isn’t a real change.' : ''}</p>` : ''}
       <div class="row" style="margin-top:18px">
         ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
              : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my binder</button>`}
@@ -626,6 +693,7 @@ function addCard(id, v) {
   else db.cards[id] = { c, q: 1, v: v || versions(c)[0] || '', at: Date.now() };
   delete db.wish[id];
   snapshot(); save(); toast(`Added ${c.name}`);
+  const o = own(id); enrich(o.c).then(got => { if (got && own(id)) { snapshot(); save(); if (!modalId) render(); } });
 }
 function snapshot() {
   const v = Object.keys(db.cards).reduce((s, id) => s + valueOf(id), 0);
@@ -636,6 +704,7 @@ function snapshot() {
 async function refreshPrices(btn) {
   const ids = Object.keys(db.cards); if (!ids.length) return;
   btn.disabled = true; let done = 0, missed = 0;
+  memo.clear();
   try {
     for (let i = 0; i < ids.length; i += 40) {
       const chunk = ids.slice(i, i + 40);
@@ -646,6 +715,10 @@ async function refreshPrices(btn) {
         for (const c of d.data) if (db.cards[c.id]) { db.cards[c.id].c = slim(c); done++; }
       } catch (e) { missed += chunk.length; }
     }
+    let fresh = 0;
+    btn.innerHTML = `<span class="spin"></span> Getting today’s prices…`;
+    await pool(ids, 4, async id => { const o = db.cards[id]; if (o && await enrich(o.c)) fresh++; });
+    if (fresh > done) { missed = Math.max(0, missed - (fresh - done)); done = fresh; }
     snapshot(); save();
     toast(missed ? `Prices checked for ${done} card${done === 1 ? '' : 's'}; ${missed} couldn’t be reached — try again later` : `Prices checked for ${done} card${done === 1 ? '' : 's'}`);
   } catch (e) { toast('Could not reach the card library. Try again later.'); }

@@ -9,8 +9,11 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
 - **Rarity guide:** what every rarity symbol means, and how many of each rarity a set really has.
 
-It is one file, `index.html`, with no build step. Card facts, pictures and TCGplayer market prices come from the free
-[Pokémon TCG API](https://pokemontcg.io/). The collection is saved in the browser on that device only (`localStorage`);
+It is one file, `index.html`, with no build step. Card facts and pictures come from the free
+[Pokémon TCG API](https://pokemontcg.io/); prices are refreshed daily from the free [TCGdex](https://tcgdex.dev/) API
+(TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price trend). The Pokémon TCG API is
+deprecated (existing keys end 1 March 2027), so search should move to TCGdex before then — see
+[`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and what was tested. The collection is saved in the browser on that device only (`localStorage`);
 **Value → Save a backup** downloads it as a file, and **Load a backup** brings it back.
 
 ## Run it
