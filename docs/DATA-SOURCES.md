@@ -15,7 +15,9 @@ with the look of McDonald's Happy Meal promos), and **neither source has it**: p
 is 2022 (`mcd22`), TCGdex's is 2024 (`2024sv`, printed `MCD24`). Promo and special-product sets lag behind the main
 sets, which both had up to Delta Reign (6 Nov 2026). The app adds such a card as printed — name, number, set code,
 no picture, price or rarity — and **Refresh prices** looks for it again each time, swapping in the real card once a
-library has it. Moving search to TCGdex would cover 2023 and 2024 promos that pokemontcg.io lacks.
+library has it. TCGdex does list the 2023 and 2024 McDonald's sets that pokemontcg.io lacks, but only by name and
+number: its 2024 Eevee (`2024sv-13`) has no picture, no price and rarity "None". So a TCGdex fallback would add little
+for these cards today, and was not built.
 
 **Plan:** before March 2027, move search, pictures and set lists to TCGdex as well, so the app has no source that
 might close. Scrydex is the paid alternative if TCGdex ever falls short.
