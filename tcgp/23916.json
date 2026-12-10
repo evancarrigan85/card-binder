@@ -43,7 +43,7 @@
 ["043/054","Druddigon",603219,"Common",{"1stEdition":[1.5,1,2.17]}],
 ["044/054","Aipom",603205,"Common",{"1stEdition":[1.98,1.98,2]}],
 ["045/054","Ambipom",603206,"Common",{"1stEdition":[2.5,1.49,1.98]}],
-["046/054","Fletchling",603221,"Common",{"unlimited":[0.25,2,3.5],"1stEdition":[1.13,1,1.97]}],
+["046/054","Fletchling",603221,"Common",{"unlimited":[0.25,2,null],"1stEdition":[1.13,1,1.97]}],
 ["047/054","Fletchinder",603220,"Common",{"1stEdition":[1.99,1.98,1.99]}],
 ["048/054","Talonflame",603256,"Uncommon",{"1stEdition":[1.97,1.25,1.97]}],
 ["049/054","Armor Fossil Shieldon",603208,"Common",{"1stEdition":[null,0.98,0.99]}],

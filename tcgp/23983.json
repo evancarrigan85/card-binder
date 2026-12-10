@@ -26,7 +26,7 @@
 ["026/039","Snorlax",606215,"None",{}],
 ["027/039","Miltank",606203,"None",{}],
 ["028/039","Skitty",606213,"None",{}],
-["029/039","Bidoof",606182,"None",{"normal":[5,99.99,99.99]}],
+["029/039","Bidoof",606182,"None",{"normal":[5,null,null]}],
 ["030/039","Bunnelby",606185,"None",{"normal":[null,3,3.5]}],
 ["031/039","Fletchling",606193,"None",{"normal":[null,0.5,1.95]}],
 ["032/039","Furfrou",606196,"None",{"normal":[null,0.85,0.85]}],

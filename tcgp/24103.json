@@ -23,7 +23,7 @@
 ["023/106","Slowbro",611872,"Holo Rare",{"1stEditionHolofoil":[null,30,35],"unlimitedHolofoil":[44.95,53.6,53.6]}],
 ["024/106","Jynx",611886,"Rare",{}],
 ["025/106","Vaporeon",611877,"Holo Rare",{"1stEditionHolofoil":[35,60,60],"unlimitedHolofoil":[29.99,69.99,69.99]}],
-["026/106","Feraligatr",611863,"Holo Rare",{"unlimitedHolofoil":[10,199.99,199.99]}],
+["026/106","Feraligatr",611863,"Holo Rare",{"unlimitedHolofoil":[10,null,null]}],
 ["027/106","Politoed ex",611900,"Holo Rare",{"unlimitedHolofoil":[45,85,92.5]}],
 ["028/106","Corsola",611880,"Rare",{}],
 ["029/106","Remoraid",611845,"Common",{"1stEdition":[5,5,5],"unlimited":[3.93,3,3.63]}],
@@ -102,5 +102,5 @@
 ["102/106","Curse Powder",611909,"Uncommon",{"1stEdition":[null,4.99,5.5]}],
 ["103/106","Fluffy Berry",611912,"Uncommon",{"1stEdition":[null,2.99,7.99],"unlimited":[1,4,5.98]}],
 ["104/106","Protective Orb",611917,"Uncommon",{"1stEdition":[null,3,4.5],"unlimited":[null,0.25,0.25]}],
-["105/106","Cyclone Energy",611910,"Uncommon",{"1stEdition":[1.99,1,1],"unlimited":[0.25,4.99,4.99]}],
+["105/106","Cyclone Energy",611910,"Uncommon",{"1stEdition":[1.99,1,1],"unlimited":[0.25,null,null]}],
 ["106/106","Warp Energy",611936,"Uncommon",{"unlimited":[null,2.5,4.75],"1stEdition":[1.99,1,1]}]]}

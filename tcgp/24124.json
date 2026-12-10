@@ -46,7 +46,7 @@
 ["046/080","Geodude",612823,"Common",{"unlimited":[1.21,1.2,1.61],"1stEdition":[2.5,1.95,2.5]}],
 ["047/080","Graveler",612857,"Rare",{"1stEdition":[null,3.5,3.5]}],
 ["048/080","Golem ex",612875,"Holo Rare",{"1stEditionHolofoil":[null,50,50]}],
-["049/080","Onix",612832,"Common",{"unlimited":[0.25,1,3],"1stEdition":[null,1,3.5]}],
+["049/080","Onix",612832,"Common",{"unlimited":[0.25,1,null],"1stEdition":[null,1,3.5]}],
 ["050/080","Swampert ex",612873,"Holo Rare",{"1stEditionHolofoil":[199.99,200,260],"unlimitedHolofoil":[null,280,280]}],
 ["051/080","Anorith",612863,"Rare",{"1stEdition":[null,4,4]}],
 ["052/080","Team Magma's Rhyhorn",612894,"Uncommon",{"unlimited":[8,5,7],"1stEdition":[9.5,3,5]}],

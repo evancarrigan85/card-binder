@@ -36,7 +36,7 @@
 ["036/070","Galarian Sirfetch'd",570401,"Uncommon",{"normal":[0.17,0.08,0.25]}],
 ["037/070","Galarian Zapdos V",570402,"Double Rare",{"holofoil":[0.7,0.49,0.72]}],
 ["038/070","Roggenrola",570403,"Common",{"normal":[0.22,0.15,0.25]}],
-["039/070","Boldore",570404,"Common",{"normal":[0.01,0.01,0.15]}],
+["039/070","Boldore",570404,"Common",{"normal":[0.01,0.01,null]}],
 ["040/070","Gigalith",570405,"Uncommon",{"normal":[0.05,0.05,0.21]}],
 ["041/070","Galarian Yamask",570406,"Common",{"normal":[0.09,0.07,0.22]}],
 ["042/070","Galarian Runerigus",570407,"Rare",{"holofoil":[0.41,0.08,0.4]}],

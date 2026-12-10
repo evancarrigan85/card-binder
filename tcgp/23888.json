@@ -96,7 +96,7 @@
 ["096/131","Lickitung",599312,"None",{}],
 ["097/131","Chansey",599313,"None",{"normal":[2.19,2.19,2.85]}],
 ["098/131","Kangaskhan",599314,"None",{"normal":[1,1.49,1.5]}],
-["099/131","Rayquaza",599315,"None",{"normal":[8,10,130]}],
+["099/131","Rayquaza",599315,"None",{"normal":[8,10,null]}],
 ["100/131","Bouffalant",599316,"None",{"normal":[null,3.29,3.79]}],
 ["101/131","Oranguru",599317,"None",{"normal":[null,1.25,1.6]}],
 ["102/131","Type: Null",599318,"None",{"normal":[null,1.25,1.25]}],

@@ -1,6 +1,6 @@
 {"id":23934,"lang":"ja","name":"Battle Theme Deck: Victini","c":[["001/021","Victini",604656,"None",{"holofoil":[10.62,20,20]}],
 ["002/021","Pansear",604657,"None",{"normal":[1,1,1.1]}],
-["003/021","Simisear",604658,"None",{"holofoil":[0.99,4.5,11]}],
+["003/021","Simisear",604658,"None",{"holofoil":[0.99,4.5,null]}],
 ["004/021","Larvesta",604659,"None",{"normal":[3.99,2,2.5]}],
 ["005/021","Blitzle",604660,"None",{"normal":[1.25,1.2,2.25]}],
 ["006/021","Emolga",604661,"None",{"normal":[8.97,4.98,7.47]}],

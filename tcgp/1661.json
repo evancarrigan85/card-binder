@@ -50,7 +50,7 @@
 ["50/162","Raichu BREAK",107169,"Rare BREAK",{"holofoil":[37.43,14,30.01]}],
 ["51/162","Magnemite (51)",107170,"Common",{"normal":[0.23,0.01,0.24],"reverseHolofoil":[0.66,0.3,0.67]}],
 ["52/162","Magnemite (52)",107171,"Common",{"normal":[0.23,0.05,0.23],"reverseHolofoil":[0.6,0.2,0.58]}],
-["53/162","Magneton",107172,"Uncommon",{"normal":[0.29,0.15,0.35],"reverseHolofoil":[3.81,1.88,64.99]}],
+["53/162","Magneton",107172,"Uncommon",{"normal":[0.29,0.15,0.35],"reverseHolofoil":[3.81,1.88,null]}],
 ["54/162","Magnezone",107173,"Holo Rare",{"holofoil":[1.07,0.25,0.94],"reverseHolofoil":[1.27,0.7,1.23]}],
 ["55/162","Raikou",107174,"Holo Rare",{"holofoil":[4.49,1.74,2.94],"reverseHolofoil":[3.69,2,3]}],
 ["56/162","Stunfisk",107175,"Uncommon",{"normal":[0.23,0.02,0.23],"reverseHolofoil":[0.44,0.15,0.44]}],

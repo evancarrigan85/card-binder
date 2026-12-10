@@ -11,7 +11,7 @@
 ["006/023","Scorbunny (Mirror Holofoil)",646970,"None",{"holofoil":[null,12.49,12.49]}],
 ["007/023","Raboot",595492,"None",{"normal":[5,3.15,6],"holofoil":[5,3.5,4.75]}],
 ["007/023","Raboot (Mirror Holofoil)",646977,"None",{"holofoil":[null,6.49,6.64]}],
-["008/023","Cinderace",595493,"None",{"normal":[0.21,2,2.39],"holofoil":[null,3.14,6]}],
+["008/023","Cinderace",595493,"None",{"normal":[0.21,2,null],"holofoil":[null,3.14,6]}],
 ["008/023","Cinderace (Mirror Holofoil)",646978,"None",{"holofoil":[null,24.49,24.49]}],
 ["009/023","Sizzlipede",595494,"None",{"normal":[6,10,12.5]}],
 ["009/023","Sizzlipede (Mirror Holofoil)",646979,"None",{"holofoil":[8.59,8.59,8.59]}],

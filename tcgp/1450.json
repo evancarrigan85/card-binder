@@ -3,7 +3,7 @@
 ["003/017","Luxray",86948,"Rare",{"normal":[23.35,18.87,29.99],"holofoil":[34.95,32.15,172.07]}],
 ["004/017","Probopass",88376,"Rare",{"normal":[6.04,0.51,7.16],"holofoil":[6.54,3.24,6.27]}],
 ["005/017","Yanmega",90691,"Rare",{"normal":[4.64,2.49,4.79],"holofoil":[5.61,3.5,5]}],
-["006/017","Cherrim",84253,"Uncommon",{"normal":[13.41,39.42,89.42],"reverseHolofoil":[14.09,59.22,142.51]}],
+["006/017","Cherrim",84253,"Uncommon",{"normal":[13.41,39.42,89.42],"reverseHolofoil":[14.09,59.22,null]}],
 ["007/017","Carnivine",84100,"Uncommon",{"normal":[6.16,2.99,6],"reverseHolofoil":[3.15,2.85,4]}],
 ["008/017","Luxio",86941,"Uncommon",{"normal":[9.7,10,13.64],"holofoil":[14.46,11.08,13.04]}],
 ["009/017","Night Maintenance",87752,"Uncommon",{"normal":[3.05,2.43,3.09]}],

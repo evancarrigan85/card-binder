@@ -86,7 +86,7 @@
 ["86/100","Energy Search",85244,"Common",{"normal":[0.18,0.03,0.22],"reverseHolofoil":[6.51,3.99,7.99]}],
 ["87/100","Potion",88341,"Common",{"normal":[0.18,0.01,0.23],"reverseHolofoil":[12.42,2.27,6.96]}],
 ["88/100","Double Rainbow Energy",84893,"Rare",{"normal":[5.71,3.49,5.44],"reverseHolofoil":[12.83,5.75,7.23]}],
-["89/100","Aggron ex",83484,"Ultra Rare",{"holofoil":[78.23,700,799.94]}],
+["89/100","Aggron ex",83484,"Ultra Rare",{"holofoil":[78.23,700,null]}],
 ["90/100","Blaziken ex",83913,"Ultra Rare",{"holofoil":[187.5,190.03,349.99]}],
 ["91/100","Delcatty ex",84744,"Ultra Rare",{"holofoil":[117.09,100,119.99]}],
 ["92/100","Exploud ex",85375,"Ultra Rare",{"holofoil":[78.77,48,59.99]}],

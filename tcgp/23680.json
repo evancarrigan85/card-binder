@@ -8,7 +8,7 @@
 ["008/051","Magikarp",573473,"Common",{"normal":[7.75,10,11.27]}],
 ["009/051","Gyarados",573474,"Rare",{"holofoil":[8.66,8.99,8.99]}],
 ["010/051","Panpour",573475,"Common",{"normal":[0.35,0.21,1.7]}],
-["011/051","Simipour",573476,"Common",{"normal":[0.35,2,3.75]}],
+["011/051","Simipour",573476,"Common",{"normal":[0.35,2,null]}],
 ["012/051","Bruxish",573477,"Uncommon",{"normal":[0.35,0.99,1.2]}],
 ["013/051","Pikachu",573478,"Common",{"normal":[null,5,12.98]}],
 ["014/051","Raichu",573479,"Rare",{"holofoil":[4.5,3.5,4.74]}],

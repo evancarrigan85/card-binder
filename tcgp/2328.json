@@ -158,7 +158,7 @@
 ["158/214","Miltank",178979,"Rare",{"normal":[0.83,0.68,0.96],"reverseHolofoil":[5.14,3.75,5.99]}],
 ["159/214","Lugia GX",178980,"Ultra Rare",{"holofoil":[60.52,40.11,68.99]}],
 ["160/214","Ho-Oh",178983,"Rare",{"reverseHolofoil":[5.01,1.4,5],"normal":[1.3,0.71,1.34]}],
-["161/214","Kecleon (161)",178984,"Uncommon",{"normal":[0.3,0.15,0.32],"reverseHolofoil":[1.6,11.25,19.56]}],
+["161/214","Kecleon (161)",178984,"Uncommon",{"normal":[0.3,0.15,0.32],"reverseHolofoil":[1.6,11.25,null]}],
 ["162/214","Kecleon (162)",178985,"Uncommon",{"normal":[0.31,0.2,0.34],"reverseHolofoil":[4.64,1.27,5]}],
 ["163/214","Pikipek (163)",178986,"Common",{"reverseHolofoil":[0.4,0.1,0.4],"normal":[0.17,0.04,0.21]}],
 ["164/214","Pikipek (164)",178987,"Common",{"reverseHolofoil":[0.38,0.1,0.38],"normal":[0.14,0.05,0.2]}],

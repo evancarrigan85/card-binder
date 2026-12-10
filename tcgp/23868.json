@@ -6,7 +6,7 @@
 ["006/031","Salandit",596337,"None",{"normal":[2,2,5]}],
 ["007/031","Salazzle",596338,"None",{"normal":[0.5,0.21,0.5]}],
 ["008/031","Tapu Lele GX",596339,"None",{"normal":[1.8,1,1.84]}],
-["009/031","Cosmog",596340,"None",{"normal":[0.5,8,8]}],
+["009/031","Cosmog",596340,"None",{"normal":[0.5,null,null]}],
 ["010/031","Umbreon & Darkrai GX",596341,"None",{"holofoil":[41.99,29.39,44.5]}],
 ["011/031","Alolan Grimer",596342,"None",{"normal":[3,8,8]}],
 ["012/031","Murkrow",596343,"None",{"normal":[1.24,6,7]}],
@@ -15,11 +15,11 @@
 ["015/031","Weavile GX",596346,"None",{"holofoil":[3.78,3,3.87]}],
 ["016/031","Hoopa",596347,"None",{"normal":[3.32,3.32,8]}],
 ["017/031","Ultra Ball",596348,"None",{"normal":[null,0.21,0.21]}],
-["018/031","Cherish Ball",596349,"None",{"normal":[0.47,0.5,9.25]}],
+["018/031","Cherish Ball",596349,"None",{"normal":[0.47,0.5,null]}],
 ["019/031","Pokegear 3.0",596350,"None",{"normal":[0.33,0.21,0.21]}],
 ["020/031","Switch",596351,"None",{"normal":[null,0.21,0.21]}],
 ["021/031","Max Potion",596352,"None",{}],
-["022/031","Mysterious Treasure",596353,"None",{"normal":[0.4,0.5,7.75]}],
+["022/031","Mysterious Treasure",596353,"None",{"normal":[0.4,0.5,null]}],
 ["023/031","Choice Band",596354,"None",{"normal":[null,0.35,1.19]}],
 ["024/031","Guzma",596355,"None",{"normal":[1.03,3,3.59]}],
 ["025/031","Cynthia",596356,"None",{"normal":[1.5,0.95,1.47]}],
@@ -28,4 +28,4 @@
 ["028/031","Lillie",596359,"None",{"normal":[null,1,2.49]}],
 ["029/031","Red's Challenge",596360,"None",{"normal":[null,1,1.99]}],
 ["030/031","Dark City",596361,"None",{}],
-["031/031","Double Colorless Energy",596362,"None",{"normal":[0.5,0.35,10]}]]}
+["031/031","Double Colorless Energy",596362,"None",{"normal":[0.5,0.35,null]}]]}

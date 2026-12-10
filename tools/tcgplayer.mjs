@@ -11,10 +11,16 @@
 //
 // It writes tcgp/sets.json, one line per set, and tcgp/<set>.json, its cards. Pictures are not copied: they are
 // TCGplayer's own (tcgplayer-cdn.tcgplayer.com/product/<id>_400w.jpg), which do send a CORS header.
-import { mkdir, writeFile, readdir, unlink } from 'node:fs/promises';
+//
+// The new copy is made in tcgp.new/ and checked (tools/tcgp-check.mjs) against the copy it would replace before it takes
+// its place: if anything is wrong — a set TCGplayer's answer left out, a card the page needs gone, a price that isn't
+// one — the old copy stays and it says why. A set TCGplayer really took down passes with --allow-drops.
+import { mkdir, writeFile, rm, rename } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkCopy } from './tcgp-check.mjs';
 
-const OUT = process.argv[2] || 'tcgp';
+const OUT = process.argv.slice(2).find(a => !a.startsWith('--')) || 'tcgp', NEW = OUT + '.new', OLD = OUT + '.old';
 const BASE = 'https://tcgcsv.com/tcgplayer';
 const LANGS = { 3: 'en', 85: 'ja' }; // TCGplayer's "Pokemon" and "Pokemon Japan"
 const HEADERS = { 'User-Agent': 'card-binder (a fan-made card binder page)', Accept: 'application/json' };
@@ -42,7 +48,7 @@ const ext = (p, k) => ((p.extendedData || []).find(e => e.name === k) || {}).val
 const ver = s => String(s || '').trim().replace(/ (\w)/g, (m, x) => x.toUpperCase()).replace(/^./, x => x.toLowerCase());
 const cents = n => (typeof n === 'number' && isFinite(n) ? Math.round(n * 100) / 100 : null);
 
-await mkdir(OUT, { recursive: true });
+await rm(NEW, { recursive: true, force: true }); await mkdir(NEW, { recursive: true });
 const sets = [];
 let cards = 0, priced = 0;
 for (const [cat, lang] of Object.entries(LANGS)) {
@@ -51,7 +57,9 @@ for (const [cat, lang] of Object.entries(LANGS)) {
     const [products, prices] = await Promise.all([get(`${cat}/${g.groupId}/products`), get(`${cat}/${g.groupId}/prices`)]);
     const by = new Map();
     for (const x of prices) {
-      const v = ver(x.subTypeName), m = cents(x.marketPrice), lo = cents(x.lowPrice), mid = cents(x.midPrice);
+      // an asking price more than ten times what the card sells for is a seller's placeholder (a $1,400 Vaporeon Star
+      // listed at $99,999.99), not a price: it is left out
+      const v = ver(x.subTypeName), m = cents(x.marketPrice), sane = p => (m != null && p != null && p > m * 10 ? null : p), lo = sane(cents(x.lowPrice)), mid = sane(cents(x.midPrice));
       if (!v || (m == null && lo == null && mid == null)) continue;
       if (!by.has(x.productId)) by.set(x.productId, {});
       by.get(x.productId)[v] = [m, lo, mid];
@@ -70,14 +78,23 @@ for (const [cat, lang] of Object.entries(LANGS)) {
     // a release date is stamped at midnight; a set stamped with the time of the last copy has none
     const date = /T00:00:00/.test(g.publishedOn || '') ? String(g.publishedOn).slice(0, 10) : '';
     sets.push([g.groupId, lang, String(g.abbreviation || '').trim(), String(g.name || '').trim(), date, list.length]);
-    await writeFile(join(OUT, `${g.groupId}.json`), JSON.stringify({ id: g.groupId, lang, name: g.name, c: list }).replace(/\}\],\[/g, '}],\n['));
+    await writeFile(join(NEW, `${g.groupId}.json`), JSON.stringify({ id: g.groupId, lang, name: g.name, c: list }).replace(/\}\],\[/g, '}],\n['));
   });
 }
 sets.sort((a, b) => a[1].localeCompare(b[1]) || b[4].localeCompare(a[4]) || a[0] - b[0]);
-// a set TCGplayer has taken down leaves no file behind
-const keep = new Set(sets.map(s => `${s[0]}.json`));
-for (const f of await readdir(OUT)) if (/^\d+\.json$/.test(f) && !keep.has(f)) await unlink(join(OUT, f));
-await writeFile(join(OUT, 'sets.json'), JSON.stringify({
+await writeFile(join(NEW, 'sets.json'), JSON.stringify({
   made: new Date().toISOString().slice(0, 10), from: 'TCGplayer, via tcgcsv.com', cols: ['id', 'lang', 'code', 'name', 'date', 'cards'], sets
 }).replace(/\],\[/g, '],\n['));
-console.log(`${sets.length} sets, ${cards} cards, ${priced} with a price → ${OUT}/`);
+console.log(`${sets.length} sets, ${cards} cards, ${priced} with a price`);
+const r = await checkCopy(NEW, { against: existsSync(join(OUT, 'sets.json')) ? OUT : null, allowDrops: process.argv.includes('--allow-drops') });
+for (const n of r.notes) console.log('note: ' + n);
+if (r.problems.length) {
+  for (const p of r.problems) console.log('PROBLEM: ' + p);
+  console.log(`The new copy is left in ${NEW}/ to look at; ${OUT}/ is unchanged.`);
+  process.exit(1);
+}
+// the checked copy takes the old one's place in one step (a set TCGplayer took down leaves no file behind)
+await rm(OLD, { recursive: true, force: true });
+if (existsSync(OUT)) await rename(OUT, OLD);
+await rename(NEW, OUT); await rm(OLD, { recursive: true, force: true });
+console.log(`checked, and now in ${OUT}/`);

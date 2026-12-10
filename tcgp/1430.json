@@ -3,7 +3,7 @@
 ["3/130","Electivire",85121,"Holo Rare",{"holofoil":[16.59,7.67,16.33],"reverseHolofoil":[12.76,4.68,12.43]}],
 ["4/130","Empoleon",85197,"Holo Rare",{"holofoil":[32.51,9.99,25.08],"reverseHolofoil":[12.15,10.38,13.71]}],
 ["5/130","Infernape",86274,"Holo Rare",{"holofoil":[31.13,6.88,30.03],"reverseHolofoil":[81.24,28.54,229.15]}],
-["6/130","Lucario",86873,"Holo Rare",{"holofoil":[63.93,100,653.46],"reverseHolofoil":[44.58,15,31.96]}],
+["6/130","Lucario",86873,"Holo Rare",{"holofoil":[63.93,100,null],"reverseHolofoil":[44.58,15,31.96]}],
 ["7/130","Luxray",86946,"Holo Rare",{"holofoil":[26.11,14.11,85.12],"reverseHolofoil":[28.93,15.55,19.74]}],
 ["8/130","Magnezone",87113,"Holo Rare",{"holofoil":[13.48,7.42,12.97],"reverseHolofoil":[10.25,5.93,9.01]}],
 ["9/130","Manaphy",87143,"Holo Rare",{"holofoil":[18.2,9.5,19],"reverseHolofoil":[5.98,4.17,6.72]}],

@@ -45,6 +45,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 8
 select,input[type=search],input[type=number],input[type=text]{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--page);padding:8px 12px;font-size:16px}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;color:var(--mute)}
 .panel{background:var(--page);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2.4vw,24px)}
+.bkdue{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px;background:#fff7d6;border-color:#f0d27a}
 .muted{color:var(--mute)}.small{font-size:14px}
 /* binder */
 .binder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--cover);padding:14px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -258,7 +259,24 @@ if (Object.keys(pics).some(id => !db.cards[id] && !db.wish[id])) { for (const id
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { toast('Could not save on this device — try “Save a backup”.'); }
-  badge();
+  badge(); askKeep();
+}
+/* A browser may clear what a site saved when it runs short of room, and Safari clears it once the site hasn't been opened
+   for a week or more of browsing. A site can ask to be kept: asked once a visit, after she has saved a card (some
+   browsers ask her first, so never on opening the page). Whether it agreed is only shown, never relied on. */
+let kept = null;
+if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { kept = p; }, () => {});
+function askKeep() {
+  if (kept || askKeep.done || !Object.keys(db.cards).length || !(navigator.storage && navigator.storage.persist)) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // only once she has done something here
+  askKeep.done = true; navigator.storage.persist().then(p => { kept = p; }, () => {});
+}
+// how many of her cards a backup doesn't have: each card added since, counted as many times as she has it
+const sinceBackup = () => Object.entries(db.cards).reduce((n, [id, o]) => n + Math.max(0, o.q - ((db.bk && db.bk.q && db.bk.q[id]) || 0)), 0);
+// a backup is due once she has five cards and none is saved, or five more than the last one and it is a week old
+function backupDue() {
+  const n = sinceBackup(); if (n < 5) return false;
+  return !db.bk || Date.now() - (+db.bk.t || 0) >= 7 * 864e5;
 }
 
 /* ---------- helpers ---------- */
@@ -284,7 +302,7 @@ function money(usd, approx) {
   const s = n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (approx ? '≈ ' : '') + (cad ? 'CA$' : 'US$') + s;
 }
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = (d = new Date()) => { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 /* ---------- the card library: TCGdex ----------
    Every card fact, picture, set list and price comes from TCGdex (tcgdex.dev): free and open, needs no key, and
@@ -619,10 +637,16 @@ function tpPut(c, r, s) {
   if (Object.keys(p).length && (c.tpPr || !hasPrice(c))) { c.p = p; c.pd = s.made; c.via = 'tcgcsv.com'; c.tpPr = 1; }
   if (!safeUrl(c.url)) c.url = 'https://www.tcgplayer.com/product/' + r[2];
 }
+// Only when one set can be it: a code can be several sets' (BST is Battle Styles and EX Battle Stadium; 19 sets of
+// promos, jumbo cards and deck cards are all PR), and the same number, size and name can be in two of them (a Slowking
+// 21/122 in two). Then she gets no picture or price rather than a guess, unless it was found in one of them before.
 async function tpFill(c) {
   if (!tpWants(c)) return false;
   try {
-    for (const s of await tpSetsFor(c)) { const r = tpPick((await getJSON(TPL + s.id + '.json')).c, c); if (r) { tpPut(c, r, s); return true; } }
+    const hits = [];
+    for (const s of await tpSetsFor(c)) { const r = tpPick((await getJSON(TPL + s.id + '.json')).c, c); if (r) { hits.push([r, s]); if (s.id === c.tps) break; } }
+    const one = hits.find(([, s]) => s.id === c.tps) || (hits.length === 1 && hits[0]);
+    if (one) { tpPut(c, one[0], one[1]); return true; }
   } catch (e) {}
   return false;
 }
@@ -898,8 +922,9 @@ V.binder = () => {
     return `<div class="leaf">${l.map(r => r.items ? [0, 1, 2].map(i => pocket(r.items[i])).join('') : `<div class="sec${r.more ? ' more' : ''}">${r.label}</div>`).join('')}<span class="pg">page ${binderPage * spread + k + 1}</span></div>`; };
   const types = [...new Set(all.map(o => kind(o.c)))].sort();
   const sets = [...new Map(all.map(o => [o.c.set.id, o.c.set])).values()].sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
-  const qty = all.reduce((s, o) => s + o.q, 0);
-  return `<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${money(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
+  const qty = all.reduce((s, o) => s + o.q, 0), bkn = sinceBackup();
+  const due = backupDue() ? `<div class="panel bkdue"><p class="small" style="margin:0">${db.bk ? `<b>${bkn} cards since your last backup.</b>` : '<b>No backup yet.</b>'} Your binder is saved only in this browser, so save a backup file now and then.</p><button class="btn" id="export">⬇ Save a backup</button></div>` : '';
+  return `${due}<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${money(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
   <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>▸ Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'set') ? ' (on)' : ''}</summary><div class="tools">
     <label class="f">Order<select id="bSort">${ORDERS.map(([k, n]) => `<option value="${k}" ${bf.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="f">Type<select id="bType"><option value="">All types</option>${types.map(t => `<option ${bf.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -1646,7 +1671,8 @@ V.value = () => {
     <div class="panel"><h3>Money</h3><p class="small muted">Prices come in US dollars. Show them in Canadian dollars instead?</p>
       <div class="seg" role="group" aria-label="Currency">${['USD', 'CAD'].map(k => `<button data-cur="${k}" aria-pressed="${db.cur.code === k}">${k === 'USD' ? 'US dollars' : 'Canadian dollars'}</button>`).join('')}</div>
       ${db.cur.code === 'CAD' ? `<label class="f" style="margin-top:10px">1 US dollar = how many Canadian dollars? (check today’s rate)<input type="number" id="rate" step="0.01" min="0.5" max="3" value="${esc(db.cur.rate)}" style="max-width:140px"></label>` : ''}</div>
-    <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder, and any pictures you added of your own cards, live only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose them.</p>
+    <div class="panel"><h3>Save a backup</h3><p class="small muted">Your binder, and any pictures you added of your own cards, live only in this browser. Save a backup file now and then, so a cleared browser or a new device doesn’t lose them. (Some browsers clear what a site saved if it isn’t opened for a week or more: Safari does.)</p>
+      <p class="small" id="bkWhen">${db.bk ? `Last backup: ${longDate(today(new Date(+db.bk.t)))}${sinceBackup() ? ` · ${sinceBackup()} card${sinceBackup() === 1 ? '' : 's'} added since` : ' · nothing added since'}` : 'No backup saved yet.'}${kept ? ' This browser has agreed to keep your binder.' : ''}</p>
       <div class="row"><button class="btn" id="export">⬇ Save a backup</button><label class="btn" for="import" style="cursor:pointer">⬆ Load a backup</label><input type="file" id="import" accept="application/json,.json" hidden></div></div>
   </div>`;
 };
@@ -1954,10 +1980,12 @@ async function refreshPrices(btn) {
   render();
 }
 function exportBackup() {
+  db.bk = { t: Date.now(), q: Object.fromEntries(Object.entries(db.cards).map(([id, o]) => [id, o.q])) }; save();
   const keep = {}; for (const id of Object.keys(pics)) if ((db.cards[id] || db.wish[id]) && mine(id)) keep[id] = pics[id];
   const blob = new Blob([JSON.stringify(Object.assign({}, db, Object.keys(keep).length ? { pics: keep } : {}), null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `card-binder-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  render();
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -2098,7 +2126,8 @@ let lastPer = matchMedia('(max-width:820px)').matches;
 window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
 
 lastView = route().join('-');
-window.cardBinder = Object.freeze({ matchGuess }); // for the checks (test/check.cjs): how a reading from a photo is matched
+// for the checks (test/check.cjs): how a reading from a photo is matched, and what TCGplayer's list gives a card added as printed
+window.cardBinder = Object.freeze({ matchGuess, tpMatch: async (g, tps) => { const c = asWritten(g); if (tps) c.tps = tps; return await tpFill(c) ? { tp: c.tp, tps: c.tps } : null; } });
 render();
 loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
 }

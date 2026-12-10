@@ -19,7 +19,7 @@
 ["019/031","Switch",596587,"None",{"normal":[null,0.4,1.2]}],
 ["020/031","Pokemon Catcher",596588,"None",{"normal":[null,2,2]}],
 ["021/031","Misty's Water Command",596589,"None",{"holofoil":[null,17.99,24.99]}],
-["022/031","Misty's Determination",596590,"None",{"normal":[0.05,0.4,3.2]}],
+["022/031","Misty's Determination",596590,"None",{"normal":[0.05,0.4,null]}],
 ["023/031","Cynthia",596591,"None",{"normal":[null,8,14]}],
 ["024/031","Brock's Grit",596592,"None",{"normal":[null,40,40]}],
 ["025/031","Brock's Training",596593,"None",{"holofoil":[null,50,50]}],

@@ -14,7 +14,7 @@
 ["14/135","Moltres EX (Team Plasma)",87568,"Ultra Rare",{"holofoil":[26.11,7.99,22.52]}],
 ["15/135","Chimchar",84291,"Common",{"normal":[0.29,0.09,0.29],"reverseHolofoil":[3.19,1.37,3.3]}],
 ["16/135","Monferno",87573,"Uncommon",{"normal":[0.42,0.1,0.4],"reverseHolofoil":[3.34,2.3,3.34]}],
-["17/135","Infernape (Team Plasma)",86278,"Holo Rare",{"holofoil":[13.44,8.07,19.78],"reverseHolofoil":[21.95,130,253.98]}],
+["17/135","Infernape (Team Plasma)",86278,"Holo Rare",{"holofoil":[13.44,8.07,19.78],"reverseHolofoil":[21.95,130,null]}],
 ["18/135","Victini EX",90350,"Ultra Rare",{"holofoil":[13.78,8.95,14.74]}],
 ["19/135","Pansear",87944,"Common",{"normal":[0.3,0.12,0.29],"reverseHolofoil":[0.83,0.25,0.75]}],
 ["20/135","Simisear",89229,"Uncommon",{"normal":[0.32,0.1,0.32],"reverseHolofoil":[0.9,0.65,1]}],
@@ -133,6 +133,6 @@
 ["133/135","Cobalion EX (133 Full Art)",84383,"Ultra Rare",{"holofoil":[63.86,34,65.74]}],
 ["134/135","Lugia EX (Team Plasma) (134 Full Art)",86916,"Ultra Rare",{"holofoil":[3010.39,2449.94,2944.02]}],
 ["135/135","Colress (Team Plasma) (135 Full Art)",84390,"Ultra Rare",{"holofoil":[90.91,53.11,90]}],
-["136/135","Charizard",84193,"Secret Rare",{"holofoil":[499,1700,15874]}],
+["136/135","Charizard",84193,"Secret Rare",{"holofoil":[499,1700,null]}],
 ["137/135","Blastoise",83897,"Secret Rare",{"holofoil":[1099.98,1099.98,3262.55]}],
 ["138/135","Random Receiver",88574,"Ultra Rare",{"holofoil":[38.84,21,39.62]}]]}

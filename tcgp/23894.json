@@ -19,7 +19,7 @@
 ["019/053","Thundurus",600891,"Rare",{"1stEditionHolofoil":[5.99,3.42,5.62],"unlimitedHolofoil":[null,5.49,7.77]}],
 ["020/053","Zekrom",600897,"Rare",{"1stEditionHolofoil":[4.02,2.66,2.66],"unlimitedHolofoil":[null,9.99,14.99]}],
 ["021/053","Venipede",600894,"Common",{"unlimited":[2,2,2],"1stEdition":[null,3.67,4.33]}],
-["022/053","Whirlipede",600896,"Uncommon",{"unlimited":[0.25,2.49,4],"1stEdition":[1.99,3,3.09]}],
+["022/053","Whirlipede",600896,"Uncommon",{"unlimited":[0.25,2.49,null],"1stEdition":[1.99,3,3.09]}],
 ["023/053","Scolipede",600881,"Uncommon",{"1stEdition":[3,1.99,2.74],"unlimited":[0.75,0.72,2.49]}],
 ["024/053","Sigilyph",600884,"Common",{"1stEdition":[3,2.97,4.99],"unlimited":[2,3,3.45]}],
 ["025/053","Solosis",600888,"Common",{"1stEdition":[1.25,2.99,3.49],"unlimited":[2.48,2,3]}],

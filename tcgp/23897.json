@@ -42,7 +42,7 @@
 ["042/052","Bisharp",601057,"Rare",{"unlimitedHolofoil":[null,5,6],"1stEditionHolofoil":[1.95,1.95,4.9]}],
 ["043/052","Jigglypuff",601079,"Common",{"1stEdition":[4,2.46,4]}],
 ["044/052","Wigglytuff",601108,"Common",{"1stEdition":[1.25,1.4,4],"unlimited":[3,3,3]}],
-["045/052","Regigigas EX",601096,"Rare",{"1stEditionHolofoil":[2.99,5.99,7],"unlimitedHolofoil":[4.99,10009.58,10009.58]}],
+["045/052","Regigigas EX",601096,"Rare",{"1stEditionHolofoil":[2.99,5.99,7],"unlimitedHolofoil":[4.99,null,null]}],
 ["046/052","Pidove",601091,"Common",{"1stEdition":[1.37,1.39,2],"unlimited":[null,2.5,2.59]}],
 ["047/052","Tranquill",601102,"Common",{"1stEdition":[0.35,0.35,1],"unlimited":[null,1.5,1.72]}],
 ["048/052","Unfezant",601103,"Uncommon",{"unlimited":[null,4,4.22],"1stEdition":[4,2.5,3.05]}],

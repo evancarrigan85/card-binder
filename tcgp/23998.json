@@ -42,7 +42,7 @@
 ["042/096","Dustox",607070,"Rare",{"1stEdition":[3.23,2.49,4.49],"unlimited":[1.95,2.2,2.63]}],
 ["043/096","Ralts",607035,"Common",{"1stEdition":[2.95,3.5,4],"unlimited":[2.34,3,3.75]}],
 ["044/096","Kirlia",607098,"Uncommon",{"unlimited":[1.25,2,2],"1stEdition":[3,3,4.99]}],
-["045/096","Gardevoir",607054,"Holo Rare",{"unlimitedHolofoil":[35,26.95,63.47],"1stEditionHolofoil":[3.68,25,40.5]}],
+["045/096","Gardevoir",607054,"Holo Rare",{"unlimitedHolofoil":[35,26.95,63.47],"1stEditionHolofoil":[3.68,25,null]}],
 ["046/096","Seviper",607103,"Uncommon",{"1stEdition":[null,2.44,3],"unlimited":[2,1.5,3]}],
 ["047/096","Shuppet",607037,"Common",{"1stEdition":[1,2,3],"unlimited":[1.5,1.5,2]}],
 ["048/096","Banette",607063,"Rare",{"1stEdition":[18.8,12.99,16.5]}],

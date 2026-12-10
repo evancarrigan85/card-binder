@@ -24,7 +24,7 @@
 ["024/078","Natu",603848,"Common",{"unlimited":[2,1.5,1.5],"1stEdition":[3,2,3]}],
 ["025/078","Xatu",603894,"Common",{"1stEdition":[1.33,0.75,1]}],
 ["026/078","Shuppet",603864,"Common",{"1stEdition":[1.84,1.65,1.65]}],
-["027/078","Banette",603811,"Uncommon",{"1stEdition":[2,2,2],"unlimited":[2.1,23.99,23.99]}],
+["027/078","Banette",603811,"Uncommon",{"1stEdition":[2,2,2],"unlimited":[2.1,null,null]}],
 ["028/078","Banette",603812,"Uncommon",{"1stEdition":[3.25,3.25,3.67]}],
 ["029/078","Deoxys",603815,"Rare",{"1stEditionHolofoil":[12.79,14,14.75]}],
 ["030/078","Gallade EX",603833,"Double Rare",{"unlimitedHolofoil":[null,3,6.5],"1stEditionHolofoil":[9,4,10.99]}],

@@ -1,0 +1,16 @@
+{
+  "name": "card-binder",
+  "private": true,
+  "description": "A Pokémon card binder: one web page, no build step. These are only what the checks and the copy of TCGplayer's list need.",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node test/check.cjs",
+    "check-copy": "node tools/tcgp-check.mjs",
+    "refresh": "node tools/tcgplayer.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

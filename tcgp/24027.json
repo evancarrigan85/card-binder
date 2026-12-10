@@ -15,7 +15,7 @@
 ["015/092","Heatran LV.X",608165,"Rare Holo LV.X",{}],
 ["016/092","Magikarp",608178,"Common",{"unlimited":[18.17,14,14.5],"1stEdition":[20,19.99,25]}],
 ["017/092","Gyarados",608161,"Rare",{"unlimited":[17.99,19,24.5],"1stEdition":[43.5,39.99,44.24]}],
-["018/092","Bibarel",608111,"Uncommon",{"unlimited":[0.27,2.49,3],"1stEdition":[2,1.45,2.1]}],
+["018/092","Bibarel",608111,"Uncommon",{"unlimited":[0.27,2.49,null],"1stEdition":[2,1.45,2.1]}],
 ["019/092","Finneon",608152,"Common",{"1stEdition":[1.66,1.66,2.49],"unlimited":[1.99,1,1.84]}],
 ["020/092","Lumineon",608170,"Holo Rare",{"unlimitedHolofoil":[16.17,9.99,9.99],"1stEditionHolofoil":[10,4.01,5]}],
 ["021/092","Snover",608221,"Common",{"1stEdition":[4.89,1.75,3],"unlimited":[null,1.5,2.05]}],

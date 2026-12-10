@@ -80,7 +80,7 @@
 ["048/173","Dedenne GX",572702,"Double Rare",{"holofoil":[3.44,3.26,4.4]}],
 ["049/173","Tapu Koko Prism Star",572703,"Prism Rare",{"holofoil":[2.97,4.44,7.32]}],
 ["050/173","Zeraora",572704,"None",{"holofoil":[0.48,0.29,0.51]}],
-["050/173","Zeraora (Mirror Holo)",713797,"None",{"holofoil":[0.99,12.69,16.35]}],
+["050/173","Zeraora (Mirror Holo)",713797,"None",{"holofoil":[0.99,null,null]}],
 ["051/173","Zeraora GX",572705,"Double Rare",{"holofoil":[1.79,1,1.79]}],
 ["052/173","Mewtwo & Mew GX",572706,"Double Rare",{"holofoil":[36.17,29.69,37.8]}],
 ["053/173","Trevenant & Dusknoir GX",572707,"Double Rare",{"holofoil":[5.5,3.42,6.65]}],

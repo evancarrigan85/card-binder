@@ -41,7 +41,7 @@
 ["041/070","Hippopotas",603670,"Common",{"1stEdition":[2.22,2.18,2.62],"unlimited":[3,4,5.45]}],
 ["042/070","Hippowdon",603671,"Rare",{"1stEditionHolofoil":[1.47,0.51,1.73],"unlimitedHolofoil":[1.7,0.2,1.7]}],
 ["043/070","Drilbur",603660,"Common",{"unlimited":[null,1.98,1.98],"1stEdition":[1.2,0.5,1.2]}],
-["044/070","Diggersby",603658,"Common",{"1stEdition":[null,1.5,2.69],"unlimited":[0.25,2,3.5]}],
+["044/070","Diggersby",603658,"Common",{"1stEdition":[null,1.5,2.69],"unlimited":[0.25,2,null]}],
 ["045/070","Aggron EX",603647,"Double Rare",{"1stEditionHolofoil":[8.32,8,8]}],
 ["046/070","Mega Aggron EX",603645,"Double Rare",{}],
 ["047/070","Probopass",603691,"Uncommon",{"1stEdition":[4,0.49,3]}],

@@ -45,7 +45,7 @@
 ["045/088","Starmie",576240,"Holo Rare",{}],
 ["046/088","Misdreavus",576205,"Uncommon",{"unlimited":[null,15,15],"1stEdition":[20.99,12,16]}],
 ["047/088","Wobbuffet",576251,"Uncommon",{"unlimited":[7,9.99,9.99],"1stEdition":[null,29.99,37.5]}],
-["048/088","Girafarig",576182,"Common",{"unlimited":[3.9,9.99,380.3],"1stEdition":[6.92,10,10]}],
+["048/088","Girafarig",576182,"Common",{"unlimited":[3.9,9.99,null],"1stEdition":[6.92,10,10]}],
 ["049/088","Sandshrew+A78",576233,"Common",{"unlimited":[31.25,17.5,17.5],"1stEdition":[33.83,40,40]}],
 ["050/088","Sandslash",576234,"Common",{"1stEdition":[11.79,15,15]}],
 ["051/088","Poliwrath",576223,"Rare",{"1stEdition":[48.16,49,49.5]}],

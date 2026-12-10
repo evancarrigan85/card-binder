@@ -30,7 +30,7 @@
 ["092a/108","Trainers' Mail",133816,"Promo",{"holofoil":[2.26,1.25,2.28]}],
 ["092a/145","Sylveon GX",177113,"Promo",{"holofoil":[22.48,16.87,24.5]}],
 ["092a/147","Kirlia",171033,"Promo",{"holofoil":[8.08,5.5,9.25]}],
-["098a/122","Delinquent",177167,"Promo",{"holofoil":[3.24,13,45],"normal":[14.42,12.99,16.99]}],
+["098a/122","Delinquent",177167,"Promo",{"holofoil":[3.24,13,null],"normal":[14.42,12.99,16.99]}],
 ["098b/122","Delinquent",148341,"Promo",{"holofoil":[54.98,41.72,62.99]}],
 ["101a/149","Eevee",179380,"Promo",{"holofoil":[30.79,21.55,39.74]}],
 ["105a/124","N (Supporter)",148347,"Promo",{"holofoil":[143.5,108.72,143.49]}],

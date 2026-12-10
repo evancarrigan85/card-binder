@@ -15,7 +15,7 @@
 ["015/055","Seaking",613074,"Rare",{"1stEdition":[null,2,6],"unlimited":[1.5,1,1.5]}],
 ["016/055","Swampert",613065,"Holo Rare",{"unlimitedHolofoil":[13.99,35,35],"1stEditionHolofoil":[8.99,20,20]}],
 ["017/055","Wingull",613050,"Common",{"unlimited":[2,1,2.99],"1stEdition":[null,0.35,1.33]}],
-["018/055","Pelipper",613073,"Rare",{"unlimited":[0.5,4,5.55],"1stEdition":[2.5,7,8.5]}],
+["018/055","Pelipper",613073,"Rare",{"unlimited":[0.5,4,null],"1stEdition":[2.5,7,8.5]}],
 ["019/055","Carvanha",613085,"Uncommon",{"unlimited":[4,1,2.25],"1stEdition":[7,2.25,4.13]}],
 ["020/055","Sharpedo",613075,"Rare",{"unlimited":[8.05,6,7.85],"1stEdition":[null,3,7.5]}],
 ["021/055","Wailmer",613095,"Uncommon",{"1stEdition":[5,2.48,2.75],"unlimited":[4,2,2.88]}],
@@ -52,4 +52,4 @@
 ["052/055","PokeNav",613090,"Uncommon",{"1stEdition":[null,4.99,5.5],"unlimited":[null,0.9,1.95]}],
 ["053/055","Lady Outing",613088,"Uncommon",{"1stEdition":[null,2,5],"unlimited":[null,2.75,4.01]}],
 ["054/055","Professor Birch",613091,"Uncommon",{"unlimited":[null,4.99,5.26]}],
-["055/055","Oran Berry",613089,"Uncommon",{"unlimited":[0.25,0.25,3.4],"1stEdition":[null,1,2.75]}]]}
+["055/055","Oran Berry",613089,"Uncommon",{"unlimited":[0.25,0.25,null],"1stEdition":[null,1,2.75]}]]}

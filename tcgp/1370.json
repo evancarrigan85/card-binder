@@ -46,7 +46,7 @@
 ["46/101","Golurk",85838,"Holo Rare",{"holofoil":[1.05,0.51,1.03],"reverseHolofoil":[0.96,0.45,0.96]}],
 ["47/101","Machop",86999,"Common",{"normal":[0.22,0.09,0.27],"reverseHolofoil":[7.14,0.4,1.05]}],
 ["48/101","Machoke",86985,"Uncommon",{"normal":[0.41,0.2,0.4],"reverseHolofoil":[0.93,0.52,1]}],
-["49/101","Machamp (49)",86969,"Holo Rare",{"holofoil":[3.66,1.75,3.56],"reverseHolofoil":[5.16,4.52,86.91]}],
+["49/101","Machamp (49)",86969,"Holo Rare",{"holofoil":[3.66,1.75,3.56],"reverseHolofoil":[5.16,4.52,null]}],
 ["50/101","Machamp (50)",86970,"Rare",{"normal":[1.96,0.5,1.08],"reverseHolofoil":[11.75,7.51,56.56]}],
 ["51/101","Throh",89902,"Common",{"normal":[0.32,0.15,0.32],"reverseHolofoil":[0.53,0.4,0.68]}],
 ["52/101","Sawk",88940,"Common",{"normal":[0.3,0.1,0.32],"reverseHolofoil":[0.98,0.47,0.99]}],

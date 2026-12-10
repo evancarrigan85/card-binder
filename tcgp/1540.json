@@ -21,7 +21,7 @@
 ["11/30","Lightning Energy (#11)",86775,"Common",{"normal":[0.99,0.69,1.14]}],
 ["11/30","Water Energy (#11)",90521,"Common",{"normal":[2.54,2.64,2.77]}],
 ["12/30","Magikarp (#12)",87033,"Common",{"normal":[6.35,3,3.97]}],
-["12/30","Meowth (#12)",87324,"Common",{"normal":[3.59,19.56,49.98]}],
+["12/30","Meowth (#12)",87324,"Common",{"normal":[3.59,19.56,null]}],
 ["13/30","Croconaw (#13)",84501,"Common",{"normal":[2.11,0.95,1.3]}],
 ["13/30","Mareep (#13)",87205,"Common",{"normal":[2.75,1.08,3.13]}],
 ["14/30","Lightning Energy (#14)",86776,"Common",{"normal":[0.66,0.25,0.57]}],

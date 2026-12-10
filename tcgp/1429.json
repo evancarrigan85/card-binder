@@ -66,7 +66,7 @@
 ["66/113","Dratini",84941,"Common",{"normal":[4.62,2.25,4.68],"reverseHolofoil":[88.82,139.99,699.99]}],
 ["67/113","Drowzee",84975,"Common",{"normal":[5.53,3.25,5.32],"reverseHolofoil":[84.32,81.59,91.95]}],
 ["68/113","Eevee",85097,"Common",{"normal":[12.3,7.5,11.78],"reverseHolofoil":[181.65,169.69,295]}],
-["69/113","Eevee",85082,"Common",{"normal":[9.96,6.5,12.3],"reverseHolofoil":[72.79,305.99,1128.71]}],
+["69/113","Eevee",85082,"Common",{"normal":[9.96,6.5,12.3],"reverseHolofoil":[72.79,305.99,null]}],
 ["70/113","Holon's Magnemite",86156,"Common",{"normal":[1.83,1.17,1.72],"reverseHolofoil":[34,29,33.35]}],
 ["71/113","Holon's Voltorb",86158,"Common",{"normal":[0.57,0.28,0.57],"reverseHolofoil":[21.11,17,43.3]}],
 ["72/113","Koffing",86495,"Common",{"normal":[2.91,0.25,2.91],"reverseHolofoil":[32.75,25.99,49.95]}],

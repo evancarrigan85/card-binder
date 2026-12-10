@@ -21,6 +21,13 @@ async function pocketsAll(p, base) {
   return n;
 }
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'ok   ' : 'FAIL ') + name); };
+// wait for something to show; if it doesn't, say what was on screen instead of stopping every check after it
+async function shows(p, sel, shot, ms = 60000) {
+  if (await p.waitForSelector(sel, { timeout: ms }).then(() => true, () => false)) return true;
+  await p.screenshot({ path: `${out}/FAIL-${shot}.png`, fullPage: true }).catch(() => {});
+  console.log(`     (waited ${ms / 1000}s for ${sel}; the page said: ${((await p.textContent('main').catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 600)})`);
+  return false;
+}
 // a card view is closed once it is gone and the step it added to the browser's history has been taken back
 const shutDone = p => p.waitForFunction(() => !document.querySelector('#modal .sheet') && !(history.state && history.state.card), null, { timeout: 5000 }).then(() => true, () => false);
 async function closeCard(p) { await p.click('#mClose'); return shutDone(p); }
@@ -41,11 +48,38 @@ const srv = http.createServer((q, r) => {
     ok(`every rarity the card library uses has its place in the guide (${all.length - POCKET.length})${missing.length ? ': missing ' + missing.join(', ') : ''}`, all.length > 30 && !missing.length);
     const ja = await (await fetch('https://api.tcgdex.net/v2/ja/rarities')).json(), jmiss = ja.filter(r => !RAR[RFIX[r] ?? r]);
     ok(`and every rarity the Japanese card library uses (${ja.length})${jmiss.length ? ': missing ' + jmiss.join(', ') : ''}`, ja.length > 20 && !jmiss.length);
+    // what the checks and the page are built on: the Playwright package.json names, and the photo reader's library as vouched for
+    const pw = require('playwright/package.json').version, pin = require(path.join(root, 'package.json')).devDependencies.playwright;
+    ok(`the checks run on the Playwright that package.json names (${pw}, named ${pin})`, pw === pin);
+    const sdkFile = (s.match(/const SDK_URL = '([^']+)'/) || [])[1], sdkSum = (fs.readFileSync(path.join(root, 'vendor', 'README.md'), 'utf8').match(/SHA-256[^`]*`([0-9a-f]{64})`/) || [])[1];
+    ok(`the photo reader's library (${sdkFile}) is the file vendor/README.md vouches for`, !!sdkFile && !!sdkSum && fs.existsSync(path.join(root, sdkFile))
+      && require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, sdkFile))).digest('hex') === sdkSum);
+  }
+  {
+    // TCGplayer's list as copied into tcgp/: whole and in shape, with the cards the page is known to need
+    const { checkCopy } = await import(path.join(root, 'tools', 'tcgp-check.mjs'));
+    const tp = path.join(root, 'tcgp'), r = await checkCopy(tp);
+    ok(`TCGplayer’s list in tcgp/ is whole and in shape (${r.stats.sets} sets, ${r.stats.cards} cards, copied ${r.stats.made})${r.problems.length ? ': ' + r.problems.slice(0, 3).join('; ') : ''}`, !r.problems.length && r.stats.cards > 50000);
+    if (r.stats.age > 14) console.log(`note: TCGplayer’s list was copied ${r.stats.age} days ago; node tools/tcgplayer.mjs brings its prices up to date`);
+    // and a copy with something wrong is refused, each way it can be wrong
+    const bad = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tcgp-'));
+    for (const f of fs.readdirSync(tp)) fs.copyFileSync(path.join(tp, f), path.join(bad, f));
+    const idx = JSON.parse(fs.readFileSync(path.join(bad, 'sets.json'), 'utf8'));
+    idx.sets = idx.sets.filter(x => x[0] !== 24938); fs.unlinkSync(path.join(bad, '24938.json')); fs.writeFileSync(path.join(bad, 'sets.json'), JSON.stringify(idx)); // McDonald's 2026 gone
+    const edit = (id, f) => { const p = path.join(bad, id + '.json'), d = JSON.parse(fs.readFileSync(p, 'utf8')); f(d.c); fs.writeFileSync(p, JSON.stringify(d)); };
+    edit(24459, c => { c.find(x => x[2] === 655863)[2] = 1; });                       // her Dewgong's product changed
+    edit(604, c => { c[1][2] = c[0][2]; c[2][4] = { normal: ['3.50', null, null] }; }); // a product twice; a price written as words
+    const b = await checkCopy(bad, { against: tp }), says = re => b.problems.some(x => re.test(x));
+    ok(`and a copy with something wrong is refused: a set gone, a card the page needs changed, a product twice, a price that isn’t one`,
+      says(/gone: McDonald's Promos 2026/) && says(/Dewgong 084\/080, product 655863/) && says(/is in set 604 and set 604/) && says(/isn't a sum of money/));
+    fs.rmSync(bad, { recursive: true, force: true });
   }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
   const browser = await chromium.launch();
   for (const [label, opts] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
     const ctx = await browser.newContext(opts);
+    // count the page's requests to keep its saved data (a browser may ask her about it, so when it asks matters)
+    await ctx.addInitScript(() => { window.__keep = 0; if (navigator.storage) navigator.storage.persist = () => { window.__keep++; return Promise.resolve(false); }; });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && errs.push(m.text()));
     await page.goto(base);
@@ -60,6 +94,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: every result has a labelled add button`, /Add to collection/.test(await quick.first().textContent()) && await quick.first().isVisible());
     for (let i = 0; i < 4; i++) await quick.nth(i).click();
     ok(`${label}: quick add counts in the tab`, (await page.textContent('#nCards')) === '4');
+    ok(`${label}: the browser is asked to keep her binder once, after her first card`, await page.evaluate(() => window.__keep) === 1);
     ok(`${label}: the button then says Add another`, /Add another/.test(await quick.nth(3).textContent()));
     await page.click('.toast .undo');
     ok(`${label}: Undo takes the last one back out`, (await page.textContent('#nCards')) === '3');
@@ -97,8 +132,11 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: binder shows the cards`, await pocketsAll(page, base) === 6);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/${label}-binder.png` });
-    await page.reload();
+    await page.reload(); await page.waitForSelector('.binder');
+    const keepOpen = await page.evaluate(() => window.__keep);
     ok(`${label}: collection survives a reload`, await pocketsAll(page, base) === 6);
+    ok(`${label}: opening the page doesn’t ask to keep it`, keepOpen === 0);
+    ok(`${label}: with five cards and no backup, the binder asks for one`, /No backup yet/.test(await page.textContent('.bkdue')) && await page.locator('.bkdue #export').isVisible());
     await page.click('a[data-tab=value]'); await page.waitForSelector('.kpi.hero');
     const total = await page.textContent('.kpi.hero b');
     ok(`${label}: value page totals the collection (${total})`, /US\$[\d,]+\.\d\d/.test(total) && parseFloat(total.replace(/[^\d.]/g, '')) > 100);
@@ -155,6 +193,12 @@ const srv = http.createServer((q, r) => {
     const mep = await page.waitForSelector('[data-card="mep-001"] img[src="https://tcgplayer-cdn.tcgplayer.com/product/654594_400w.jpg"]', { timeout: 90000 }).then(() => true, () => false);
     if (mep) { await page.click('[data-card="mep-001"]'); await page.waitForSelector('#mTitle'); }
     ok(`${label}: a library card with no picture shows TCGplayer’s, found by its product number, and says so (Meganium, Mega Evolution promo 001)`, mep && /Picture ?TCGplayer’s, from its list/.test((await page.textContent('.sheet')).replace(/\s+/g, ' ')));
+    // TCGplayer gives one code to several sets (19 are PR), and a Slowking 021/122 is in two of them: it gets nothing rather
+    // than a guess, unless it was found in one of them before; a code that is one set's still works, and a wrong name doesn't
+    const tm = await page.evaluate(async () => { const m = window.cardBinder.tpMatch, g = (name, number, set_code) => ({ name, number, set_code, finish: 'unsure', language: 'english' });
+      return { two: await m(g('Slowking', '021/122', 'PR')), pinned: await m(g('Slowking', '021/122', 'PR'), 1938), one: await m(g('Eevee', '013/015', 'M26')), wrong: await m(g('Pikachu', '013/015', 'M26')) }; });
+    ok(`${label}: a card that fits two of TCGplayer’s sets gets no picture or price rather than a guess; one it was found in before, or a code that is one set’s, does (${JSON.stringify(tm)})`,
+      !tm.two && tm.pinned && tm.pinned.tps === 1938 && tm.pinned.tp === 148388 && tm.one && tm.one.tp === 730430 && !tm.wrong);
     ok(`${label}: no script errors ${errs.join(' | ')}`, errs.length === 0);
     await ctx.close();
 
@@ -590,6 +634,10 @@ const srv = http.createServer((q, r) => {
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#export')]);
     const bk = await dl.path(); const bj = JSON.parse(fs.readFileSync(bk, 'utf8'));
     ok(`${label}: a backup carries the picture`, bj.pics && /^data:image\/jpeg/.test(bj.pics[EV] || '') && !!bj.cards[EV]);
+    ok(`${label}: the Value page says when the last backup was (${(await pg.textContent('#bkWhen')).trim()})`, /^Last backup: \d{1,2} \w+ \d{4} · nothing added since/.test((await pg.textContent('#bkWhen')).trim())
+      && Object.keys(bj.bk.q).length === Object.keys(bj.cards).length);
+    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    ok(`${label}: and the binder stops asking for one`, await pg.locator('.bkdue').count() === 0);
     await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     await pg.click(`.pocket[data-card="${EV}"]`); await pg.waitForSelector('#picDel'); await pg.click('#picDel');
     ok(`${label}: Remove picture takes it out again`, await pg.locator('.sheet .alt.xc').count() === 1 && /Add a picture/.test(await pg.textContent('label[for=myPic]'))
@@ -641,11 +689,9 @@ const srv = http.createServer((q, r) => {
     await pg.screenshot({ path: `${out}/${label}-about.png`, fullPage: true });
     await pg.goto(base + '#add'); await pg.waitForSelector('label[for=pick]');
     mode = '401'; await pg.setInputFiles('#pick', photo);
-    await pg.waitForSelector('text=/key isn’t working/', { timeout: 60000 });
-    ok(`${label}: a wrong key says so in plain words`, true);
+    ok(`${label}: a wrong key says so in plain words`, await shows(pg, 'text=/key isn’t working/', `${label}-401`));
     mode = 'refusal'; await pg.click('#phClear'); await pg.setInputFiles('#pick', photo);
-    await pg.waitForSelector('text=/wouldn’t read this photo/', { timeout: 60000 });
-    ok(`${label}: a refusal says so in plain words`, true);
+    ok(`${label}: a refusal says so in plain words`, await shows(pg, 'text=/wouldn’t read this photo/', `${label}-refusal`));
     await pg.click('#phClear');
     const pwide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(`${label}: photo panel fits the screen (${pwide}px)`, pwide <= 1);

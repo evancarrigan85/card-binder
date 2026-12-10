@@ -21,7 +21,7 @@
 ["21/110","Latias (Delta Species)",86657,"Rare",{"normal":[22.98,9.98,20.5],"reverseHolofoil":[86.67,217.95,699.99]}],
 ["22/110","Latios (Delta Species)",86671,"Rare",{"normal":[23.05,14.99,47.49],"reverseHolofoil":[499.99,500,985.08]}],
 ["23/110","Mawile",87258,"Rare",{"normal":[6.46,4,6.31],"reverseHolofoil":[59.24,28,71]}],
-["24/110","Mewtwo (Delta Species)",87426,"Rare",{"normal":[61.53,40,98.68],"reverseHolofoil":[269.47,329.99,2873.61]}],
+["24/110","Mewtwo (Delta Species)",87426,"Rare",{"normal":[61.53,40,98.68],"reverseHolofoil":[269.47,329.99,null]}],
 ["25/110","Nosepass",87800,"Rare",{"normal":[1.13,0.47,0.99],"reverseHolofoil":[27,25,51.22]}],
 ["26/110","Rayquaza",88635,"Rare",{"normal":[123.08,79,104.99],"reverseHolofoil":[429.99,400,440]}],
 ["27/110","Regice",88656,"Rare",{"normal":[7.09,3.63,6.74],"reverseHolofoil":[61.49,45.44,199.32]}],

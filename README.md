@@ -28,6 +28,11 @@ Pokémon TCG API, which is deprecated (its keys end 1 March 2027); a collection 
 the next time the page opens. See [`docs/DATA-SOURCES.md`](docs/DATA-SOURCES.md) for every source, free and paid, and
 what was tested. The collection is saved in the browser on that device only (`localStorage`);
 **Value → Save a backup** downloads it, with any pictures she added, as a file, and **Load a backup** brings it back.
+A browser may clear what a site saved when it is short of room, and Safari clears it once a site hasn't been opened for
+a week or more of browsing, so: once she has saved a card (never just on opening the page, as some browsers ask her
+first) the page asks the browser to keep it (`navigator.storage.persist()`), the Value page says when the last backup
+was and how many cards have been added since, and the binder asks for a backup once she has five cards and none is
+saved, or five more than the last one and it is a week old.
 
 ## Adding cards by photo
 
@@ -112,7 +117,12 @@ with no key, but a page on another site can't read it (it sends no CORS header),
 part the page needs into `tcgp/` beside it: `tcgp/sets.json` (every set: its code, name, date and number of cards, and
 the day the copy was made) and one small file per set (about 6 MB in all, 620 sets, 56,000 cards). A card takes a picture
 or price from it only when the library has none, and only when its set code, its number, its set's size and, where both
-are in English letters, its name all agree (a Japanese card's English name is its Pokémon's). The library's code for
+are in English letters, its name all agree (a Japanese card's English name is its Pokémon's), **and only one set can
+be it**. TCGplayer gives one code to several sets — 19 sets of promos, jumbo cards and deck cards are all `PR`, `BST` is
+both Battle Styles and EX Battle Stadium, Japanese twin sets share theirs — and the same number, size and name can be in
+two of them (a Slowking 021/122 is), so a card that fits two gets no picture or price rather than a guess, unless it was
+found in one of them before. Within one set, of several printings with the same number and name, it takes the one
+TCGplayer listed first (usually the plain card; a stamped one is named with brackets). The library's code for
 McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
 
 - a card added as printed (its set isn't in the library yet) gets TCGplayer's picture and price, and keeps its
@@ -125,9 +135,16 @@ McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
   product number the library gives.
 
 Pictures are TCGplayer's own (`tcgplayer-cdn.tcgplayer.com`, which any page may show); the card view says when a
-picture or price is TCGplayer's, and from which day. The copy is refreshed by hand: run `node tools/tcgplayer.mjs`
-(Node 18 or later; behind a proxy, with `NODE_USE_ENV_PROXY=1`), then commit `tcgp/`. Her cards take the new prices the
-next time the page opens.
+picture or price is TCGplayer's, and from which day. A "cheapest for sale" or middle asking price more than ten times
+what the card sells for is a seller's placeholder (a $1,400 Vaporeon Star listed at $99,999.99) and is left out.
+
+The copy is refreshed by hand: `npm run refresh` (or `node tools/tcgplayer.mjs`; Node 18 or later, and behind a proxy
+`NODE_USE_ENV_PROXY=1`), then commit `tcgp/`. Her cards take the new prices the next time the page opens. The new copy
+is made in `tcgp.new/` and checked by `tools/tcgp-check.mjs` before it takes the old one's place: every file reads,
+every row has its shape, no product is listed twice, every price is a sum of money, the cards this page is known to need
+are there as they should be (her Dewgong, the McDonald's 2026 and 2024 cards, a Mega promo, Base Set Charizard), and no
+set has vanished or lost cards since the last copy. If anything is wrong the old copy stays and the tool says what; a
+set TCGplayer really took down passes with `npm run refresh -- --allow-drops` once it has been looked at.
 
 ## Run it
 
@@ -138,13 +155,20 @@ no one's collection, key or photos: those stay in the browser of the device that
 
 ## Check it
 
+Once on a computer: `npm install && npx playwright install chromium` (the checks' one dependency, Playwright, is pinned
+in `package.json` and `package-lock.json`; the page itself has none to install). Then:
+
 ```
-node test/check.cjs         # needs Playwright and the internet; prints "N passed, 0 failed"
+npm test                    # node test/check.cjs: needs the internet; prints "N passed, 0 failed"
+npm run check-copy          # only the copy of TCGplayer's list, in a second, no browser or internet
 SITE=https://evancarrigan85.github.io/card-binder/ node test/check.cjs   # the same checks against the live site
 node test/live-reader.cjs   # one request to the real Claude API with a made-up key: free, proves the connection
 ```
 
-It searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
+Before any browser starts, it checks what the page is built on: the copy of TCGplayer's list (as above, and that a copy
+with a set gone, a needed card changed, a product listed twice or a price written as words is refused), that the
+Playwright running the checks is the one `package.json` names, and that the photo reader's library in `vendor/` is the
+file whose SHA-256 `vendor/README.md` gives. Then it searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
 ids and checks that it moves over whole, and a Japanese card saved as printed, which must move into its real Japanese
 set with its rarity, English name, and TCGplayer's picture and price, its set page with a picture for every card; her
@@ -159,5 +183,11 @@ page to the real API with a made-up key, which Anthropic refuses before any mode
 allowed to call it and that the page says the key isn't working. On a network that re-signs HTTPS, point `BROWSER_HOME`
 at a folder whose `.pki/nssdb` trusts that network's certificate authority. A request to the card library that fails or gets a server error is
 tried again a few times before the page says so.
+
+The checks talk to the real card library, on purpose: they catch the library changing under the page (a new rarity, a
+set added), which a recorded copy wouldn't. So a check can also fail because the library is down or slow, and once (10
+December 2026) the photo reader's refusal step timed out in one full run and passed in the next; run it again before
+looking for a fault in the page. That step and the wrong-key step count a timeout as a failed check, with a picture of
+the page in `test/shots/FAIL-*.png`, and the checks carry on; any other step that waits in vain still stops the run.
 
 Fan-made; not made by or connected to The Pokémon Company or Nintendo.

@@ -33,7 +33,7 @@
 ["17/30","Psychic Energy (#17 - Latias)",98326,"Common",{"normal":[0.15,0.15,0.3]}],
 ["17/30","Fighting Energy (#17)",98359,"Common",{"normal":[0.41,0.4,0.68]}],
 ["18/30","Grovyle (#18)",98337,"Common",{"normal":[0.54,0.16,0.37]}],
-["18/30","Psychic Energy (#18 - Latios)",98361,"Common",{"normal":[0.07,0.38,10.23]}],
+["18/30","Psychic Energy (#18 - Latios)",98361,"Common",{"normal":[0.07,0.38,null]}],
 ["19/30","Grass Energy (#19)",98322,"Common",{"normal":[0.17,0.1,0.4]}],
 ["19/30","Delcatty (#19)",98373,"Common",{"normal":[0.37,0.15,0.3]}],
 ["20/30","Acro Bike (#20 Latias)",98338,"Uncommon",{"normal":[0.28,0.15,0.4]}],
