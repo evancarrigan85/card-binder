@@ -5,7 +5,9 @@
 A Pokémon card collection binder for a young collector. Search for a card by name or by the number printed on it
 (`58/102`), tap the one that matches, and it goes into the binder, shown nine to a page like a real binder.
 
-- **My binder:** the cards, sorted and filtered by type, set, rarity or value.
+- **My binder:** the cards, filed like a real binder: by set, oldest set first, each set its own section (its symbol,
+  its name and how many of it she has) starting on a new row, and in each set by the number printed on the card. Or
+  rarest first, in a section per rarity; or by value, name or the order she added them. Her choice is remembered.
 - **Add cards:** take one photo of up to nine cards, check what it found, and add them all with one tap; or search every
   card ever printed, with pictures, and tap **＋ Add to collection**. Every add can be undone from the message that follows.
 - **Sets:** how much of each set you have, what's missing, what finishing it would cost, and a wishlist.
@@ -34,8 +36,17 @@ Cards it is unsure of come up unticked; a card it could read only by name offers
 into the binder until she taps **Add**. The photo is not kept.
 
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
-`M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture, price
-or rarity — and every **Refresh prices** looks for them again, swapping in the real card once the library has it.
+`M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture or price
+— and every **Refresh prices** looks for them again, swapping in the real card once the library has it. Their rarity
+and type come from what is printed on them: the reader reads the symbol after the number (● ◆ ★ and the rest, or none,
+as on McDonald's cards) and the type symbol, and on the card she can pick them herself; until then they are filed as
+"not known yet", never guessed.
+
+**Rarity, checked.** Each card's rarity is the library's, in plain spelling, and the checks fail if the library uses a
+rarity the guide doesn't explain. About 590 of its cards — McDonald's sets, trainer kits, starter decks — are listed
+with no rarity, because nothing is printed after their number; they are filed as promos with **No rarity symbol**
+(until December 2026 they counted as Rares by mistake). A rarity name the library starts using later is filed by its
+words, and one with no clue in it is "not known yet".
 
 **About each set.** Every set page says what the set is, from the card library's own facts: its series and the years
 the series ran, when it came out and how long ago, how to spot its cards (its symbol, and from Scarlet & Violet on the

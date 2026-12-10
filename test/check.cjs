@@ -7,12 +7,34 @@ const root = path.join(__dirname, '..');
 const out = process.env.SHOTS || path.join(root, 'test', 'shots');
 fs.mkdirSync(out, { recursive: true });
 let pass = 0, fail = 0;
+// the binder files cards by set, so a card can be on a later page: turn to the first page, then on until it shows
+async function toPocket(p, base, sel) {
+  await p.goto(base + '#binder'); await p.waitForSelector('.binder');
+  while (await p.locator('#prev:not([disabled])').count()) await p.click('#prev');
+  for (let i = 0; i < 30 && !(await p.locator(sel).count()); i++) { if (!(await p.locator('#next:not([disabled])').count())) break; await p.click('#next'); }
+  return p.locator(sel).count();
+}
+// every card in the binder, page by page
+async function pocketsAll(p, base) {
+  await toPocket(p, base, '.pocket[data-card]'); let n = await p.locator('.pocket[data-card]').count();
+  while (await p.locator('#next:not([disabled])').count()) { await p.click('#next'); n += await p.locator('.pocket[data-card]').count(); }
+  return n;
+}
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'ok   ' : 'FAIL ') + name); };
 const srv = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0]));
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(b); } });
 }).listen(0);
 (async () => {
+  {
+    const s = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const RAR = eval('(' + s.match(/const RAR = (\{[\s\S]*?\n\});/)[1] + ')'), RFIX = eval('(' + s.match(/const RFIX = (\{[\s\S]*?\});/)[1] + ')');
+    // the rarities of the Pocket phone game, whose sets the page leaves out
+    const POCKET = ['Crown', 'One Diamond', 'Two Diamond', 'Three Diamond', 'Four Diamond', 'One Shiny', 'Two Shiny', 'One Star', 'Two Star', 'Three Star'];
+    const all = await (await fetch('https://api.tcgdex.net/v2/en/rarities')).json();
+    const missing = all.filter(r => !POCKET.includes(r) && !RAR[RFIX[r] ?? r]);
+    ok(`every rarity the card library uses has its place in the guide (${all.length - POCKET.length})${missing.length ? ': missing ' + missing.join(', ') : ''}`, all.length > 30 && !missing.length);
+  }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
   const browser = await chromium.launch();
   for (const [label, opts] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
@@ -65,11 +87,11 @@ const srv = http.createServer((q, r) => {
     await page.screenshot({ path: `${out}/${label}-add.png` });
     await page.click('a[data-tab=binder]'); await page.waitForSelector('.binder');
     ok(`${label}: filters ${label === 'phone' ? 'fold away' : 'are open'}`, (await page.locator('#bSort').isVisible()) === (label === 'desktop'));
-    ok(`${label}: binder shows the cards`, await page.locator('.pocket[data-card]').count() === 6);
+    ok(`${label}: binder shows the cards`, await pocketsAll(page, base) === 6);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/${label}-binder.png` });
     await page.reload();
-    ok(`${label}: collection survives a reload`, await page.locator('.pocket[data-card]').count() === 6);
+    ok(`${label}: collection survives a reload`, await pocketsAll(page, base) === 6);
     await page.click('a[data-tab=value]'); await page.waitForSelector('.kpi.hero');
     const total = await page.textContent('.kpi.hero b');
     ok(`${label}: value page totals the collection (${total})`, /US\$[\d,]+\.\d\d/.test(total) && parseFloat(total.replace(/[^\d.]/g, '')) > 100);
@@ -148,6 +170,71 @@ const srv = http.createServer((q, r) => {
       await mctx.close();
     }
 
+    /* ---- her collection as it is: is every card in the right section? ---- */
+    {
+      const hctx = await browser.newContext(opts);
+      const M26 = { id: 'x-m26-15', name: 'Set M26', series: 'Not in the card library yet', pt: 15, t: 15, date: '', sym: '', code: 'M26' };
+      const xc = (no, name, at) => ({ q: 1, v: '', at, c: { id: `x-m26-15-${no}-${name.toLowerCase()}`, name, no: String(no), rarity: 'Not in the card library yet', types: [], sup: '', sub: [], artist: '',
+        img: '', big: '', p: {}, x: true, set: M26, g: { name, number: String(no).padStart(3, '0') + '/015', set_code: 'M26', finish: 'holo' } } });
+      // as her phone holds them: the five McDonald's cards read before the reader read symbols, and a McDonald's 2024 card
+      // saved while the library's "None" was read as no rarity at all
+      const HERS = { v: 1, hist: [], cur: { code: 'USD', rate: 1.37 }, wish: {}, info: {}, cards: {
+        'x-m26-15-8-tyranitar': xc(8, 'Tyranitar', 1), 'x-m26-15-13-eevee': xc(13, 'Eevee', 3), 'x-m26-15-3-palafin': xc(3, 'Palafin', 4), 'x-m26-15-4-pikachu': xc(4, 'Pikachu', 7), 'x-m26-15-15-wooloo': xc(15, 'Wooloo', 8),
+        '2024sv-9': { q: 1, v: 'normal', at: 9, c: { id: '2024sv-9', name: 'Umbreon', no: '9', rarity: '', types: ['Darkness'], sup: 'Pokémon', sub: [], artist: '', img: '', big: '', p: { normal: {} }, src: 't',
+          set: { id: '2024sv', name: "McDonald's Collection 2024", series: "McDonald's Collection", pt: 15, t: 15, date: '2024-12-04', sym: '', code: 'MCD24' } } } } };
+      await hctx.addInitScript(o => { if (!localStorage.getItem('cardbinder.v1')) localStorage.setItem('cardbinder.v1', o); }, JSON.stringify(HERS));
+      const hp = await hctx.newPage();
+      const herrs = []; hp.on('pageerror', e => herrs.push(e.message)); hp.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && herrs.push(m.text()));
+      await hp.goto(base + '#add');
+      for (const [q, id] of [['038/167', 'sv06-038'], ['Rhydon 90/196', 'swsh11-090'], ['Paras 4/196', 'swsh11-004'], ['Hatenna 5/15', '2024sv-5']]) {
+        await hp.fill('#sQ', q); await hp.click('#sForm button[type=submit]');
+        await hp.waitForSelector(`[data-quick="${id}"]`, { timeout: 60000 }); await hp.click(`[data-quick="${id}"]`);
+        if (id === '2024sv-5') { await hp.waitForFunction(() => /No rarity symbol/.test((document.querySelector('.tile:has([data-card="2024sv-5"])') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
+          ok(`${label}: a McDonald’s card the library lists without a rarity is a promo with no rarity symbol, not a Rare`, /No rarity symbol/.test(await hp.textContent('.tile:has([data-card="2024sv-5"])'))); }
+      }
+      await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
+      ok(`${label}: the binder opens by set and number`, await hp.$eval('#bSort', s => s.value) === 'set');
+      const secs = async () => (await hp.$$eval('.leaf .sec', l => l.map(x => (x.querySelector('.t').textContent + ' ' + x.querySelector('.n').textContent).replace(/\s+/g, ' ').trim())));
+      const bys = await secs();
+      ok(`${label}: each set is a section, oldest first, with how many of it she has (${bys.join(' / ')})`, label === 'desktop'
+        ? JSON.stringify(bys) === JSON.stringify(['Lost Origin 2 of 196', 'Twilight Masquerade 1 of 167', "McDonald's Collection 2024 2 of 15", 'Set M26 5 of 15'])
+        : bys.length === 3 && /^Lost Origin/.test(bys[0]) && /^Twilight Masquerade 1 of 167/.test(bys[1]));
+      const order = await hp.$$eval('.pocket[data-card]', l => l.map(x => x.dataset.card));
+      ok(`${label}: and inside a set, by number: Paras 004 before Rhydon 090, Chandelure on its own in Twilight Masquerade`, order[0] === 'swsh11-004' && order[1] === 'swsh11-090' && order[2] === 'sv06-038');
+      ok(`${label}: a set starts on a new row of the page`, await hp.evaluate(() => { const l = document.querySelector('.leaf'), p = [...l.children]; const i = p.findIndex(x => x.dataset && x.dataset.card === 'sv06-038');
+        return p[i - 1].classList.contains('sec') && p[i + 1].classList.contains('empty') && p[i + 2].classList.contains('empty'); }));
+      if (label === 'phone') { await hp.click('#next'); ok(`${label}: the next page carries on with set M26`, /^Set M26 5 of 15/.test((await secs())[0])); await hp.click('#prev'); }
+      await hp.screenshot({ path: `${out}/${label}-sections.png`, fullPage: true });
+      await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet [data-ver]');
+      const sh = await hp.textContent('.sheet');
+      ok(`${label}: Chandelure 038/167 is a Rare with a shiny picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a shiny \(holofoil\) picture/.test(sh)
+        && await hp.getAttribute('.sheet [data-ver="holofoil"]', 'aria-pressed') === 'true');
+      await hp.click('#mClose');
+      if (label === 'phone') await hp.click('details.filters summary');
+      await hp.selectOption('#bSort', 'rare'); await hp.waitForSelector('.leaf .sec >> text=Uncommon');
+      const byr = await secs();
+      ok(`${label}: rarest first: Rare, Uncommon, Common, Promo, then not known yet (${byr.join(' / ')})`, label === 'desktop'
+        ? ['★ Rare 1 card', '◆ Uncommon 1 card', '● Common 1 card', 'P Promo 2 cards', '? Not known yet 5 cards'].every((x, i) => byr[i] === x) : byr[0] === '★ Rare 1 card' && byr[1] === '◆ Uncommon 1 card');
+      ok(`${label}: the rarity filter offers “Not known yet” when a card is`, await hp.locator('#bTier option[value="-1"]').count() === 1
+        && await hp.locator('#bType option', { hasText: 'Type not known yet' }).count() === 1);
+      await hp.reload(); await hp.waitForSelector('.leaf .sec');
+      ok(`${label}: her choice of order is remembered`, await hp.$eval('#bSort', s => s.value) === 'rare');
+      await hp.goto(base + '#set-x-m26-15'); await hp.waitForSelector('[data-card="x-m26-15-8-tyranitar"]');
+      await hp.click('[data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym');
+      ok(`${label}: a card the library doesn’t have asks what is printed on it`, /What’s printed on your card\?/.test(await hp.textContent('.sheet')) && /Not known yet/.test(await hp.textContent('.sheet')));
+      await hp.selectOption('#xSym', 'none'); await hp.selectOption('#xType', 'Darkness');
+      const sx = await hp.textContent('.sheet');
+      ok(`${label}: her answer sorts it: no symbol makes it a promo, and it is a Darkness Pokémon`, /No rarity symbol/.test(sx) && /Darkness/.test(sx) && /Symbol you picked it · type you picked it/.test(sx)
+        && await hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return c.rarity === 'No rarity symbol' && c.types[0] === 'Darkness' && c.g.symBy === 'you'; }));
+      await hp.click('#mClose'); await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
+      const byr2 = await secs();
+      ok(`${label}: and it moves into the promo section (${byr2.join(' / ')})`, label === 'phone' || (byr2.includes('P Promo 3 cards') && byr2.includes('? Not known yet 4 cards')));
+      await hp.goto(base + '#rarity'); await hp.waitForSelector('tbody tr');
+      ok(`${label}: the rarity guide explains cards with no rarity symbol`, await hp.locator('tbody tr:has-text("No rarity symbol")').count() === 1);
+      ok(`${label}: no script errors in her binder ${herrs.join(' | ')}`, herrs.length === 0);
+      await hctx.close();
+    }
+
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
     const pctx = await browser.newContext(opts);
@@ -160,7 +247,7 @@ const srv = http.createServer((q, r) => {
       { name: '', number: '', set_code: '', finish: 'unsure', where: 'bottom left', confidence: 'low' },
       // two cards from a real photo: a 2026 McDonald's Eevee from a set the card library doesn't have (POP Series 3 has an
       // Eevee 13/17, which must not stand in for it), and a Lost Origin Rhydon that it does have
-      { name: 'Eevee', number: '013/015', set_code: 'M26', finish: 'holo', where: 'middle left', confidence: 'high' },
+      { name: 'Eevee', number: '013/015', set_code: 'M26', rarity_symbol: 'none', type: 'Colorless', finish: 'holo', where: 'middle left', confidence: 'high' },
       { name: 'Rhydon', number: '090/196', set_code: 'LOR', finish: 'normal', where: 'middle', confidence: 'high' }] };
     await pctx.route('https://api.anthropic.com/**', async route => {
       const rq = route.request();
@@ -261,8 +348,12 @@ const srv = http.createServer((q, r) => {
     await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
     ok(`${label}: cards already in the binder say so, in case it's the same card again`, (await pg.locator('.pk .have').count()) === 4 && /Already in your binder/.test(await pg.textContent('.pk:has([data-card="sv06-038"])')));
     await pg.click('#phClear');
-    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await toPocket(pg, base, '.pocket .alt.xc');
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
+    const rsc = (((((sent[0] || {}).body || {}).output_config || {}).format || {}).schema || { properties: { cards: { items: { required: [], properties: {} } } } }).properties.cards.items;
+    ok(`${label}: the reader is asked for the symbol after the number and the type`, ['rarity_symbol', 'type'].every(k => rsc.required.includes(k)) && (rsc.properties.rarity_symbol || { enum: [] }).enum.includes('none'));
+    ok(`${label}: and a card added as printed is sorted by them: no symbol is a promo, and its type`, await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-13-eevee'].c;
+      return c.rarity === 'No rarity symbol' && c.types[0] === 'Colorless' && c.sup === 'Pokémon' && c.g.symBy === 'photo'; }));
     await pg.goto(base + '#set-x-m26-15');
     ok(`${label}: its set page says the library doesn't have the set yet`, /doesn’t have this set yet/.test(await pg.textContent('#main')) && (await pg.locator('.grid > .tile').count()) === 1);
     await pg.waitForSelector('.about .web .src', { timeout: 60000 });
@@ -278,7 +369,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: and every card in it, with the ones she has ticked`, await pg.locator('.ck li').count() === 15 && await pg.locator('.ck li.on').count() === 1 && /✓ have it/.test(await pg.textContent('.ck li.on')));
     // her own picture for a card the library has no picture of: pick a photo, fit the frame, keep it
     const EV = 'x-m26-15-13-eevee';
-    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     await pg.click(`.pocket[data-card="${EV}"]`);
     await pg.waitForSelector('label[for=myPic]');
     ok(`${label}: a card with no picture offers to add one`, /Add a picture/.test(await pg.textContent('label[for=myPic]')) && /no picture of this card yet/.test(await pg.textContent('.sheet')));
@@ -304,20 +395,20 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: the card view and the binder show it, and say whose it is`, /^data:image\/jpeg/.test(await pg.getAttribute('.sheet img.big', 'src')) && /your own photo, kept on this device/.test(await pg.textContent('.sheet'))
       && /Change picture/.test(await pg.textContent('label[for=myPic]')) && /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     ok(`${label}: the collection itself stays small`, !/data:image/.test(await pg.evaluate(() => localStorage.getItem('cardbinder.v1'))));
-    await pg.click('#mClose'); await pg.reload(); await pg.waitForSelector('.binder');
+    await pg.click('#mClose'); await pg.reload(); await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     ok(`${label}: the picture is still there after the page reloads`, /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     await pg.goto(base + '#value'); await pg.waitForSelector('#export');
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#export')]);
     const bk = await dl.path(); const bj = JSON.parse(fs.readFileSync(bk, 'utf8'));
     ok(`${label}: a backup carries the picture`, bj.pics && /^data:image\/jpeg/.test(bj.pics[EV] || '') && !!bj.cards[EV]);
-    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     await pg.click(`.pocket[data-card="${EV}"]`); await pg.waitForSelector('#picDel'); await pg.click('#picDel');
     ok(`${label}: Remove picture takes it out again`, await pg.locator('.sheet .alt.xc').count() === 1 && /Add a picture/.test(await pg.textContent('label[for=myPic]'))
       && await pg.evaluate(id => !JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')[id], EV));
     await pg.click('#mClose'); await pg.goto(base + '#value'); await pg.waitForSelector('#import', { state: 'attached' });
     await pg.setInputFiles('#import', bk);
     await pg.waitForSelector('.toast >> text=/Loaded a backup/');
-    await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
+    await toPocket(pg, base, `.pocket[data-card="${EV}"]`);
     ok(`${label}: loading the backup brings the picture back`, /^data:image\/jpeg/.test(await pg.getAttribute(`.pocket[data-card="${EV}"] img`, 'src')));
     // a card added as printed whose set the library has after all is swapped in by Refresh prices. The page is still
     // saving the prices it fetched for the cards just added, so wait until it is quiet, then plant the card and reload.
@@ -334,7 +425,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: Refresh prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
       && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv06-038'].q === 2 && !!c['x-m26-15-13-eevee']; }));
     ok(`${label}: her picture of a swapped card goes with it, and the library's own picture still shows`, await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('cardbinder.pics')); return !p['x-twm-167-38-chandelure'] && /^data:image/.test(p['sv06-038'] || '') && /^data:image/.test(p['x-m26-15-13-eevee'] || ''); })
-      && await pg.evaluate(() => { location.hash = 'binder'; return new Promise(r => setTimeout(() => r(/assets\.tcgdex\.net/.test((document.querySelector('.pocket[data-card="sv06-038"] img') || {}).src || '')), 300)); }));
+      && await toPocket(pg, base, '.pocket[data-card="sv06-038"]') === 1 && /assets\.tcgdex\.net/.test(await pg.getAttribute('.pocket[data-card="sv06-038"] img', 'src') || ''));
     await pg.goto(base + '#set-x-m26-15'); await pg.waitForSelector('.ck li');
     const nb = +(await pg.textContent('#nCards'));
     await pg.click('[data-xadd="x-m26-15:7"]');

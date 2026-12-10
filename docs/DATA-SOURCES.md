@@ -38,6 +38,11 @@ Web search is US$10 per 1,000 searches plus reading, about 10–30 cents a set, 
 Claude API accounts unless an admin turns it off in the Claude Console (Settings → Capabilities). Not tried here with a
 real key: the checks answer for Claude.
 
+**TCGdex's "None" rarity means nothing is printed after the number.** 591 cards (checked 10 Dec 2026): the McDonald's
+sets, trainer kits, My First Battle, the Kalos starter set, Best of Game and the 30th Classic Collection. The app files
+them as promos with "No rarity symbol" (the 30th Classic Collection as Classic Collection, like Celebrations'). Its
+`/rarities` list also holds the Pocket phone game's rarities (One Diamond, Crown and the rest); those sets are left out.
+
 **TCGdex's tournament flags are out of date.** Its `legal.standard` is false even for Delta Reign, the newest set (6 Nov
 2026), so the app doesn't say whether a set is legal.
 
