@@ -131,13 +131,14 @@ const srv = http.createServer((q, r) => {
     await pg.fill('#pkey', KEY); await pg.click('#pkForm button[type=submit]');
     ok(`${label}: once the key is saved, the camera button shows`, await pg.locator('label[for=snap]').isVisible() && await pg.locator('label[for=pick]').isVisible());
     ok(`${label}: the key is kept apart from the collection and its backups`, await pg.evaluate(() => localStorage.getItem('cardbinder.photokey') === 'sk-ant-test-0123456789abcdef' && !/sk-ant/.test(localStorage.getItem('cardbinder.v1') || '')));
-    // a 12-megapixel photo of nine "cards", with a made-up location in an EXIF block
+    // a 12-megapixel photo of nine "cards", stored sideways as phones do, with a made-up location in its EXIF block
     const b64 = await pg.evaluate(async () => {
       const cv = document.createElement('canvas'); cv.width = 4032; cv.height = 3024; const g = cv.getContext('2d');
       g.fillStyle = '#286'; g.fillRect(0, 0, 4032, 3024);
       for (let i = 0; i < 9; i++) { const x = 200 + (i % 3) * 1300, y = 150 + Math.floor(i / 3) * 950; g.fillStyle = '#fd3'; g.fillRect(x, y, 600, 840); g.fillStyle = '#000'; g.font = '80px sans-serif'; g.fillText('Card ' + (i + 1), x + 60, y + 150); }
       const a = new Uint8Array(await (await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8))).arrayBuffer());
-      const txt = new TextEncoder().encode('Exif\0\0GPS-SECRET-PLACE'); const len = txt.length + 2;
+      const txt = new Uint8Array([...new TextEncoder().encode('Exif\0\0MM'), 0, 0x2A, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, ...new TextEncoder().encode('GPS-SECRET-PLACE')]);
+      const len = txt.length + 2;
       const app1 = new Uint8Array([0xFF, 0xE1, len >> 8, len & 255, ...txt]);
       const o = new Uint8Array(a.length + app1.length); o.set(a.subarray(0, 2)); o.set(app1, 2); o.set(a.subarray(2), 2 + app1.length);
       let s = ''; for (const x of o) s += String.fromCharCode(x); return btoa(s);
@@ -154,7 +155,9 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: request carries the key and the browser header`, (rq.headers['x-api-key'] === KEY || rq.headers['authorization'] === 'Bearer ' + KEY) && rq.headers['anthropic-dangerous-direct-browser-access'] === 'true');
     const img = Buffer.from(((((b.messages || [])[0] || {}).content || [])[0] || {}).source?.data || '', 'base64');
     let w = 0, h = 0; for (let i = 2; i < img.length - 9; i++) if (img[i] === 0xFF && img[i + 1] >= 0xC0 && img[i + 1] <= 0xC2) { h = img.readUInt16BE(i + 5); w = img.readUInt16BE(i + 7); break; }
-    ok(`${label}: photo sent at the size Claude reads (${w}×${h})`, w > 1500 && Math.max(w, h) <= 2576 && Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784);
+    ok(`${label}: photo sent at the size Claude reads (${w}×${h})`, Math.max(w, h) > 1500 && Math.max(w, h) <= 2576 && Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784);
+    ok(`${label}: a photo stored sideways is sent upright`, h > w);
+    ok(`${label}: the reader is told a card shiny all over is a holo`, /shiny all over/.test(b.system || ''));
     ok(`${label}: the location and other camera data are not sent`, img.length > 1000 && img[0] === 0xFF && img[1] === 0xD8 && !img.includes('GPS-SECRET-PLACE') && !img.includes('Exif'));
     ok(`${label}: Chandelure 038/167 TWM is found, as a reverse holo`, await pg.locator('.pk.on [data-card="sv6-38"]').count() === 1 && await pg.$eval('.pk:has([data-card="sv6-38"]) select', s => s.value) === 'reverseHolofoil');
     ok(`${label}: Pikachu 58/102 is found in Base`, await pg.locator('.pk.on [data-card="base1-58"]').count() === 1);
@@ -182,6 +185,13 @@ const srv = http.createServer((q, r) => {
     await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
     await pg.click('#phAdd');
     ok(`${label}: kept: four cards`, (await pg.textContent('#nCards')) === '4');
+    const ub = await pg.$eval('.toast .undo', e => [e.offsetWidth, e.scrollWidth, e.getBoundingClientRect().right <= innerWidth]);
+    ok(`${label}: the Undo button is whole (${ub})`, ub[0] >= ub[1] && ub[2]);
+    await pg.setInputFiles('#pick', photo);
+    await pg.waitForSelector('text=/6 cards found/', { timeout: 120000 });
+    await pg.waitForFunction(() => !document.querySelector('.pk .spin'), null, { timeout: 120000 });
+    ok(`${label}: cards already in the binder say so, in case it's the same card again`, (await pg.locator('.pk .have').count()) === 4 && /Already in your binder/.test(await pg.textContent('.pk:has([data-card="sv6-38"])')));
+    await pg.click('#phClear');
     await pg.goto(base + '#binder'); await pg.waitForSelector('.binder');
     ok(`${label}: a card added as printed has a placeholder in the binder`, /Eevee\s*13\/15\s*M26/.test(await pg.textContent('.pocket .alt.xc')));
     await pg.goto(base + '#set-x-m26-15');

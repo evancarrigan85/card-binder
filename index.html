@@ -131,6 +131,7 @@ th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);verti
 th{font-size:13px;color:var(--mute)}
 .alt.xc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;padding:4px;border:2px dashed #b9b3a3;border-radius:6px;font-size:12px;font-weight:800;line-height:1.2;text-align:center;background:var(--sleeve)}
 .alt.xc span{font-weight:600}
+.have{color:#8a5300;font-weight:700}
 .snap{border-top:6px solid var(--sun);margin-bottom:8px}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .snaphead>div:first-child{flex:1 1 320px}
@@ -155,8 +156,8 @@ body:has(.addbar) .toast{bottom:96px}
 .opt img,.opt .alt{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:6px;display:block}
 .addbar{position:sticky;bottom:10px;display:flex;flex-wrap:wrap;gap:10px;background:var(--page);padding:10px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:4}
 .addbar #phAdd{flex:1 1 220px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw;display:flex;align-items:center;gap:14px}
-.toast .undo{background:var(--sun);color:var(--sunInk);border:0;border-radius:10px;padding:6px 12px;min-height:36px;font-weight:800}
+.toast{position:fixed;left:12px;right:12px;bottom:20px;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;display:flex;align-items:center;gap:14px}
+.toast .undo{flex:none;background:var(--sun);color:var(--sunInk);border:0;border-radius:10px;padding:6px 12px;min-height:36px;font-weight:800}
 .empty{text-align:center;padding:40px 16px}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--cover);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -556,7 +557,7 @@ For every card whose front is visible, give:
 - name: the name exactly as printed at the top, with any suffix (ex, EX, V, VMAX, VSTAR, GX, BREAK) and any owner (e.g. "Misty's Psyduck"). For Trainer and Energy cards, the card's title.
 - number: the collector number exactly as printed in a bottom corner, e.g. "038/167", "TG05/TG30", "GG12/GG70", "SVP 045". Empty string if any digit is unclear.
 - set_code: the 2–4 letter set code printed next to the number (e.g. "TWM", "PAL"), or an empty string if there is none or it is unclear.
-- finish: "holo" if the picture box is shiny, "reverse_holo" if the card is shiny everywhere except the picture, "normal" if nothing is shiny, "unsure" if the photo can't show it.
+- finish: "holo" if the picture is shiny (including cards that are shiny all over, picture and border alike), "reverse_holo" if the card is shiny everywhere except the picture, "normal" if nothing is shiny, "unsure" if the photo can't show it.
 - where: a few words on where it is in the photo, like "top left" or "middle".
 - confidence: "high" when name and number are both clearly legible, "medium" when one is partly legible, "low" otherwise.
 List the cards in reading order: left to right, top to bottom. Leave out card backs and anything that is not a card. A card too blurry to read is still listed, with what can be read and confidence "low".
@@ -727,7 +728,8 @@ function photoReview() {
       const vs = versions(c); const pr = priceOf(c, it.v); const o = own(c.id);
       return `<li class="pk ${it.pick ? 'on' : ''}"><input type="checkbox" data-pht="${key}" ${it.pick ? 'checked' : ''} aria-label="Add ${esc(c.name)}">
         <button class="pkimg" data-card="${esc(c.id)}" aria-label="Look at ${esc(c.name)}">${pic(c)}</button>
-        <span><b>${esc(c.name)}</b> ${tierChip(c)}<br><span class="small">${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}${o ? ` · you have ${o.q}` : ''}</span>
+        <span><b>${esc(c.name)}</b> ${tierChip(c)}<br><span class="small">${esc(c.set.name)} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''} · ${pr ? money(pr.usd, pr.est) : 'no price yet'}</span>
+        ${o ? `<br><span class="small have">Already in your binder${o.q > 1 ? ` (×${o.q})` : ''}. Untick it if this is the same card, not another copy.</span>` : ''}
         ${vs.length > 1 ? `<br><select data-phv="${key}" aria-label="Version">${vs.map(v => `<option value="${esc(v)}" ${v === it.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}
         ${g.confidence === 'low' ? '<br><span class="small" style="color:var(--bad)">Not sure about this one — check it matches your card.</span>' : ''}
         <br><span class="small muted">${esc(read)}</span>${it.options.length ? `<button class="linkb" data-phre="${key}">Not this one?</button>` : ''}</span></li>`;
