@@ -17,6 +17,13 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
 - **Rarity guide:** what every rarity symbol means, and how many of each rarity a set really has.
 
+## Finding the right printing
+
+- Search a name, a number, or both. For a direct TCGplayer catalogue lookup, use the uppercase code beside the number: `MEW 025/165` (English), `M2 084/080` (Japanese), or `BS 004/102` (multiple printings). Leave the set filter on Every set. This route works when TCGdex is down, provided the site's catalogue files are reachable.
+- With multiple results, use **Compare artwork** and choose a tightly cropped, upright picture of one card. No key is needed. The browser compares colour and relative brightness against up to the first 30 results. It downloads candidate artwork, notifies you how many it could read, and never sends the comparison photo or automatically adds a result. This is a shortlist, not authentication. Glare, rotation, reprints and identical artwork can fool it. The separate multi-card photo reader below uses Claude.
+- Check the printed number, language, stamps and finish. The price panel distinguishes market data from asking prices, flags older quotes and compares finishes. No listing price fills a missing market price. A matching Cardmarket estimate is marked ≈, with a fixed conversion to USD; CAD uses the rate set on the Value page. These are not graded appraisals. Extra copies in one binder entry share a finish.
+- The [TCGplayer snapshot](tcgp/sets.json) is dated, not live. Opening a code result can obtain a newer [TCGdex](https://tcgdex.dev/) price for the same product and finish. For catalogue-only cards, a maintainer must refresh the snapshot as described below.
+
 It is one file, `index.html`, with no build step. Card facts, pictures, set lists and prices come from the free, open
 [TCGdex](https://tcgdex.dev/) API (TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price
 trend), refreshed daily. For the cards TCGdex has no picture of yet — Trainer Galleries, the Shining Fates Shiny Vault,
@@ -115,14 +122,14 @@ The browser loads the official Anthropic SDK from `vendor/` (see [`vendor/README
 card's number, picture and market price. [tcgcsv.com](https://tcgcsv.com/) republishes that list every day, free and
 with no key, but a page on another site can't read it (it sends no CORS header), so `tools/tcgplayer.mjs` copies the
 part the page needs into `tcgp/` beside it: `tcgp/sets.json` (every set: its code, name, date and number of cards, and
-the day the copy was made) and one small file per set (about 6 MB in all, 620 sets, 56,000 cards). A card takes a picture
-or price from it only when the library has none, and only when its set code, its number, its set's size and, where both
+the day the copy was made) and one small file per set (about 6 MB in all, 619 sets, 56,515 cards). Automatic fallback
+checks for missing artwork or finish quotes and requires that the set code, number, set size where available and, where both
 are in English letters, its name all agree (a Japanese card's English name is its Pokémon's), **and only one set can
 be it**. TCGplayer gives one code to several sets — 19 sets of promos, jumbo cards and deck cards are all `PR`, `BST` is
 both Battle Styles and EX Battle Stadium, Japanese twin sets share theirs — and the same number, size and name can be in
 two of them (a Slowking 021/122 is), so a card that fits two gets no picture or price rather than a guess, unless it was
-found in one of them before. Within one set, of several printings with the same number and name, it takes the one
-TCGplayer listed first (usually the plain card; a stamped one is named with brackets). The library's code for
+found in one of them before. Within a set, automatic matching prefers a known product ID or a unique exact name
+rather than assigning the first special printing. Direct code searches show alternatives for manual choice. The library's code for
 McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
 
 - a card added as printed (its set isn't in the library yet) gets TCGplayer's picture and price, and keeps its
@@ -154,6 +161,8 @@ It is hosted by GitHub Pages from the `main` branch, so a push to `main` is live
 no one's collection, key or photos: those stay in the browser of the device that uses it.
 
 ## Check it
+
+After installing the dependencies and Chromium, `node test/printing.cjs` runs isolated phone and desktop tests without a network connection.
 
 Once on a computer: `npm install && npx playwright install chromium` (the checks' one dependency, Playwright, is pinned
 in `package.json` and `package-lock.json`; the page itself has none to install). Then:
