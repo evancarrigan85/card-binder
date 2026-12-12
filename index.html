@@ -230,6 +230,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
      is choosing a photo (prices or a set's details coming in) would otherwise throw away the chooser she opened, and the
      photo she picked would go nowhere. -->
 <div hidden><input type="file" id="snap" accept="image/*" capture="environment"><input type="file" id="pick" accept="image/*" multiple><input type="file" id="import" accept="application/json,.json"><input type="file" id="myPic" accept="image/*"></div>
+<input type="file" id="compareArt" accept="image/*" hidden>
 <script>
 {
 const KEY = 'cardbinder.v1';
@@ -500,7 +501,8 @@ function slimT(d, full) {
   if (!full) c.lite = 1;
   applyTdx(c, d);
   if (!c.img && c.tp) tpPic(c);
-  if (!versions(c).length) c.p = variantsP(d.variants);
+  // A missing quote doesn't mean that printing stopped existing.
+  c.p = { ...variantsP(d.variants), ...c.p };
   return c;
 }
 // the versions a card is made in, when TCGplayer has no price for any of them
@@ -552,8 +554,12 @@ function upd(c, d) {
   for (const k of ['lite', 'nr', 'alt', 'url', 'cmx', 'cm', 'pd', 'via', 'tp', 'tps', 'tpPic', 'tpPr']) delete c[k];
   Object.assign(c, n);
 }
-// a version she picked that the library no longer lists falls back to its first
-function fixV(o) { if (o && !versions(o.c).includes(o.v)) o.v = versions(o.c)[0] || ''; }
+// Preserve a collector's choice through partial price feeds.
+function fixV(o) {
+  if (!o) return;
+  if (!o.v) o.v = versionFor(o.c, (o.c.g || {}).finish);
+  else if (!versions(o.c).includes(o.v)) o.c.p = { ...o.c.p, [o.v]: {} };
+}
 async function enrich(c) {
   if (!c || c.x || c.src !== 't') return false;
   try {
@@ -608,9 +614,10 @@ const tpIndex = () => tpIdx || (tpIdx = location.protocol === 'file:' ? Promise.
   .then(d => d.sets.map(([id, lang, code, name, date, n]) => ({ id, lang, code, name, date, n, made: d.made }))));
 // a picture the library has (or TCGplayer's in its place); a card added as printed has only TCGplayer's
 const libPic = c => (!c.x || c.tpPic) && safeUrl(c.img) ? c.img : '';
-const hasPrice = c => versions(c).some(v => { const x = c.p[v]; return !!x && (x.m ?? x.mid ?? x.lo) != null; });
+const quoted = n => Number.isFinite(n) && n > 0;
+const hasPrice = c => versions(c).some(v => quoted(c.p[v]?.m));
 // is there something TCGplayer's list could add: a picture, a price, or a newer copy of the price it gave
-const tpWants = c => !!c && (!!c.x || !libPic(c) || !hasPrice(c) || !!c.tpPr);
+const tpWants = c => !!c && (!!c.x || !libPic(c) || !hasPrice(c) || !!c.tpPr || versions(c).some(v => !quoted(c.p[v]?.m)));
 const tpLang = c => isJa(c.id) || c.lang === 'ja' || (c.x && jaRead(c.g)) ? 'ja' : 'en';
 const ck = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // TCGplayer's sets with the card's code, in its language. Codes aren't unique there (21 English sets are "PR"), so each
@@ -631,14 +638,25 @@ function tpPick(rows, c) {
   const want = numKey(c.no), pt = +c.set.pt || 0, names = [c.en, c.name, c.g && c.g.name].filter(n => n && !CJK.test(n));
   const l = rows.filter(r => { const [a, t] = String(r[0]).split('/').map(x => (x || '').trim()); return numKey(a) === want && (!pt || !/^\d+$/.test(t) || +t === pt); })
     .filter(r => !names.length || names.some(n => sameName(r[1], n)));
-  // of several printings the plainest: a stamped or special one is named with "(…)"
-  return l.sort((a, b) => /\(/.test(a[1]) - /\(/.test(b[1]) || a[2] - b[2])[0] || null;
+  if (c.tp) return l.find(r => r[2] === c.tp) || null;
+  const exact = l.filter(r => names.some(n => norm(n) === norm(r[1])));
+  if (exact.length) return exact.length === 1 ? exact[0] : null;
+  // A unique substring alone isn't proof of a stamped, error or special printing.
+  return l.length === 1 && !/\(/.test(l[0][1]) && (!names.length || isJa(c.id)) ? l[0] : null;
 }
 function tpPut(c, r, s) {
   c.tp = r[2]; c.tps = s.id; if (c.x) c.set.tpn = s.name;
   if (!libPic(c) || c.tpPic) tpPic(c);
   const p = {}; for (const [k, v] of Object.entries(r[4] || {})) if (Array.isArray(v) && v.some(x => x != null)) p[k] = { m: v[0], lo: v[1], mid: v[2], hi: null };
-  if (Object.keys(p).length && (c.tpPr || !hasPrice(c))) { c.p = p; c.pd = s.made; c.via = 'tcgcsv.com'; c.tpPr = 1; }
+  const prior = c.p || {};
+  for (const [k, q] of Object.entries(p)) {
+    const old = prior[k];
+    if (quoted(old?.m) && (!quoted(q.m) || (old.date || c.pd || '') >= s.made)) continue;
+    prior[k] = { ...q, date: s.made, source: 'tcgcsv.com' };
+    c.tpPr = 1;
+  }
+  c.p = prior;
+  if (c.tpPr && !c.via) { c.pd = s.made; c.via = 'tcgcsv.com'; }
   if (!safeUrl(c.url)) c.url = 'https://www.tcgplayer.com/product/' + r[2];
 }
 // Only when one set can be it: a code can be several sets' (BST is Battle Styles and EX Battle Stadium; 19 sets of
@@ -661,7 +679,7 @@ async function tpMine() {
   if (!os.length && !ws.length) return 0;
   const before = JSON.stringify([os.map(o => o.c), ws]);
   await pool([...os.map(o => o.c), ...ws], 6, tpFill);
-  for (const o of os) if (!versions(o.c).includes(o.v)) o.v = versionFor(o.c, (o.c.g || {}).finish);
+  for (const o of os) fixV(o);
   if (JSON.stringify([os.map(o => o.c), ws]) === before) return 0;
   xList.clear(); snapshot(); save(); render(true);
   return os.filter(o => o.c.tp).length;
@@ -719,7 +737,8 @@ function moveOld() {
     let n = 0;
     for (const id of ids) {
       const o = db.cards[id], c = got.get(id); if (!o || !c) continue;
-      const v = versions(c).includes(o.v) ? o.v : versions(c)[0] || '';
+      const v = o.v || versions(c)[0] || '';
+      fixV({ c, v });
       n++;
       if (c.id === id) { o.c = c; o.v = v; continue; } // some ids are the same in both libraries (base1-4)
       if (db.cards[c.id]) db.cards[c.id].q += o.q; else db.cards[c.id] = { c, q: o.q, v, at: o.at };
@@ -737,10 +756,14 @@ const VNAME = { normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse ho
 const VORDER = ['normal', 'holofoil', 'reverseHolofoil', 'unlimitedHolofoil', 'unlimited', '1stEditionNormal', '1stEditionHolofoil', '1stEdition'];
 const versions = c => Object.keys(c.p || {}).sort((a, b) => (VORDER.indexOf(a) + 99) % 99 - (VORDER.indexOf(b) + 99) % 99);
 function priceOf(c, v) {
-  const vs = versions(c); const pv = c.p && (c.p[v] || c.p[vs[0]]);
-  const x = pv && (pv.m ?? pv.mid ?? pv.lo);
-  if (x != null) return { usd: x, est: false };
-  if (c.cm) return { usd: c.cm * EUR_USD, est: true };
+  const vs = versions(c), key = v || vs[0], pv = c.p?.[key];
+  if (key && !vs.includes(key)) return null;
+  if (quoted(pv?.m)) return { usd: pv.m, est: false, date: pv.date || c.pd, source: pv.source || c.via };
+  // Never substitute a listing, a base price for a reverse, or a generic estimate for a special edition.
+  const cm = c.cmx || {};
+  const amount = key === 'reverseHolofoil' ? cm.h30
+    : !key || key === 'normal' || (key === 'holofoil' && !vs.includes('normal')) ? cm.a30 || c.cm : null;
+  if (quoted(amount)) return { usd: amount * EUR_USD, est: true, date: cm.d, source: 'Cardmarket', amount };
   return null;
 }
 const own = id => db.cards[id];
@@ -850,12 +873,36 @@ const label = c => [cardName(c), String(c.no) + (c.set.pt ? '/' + c.set.pt : '')
 // a Japanese card's name, with its Pokémon's English name
 const cardName = c => c.en ? `${c.name} · ${c.en}` : c.name;
 const holder = (l, cls, x) => `<div class="alt xc ${x ? '' : 'np'} ${cls}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span>${l[2] ? `<span>${esc(l[2])}</span>` : ''}</div>`;
+const failedArt = new Set();
+function artwork(c, big = false) {
+  const pid = Number.isSafeInteger(c.tp) && c.tp > 0 ? c.tp : null;
+  const urls = [big && safeUrl(c.big), libPic(c), pid && big && tpImg(pid,true), pid && tpImg(pid),
+    PIC_ALT[c.set.id] && altPic(c.set.id,c.no,big), mine(c.id)];
+  return [...new Set(urls.filter(u => u && !failedArt.has(u)))];
+}
 function pic(c, cls = '') {
-  const u = libPic(c) || mine(c.id);
-  return u ? `<img src="${esc(u)}" alt="${esc(c.name)}" loading="lazy" class="${cls}" data-ph="${esc(JSON.stringify(label(c)))}">` : holder(label(c), cls, c.x);
+  const urls = artwork(c, cls === 'big');
+  return urls.length ? `<img src="${esc(urls[0])}" alt="${esc(c.name)}" loading="${cls === 'big' ? 'eager' : 'lazy'}" class="${cls}" data-art="${esc(c.id)}" data-ph="${esc(JSON.stringify(label(c)))}">` : holder(label(c), cls, c.x);
 }
 document.addEventListener('error', e => {
   const i = e.target; if (!i || i.tagName !== 'IMG' || i.dataset.ph == null) return;
+  const id = i.dataset.art;
+  if (id) {
+    const c = own(id)?.c || found.get(id) || db.wish[id] || ph.jobs.flatMap(j => j.cards.flatMap(it => [it.card,...it.options])).find(o => o?.id === id);
+    failedArt.add(i.getAttribute('src'));
+    const next = c && artwork(c,i.classList.contains('big'))[0];
+    if (next) { i.src = next; return; }
+    if (c && !c.tp && !i.dataset.tried) {
+      i.dataset.tried = '1';
+      const copy = { ...c, set: { ...c.set }, p: { ...c.p }, img: '', big: '' };
+      tpFill(copy).then(ok => {
+        if (!ok || !copy.tp) return;
+        c.tp = copy.tp; c.tps = copy.tps;
+        const url = artwork(c,i.classList.contains('big'))[0];
+        if (url) { failedArt.delete(url); later(); if (modalId === id) drawModal(c); }
+      });
+    }
+  }
   let l = null; try { l = JSON.parse(i.dataset.ph); } catch (er) {}
   const d = document.createElement('div'); d.innerHTML = l ? holder(l, i.className.replace(/[^\w -]/g, ''), false) : '<span></span>';
   i.replaceWith(d.firstElementChild);
@@ -951,8 +998,40 @@ function parseSearch(raw) {
   if (/^#?\d+[a-z]?$/i.test(s)) return { name: '', no: s.replace('#', ''), total: 0 };
   return { name: s, no: '', total: 0 };
 }
+// Resolve a printed set code separately from a name. A shared code can span
+// languages or several sets: surface each product rather than guessing one.
+async function catalogue(code, no, total, name = '', lang = '') {
+  const sets = (await tpIndex()).filter(s => (!lang || s.lang === lang) && ck(s.code) === ck(code));
+  const choices = [];
+  await pool(sets, 4, async s => {
+    const rows = (await getJSON(TPL+s.id+'.json')).c;
+    for (const r of rows) {
+      const [n, size] = r[0].split('/').map(x => x.trim());
+      if (numKey(n) !== numKey(no) || (total && +size !== +total) || (name && !norm(r[1]).includes(norm(name)))) continue;
+      const saved = Object.values(db.cards).find(o => o.c.tp === r[2]);
+      if (saved) { choices.push(saved.c); continue; }
+      const c = asWritten({ name:r[1], number:r[0], set_code:s.code, language:s.lang === 'ja' ? 'japanese' : 'english' });
+      c.set.id = 'x-tp-' + s.id; c.name = r[1]; c.g.name = r[1];
+      c.set.date = s.date; c.id = c.set.id + '-' + r[2]; c.catalogue = true;
+      const rarity = RFIX[r[3]] || ({'Art Rare':'Illustration Rare','Special Art Rare':'Special Illustration Rare'})[r[3]] || r[3];
+      if (RAR[rarity]) c.rarity = rarity;
+      tpPut(c,r,s); choices.push(c);
+    }
+  });
+  return sortNew(choices);
+}
 async function findCards(raw, setId) {
-  const { name, no, total } = parseSearch(raw);
+  const codedNo = raw.trim().match(/^(.*?)(?:^|\s)([a-z][a-z\d]{1,5})\s*[# -]\s*([a-z]{0,3}\d+[a-z]?)(?:\s*\/\s*(\d+))?$/i);
+  if (!setId && codedNo) {
+    const [,prefix,code,no,size] = codedNo;
+    const recognized = await tpIndex().then(l => l.some(s => ck(s.code) === ck(code))).catch(() => false);
+    if (recognized && (code === code.toUpperCase() || /\d/.test(code))) {
+      return remember(await catalogue(code,no,+size || 0,prefix.trim()));
+    }
+  }
+  const pair = raw.trim().match(/^(.+?)\s+#?(\d+[a-z]?)$/i);
+  const { name, no, total } = pair && !/^porygon\s*2$/i.test(raw)
+    ? {name:clean(pair[1]),no:pair[2],total:0} : parseSearch(raw);
   if (!name && !no) return [];
   const k = no && numKey(no), nn = norm(name);
   let list;
@@ -965,7 +1044,7 @@ let searchN = 0;
 async function runSearch(more) {
   const raw = addState.q.trim(); if (!raw) return;
   const my = more ? searchN : ++searchN;
-  addState.busy = true; addState.err = ''; if (!more) { addState.page = 1; addState.res = null; addState.all = null; } render();
+  addState.busy = true; addState.err = ''; if (!more) { addState.comparison = ''; addState.page = 1; addState.res = null; addState.all = null; } render();
   try {
     const all = addState.all || await findCards(raw, addState.set);
     if (my !== searchN) return;
@@ -973,6 +1052,48 @@ async function runSearch(more) {
   } catch (e) { if (my !== searchN) return; addState.err = e.name === 'AbortError' ? 'The card library took too long. Try again.' : 'Could not reach the card library. Check the internet and try again.'; }
   addState.busy = false; render();
   if (addState.res) fill(addState.res);
+}
+// Compare a tightly framed card with candidate artwork. Ignore the outer border,
+// score colour and relative brightness, and never auto-select by picture alone.
+function signature(image) {
+  const cv = document.createElement('canvas'); cv.width=10; cv.height=12;
+  const ctx = cv.getContext('2d'), w=image.width, h=image.height;
+  ctx.drawImage(image,w*.09,h*.12,w*.82,h*.72,0,0,10,12);
+  const pixels=ctx.getImageData(0,0,10,12).data, signals=[];
+  let sum=0;
+  for(let i=0;i<pixels.length;i+=4) {
+    const [r,g,b]=pixels.subarray(i,i+3), lum=(r+2*g+b)/4;
+    signals.push(lum,r-g,b-g); sum+=lum;
+  }
+  for(let i=0;i<signals.length;i+=3) signals[i]-=sum/120;
+  return signals;
+}
+async function compareCards(file) {
+  const state=addState, request=++searchN, list=state.res?.slice() || [];
+  if (!list.length) return;
+  state.comparison='Comparing artwork on this device…'; render();
+  try {
+    const target=signature((await shrink(file)).cv), scores=new Map();
+    await pool(list.slice(0,30),4,async c => {
+      if (request !== searchN) return;
+      for (const url of artwork(c).slice(0,2)) {
+        const img=new Image(); img.crossOrigin='anonymous'; img.src=url;
+        try {
+          await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(reject,3500))]);
+          const ref=signature(img);
+          scores.set(c,ref.reduce((s,x,i)=>s+Math.abs(target[i]-x),0)); break;
+        } catch { /* No cross-origin pixels? Keep the candidate for manual review. */ }
+      }
+    });
+    if (request !== searchN) return;
+    if (scores.size >= 2) {
+      const ranked=list.slice(0,30).sort((a,b)=>(scores.get(a)??Infinity)-(scores.get(b)??Infinity));
+      state.all=[...ranked,...state.all.slice(ranked.length)];
+      state.res=state.all.slice(0,list.length);
+      state.comparison='Compared '+scores.size+' pictures from the first '+ranked.length+' results. Closest first. Check the number and finish before adding.';
+    } else state.comparison='Not enough readable pictures to compare. Try the set code and number.';
+  } catch { if(request===searchN) state.comparison='Could not read this photo. Try a JPEG or PNG.'; }
+  if(request===searchN) render();
 }
 const found = new Map(); // id -> slim card seen on screen
 // Cards seen on screen, by id. A list keeps the copy already held when that one has its prices, so filling in a card
@@ -1264,7 +1385,12 @@ async function matchGuess(g) {
     for (const t of tries) {
       await t();
       const ok = [...seen.keys()].filter(id => sure(seen.get(id)));
-      if (ok.length === 1) return { status: 'found', card: (await full(ok))[0], options: [], writable };
+      if (ok.length === 1) {
+        const card = (await full(ok))[0];
+        if (!nm || norm(nm) !== norm(card.name)) return { status:'choose', card:null, options:[card], writable };
+        await tpFill(card);
+        return { status: 'found', card, options: [], writable };
+      }
       if (ok.length > 1) return choose(ok);
     }
     const cand = [...seen.keys()].filter(id => fitTotal(seen.get(id)));
@@ -1413,8 +1539,20 @@ const cutShown = it => { const c = it.card; return c && needPic(c) && it.cut && 
 async function lookUp(it) {
   for (let k = 0; k < 3; k++) {
     if (k) await new Promise(r => setTimeout(r, 2000 * k));
-    try { Object.assign(it, await matchGuess(it.g)); return; } catch (e) { it.status = 'error'; }
+    try {
+      const m = await matchGuess(it.g);
+      if (m.status === 'none' && await localChoices(it)) return;
+      Object.assign(it,m); return;
+    } catch (e) { if (await localChoices(it)) return; it.status = 'error'; }
   }
+}
+async function localChoices(it) {
+  const {nums,total,code} = parseNo(it.g.number,it.g.set_code);
+  if (!code || !nums.length) return false;
+  const options = await catalogue(code,nums[0],total,'',jaRead(it.g)?'ja':'en').catch(() => []);
+  if (!options.length) return false;
+  Object.assign(it,{status:'choose',options,card:null,writable:!!it.g.name});
+  return true;
 }
 const phPicked = () => ph.jobs.filter(j => j.status === 'done').flatMap(j => j.cards.filter(it => it.pick && it.card));
 function photoAddAll() {
@@ -1497,9 +1635,8 @@ function photoReview() {
 V.add = () => {
   const r = addState.res;
   return `<h2>Add cards</h2>
-  ${photoPanel()}
-  <h3 style="margin-top:26px">Or search</h3>
-  <p class="lead">Type a Pokémon’s name, or the number printed at the bottom of the card, like <b>25/165</b> or <b>Pikachu 25/165</b>. Then tap the card that looks exactly like yours — the same picture matters, because the same Pokémon is printed many times.</p>
+  ${getKey() ? photoPanel() + '<h3 style="margin-top:26px">Or search</h3>' : ''}
+  <p class="lead">Try <b>Pikachu 25/165</b> or an uppercase set code and number like <b>MEW 025/165</b> or <b>M2 084/080</b>. If you only know the name, search it and compare a photo. No key needed.</p>
   <form id="sForm" class="row" style="margin-bottom:18px">
     <input type="search" id="sQ" value="${esc(addState.q)}" placeholder="Pikachu, or 58/102" style="flex:1 1 260px" aria-label="Card name or number" autocomplete="off">
     <select id="sSet" aria-label="Only this set" style="flex:0 1 260px"><option value="">Every set</option>${setOptions(addState.set)}</select>
@@ -1507,9 +1644,12 @@ V.add = () => {
   </form>
   ${addState.err ? `<p class="note" style="color:var(--bad)">${esc(addState.err)}</p>` : ''}
   ${addState.busy && !r ? `<p><span class="spin"></span> Looking through every card…</p>` : ''}
-  ${r ? (r.length ? `<p class="muted small">${addState.total} card${addState.total === 1 ? '' : 's'} found, newest sets first.</p><div class="grid">${remember(r).map(c => tileHTML(c)).join('')}</div>
+  ${r ? (r.length ? `<p class="muted small">${addState.total} card${addState.total === 1 ? '' : 's'} found${addState.comparison ? '' : ', newest sets first'}.</p>
+    ${r.length > 1 ? `<div class="panel" style="margin-bottom:14px"><label for="compareArt" class="btn dark">${CAM} Compare artwork</label><p class="small muted">Use a straight, tightly cropped photo of one upright card. It stays on this device. Compares up to 30 results.</p><div role="status">${esc(addState.comparison||'')}</div></div>` : ''}
+    <div class="grid">${remember(r).map(c => tileHTML(c)).join('')}</div>
      ${r.length < addState.total ? `<div class="pager"><button class="btn" id="more" ${addState.busy ? 'disabled' : ''}>${addState.busy ? '<span class="spin"></span>' : 'Show more'}</button></div>` : ''}`
-    : `<p class="note">No card matches “${esc(addState.q)}”. Check the spelling, or try just the number at the bottom of the card.</p>`) : ''}`;
+    : `<p class="note">No card matches “${esc(addState.q)}”. Check the spelling, or try just the number at the bottom of the card.</p>`) : ''}
+  ${!getKey() ? photoPanel() : ''}`;
 };
 
 /* sets */
@@ -1649,11 +1789,14 @@ V.value = () => {
   const median = each.length ? (each.length % 2 ? each[(each.length - 1) / 2] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2) : null;
   const rarest = all.slice().sort(ORDER.rare)[0];
   const oldest = all.slice().sort(bySetNo)[0];
-  const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
+  const quotes = priced.map(o => priceOf(o.c, o.v));
+  const dates = quotes.map(q => q.date && String(q.date).replace(/\//g, '-')).filter(Boolean).sort();
+  const estimates = quotes.filter(q => q.est).length;
   return `<h2>What my collection is worth</h2>
-  <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
+  <p class="lead">TCGplayer market prices for the versions you picked. ≈ means an estimate from Cardmarket. We exclude asking prices and unpriced cards. Condition and grading can change what you’ll get.</p>
+  ${all.length ? `<p class="note">${priced.length-estimates} market · ${estimates} estimated · ${all.length-priced.length} unpriced. Counts are for different cards, not extra copies.</p>` : ''}
   ${all.length ? `<div class="kpis">
-    <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'every card has a price'}</span></div>
+    <div class="kpi hero"><span class="muted">All my cards</span><b>${priced.length ? money(total, estimates > 0) : '—'}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'every card has a price'}</span></div>
     <div class="kpi"><span class="muted">Cards</span><b>${qty}</b><span class="muted">${all.length} different</span></div>
     <div class="kpi"><span class="muted">Most valuable</span><b>${best ? money(priceOf(best.c, best.v).usd) : '—'}</b><span class="muted">${best ? esc(best.c.name) : ''}</span></div>
     <div class="kpi"><span class="muted">Half my cards are worth less than</span><b>${median == null ? '—' : money(median)}</b><span class="muted">most cards are worth a little; a few are worth a lot</span></div>
@@ -1848,7 +1991,28 @@ async function openCard(id) {
   if (!c) return;
   drawModal(c);
   if (c.src === 't') setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
-  if (c.lite || c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
+  if (c.lite || c.via !== 'TCGdex' || c.pd !== today()) {
+    const task = c.catalogue ? checkProduct(c) : enrich(c);
+    task.then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
+  }
+}
+// A catalogue result may have several special printings. Only accept a fresher
+// quote when the library returns that exact product, not just its set and name.
+async function checkProduct(c) {
+  try {
+    const match = await matchGuess(c.g);
+    const live = match.card;
+    if (!live || !c.tp || live.tp !== c.tp || live.via !== 'TCGdex') return false;
+    let updated = false;
+    for (const [finish, price] of Object.entries(live.p)) {
+      const old = c.p[finish], date = price.date || live.pd;
+      if (!old || !quoted(price.m) || !date || date <= (old.date || c.pd || '')) continue;
+      c.p[finish] = { ...price, date, source: price.source || live.via };
+      updated = true;
+    }
+    if (updated && own(c.id)) fixV(own(c.id));
+    return updated;
+  } catch { return false; }
 }
 function drawModal(c) {
   const setList = modalSet;
@@ -1857,18 +2021,18 @@ function drawModal(c) {
   const t = TIERS[tierOf(c.rarity)];
   const tr = trend(c, v);
   let how = '';
-  if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
+  if (c.catalogue) how = 'From the TCGplayer catalogue. Check the illustration, language, stamps and finish before adding.';
+  else if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
   else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
   else if (setList && !setList.some(x => x.nr) && !c.nr) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;
   }
   const fresh = !$('#modal .sheet');
-  const canPic = !libPic(c) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
+  const canPic = !artwork(c, true).some(u => safeUrl(u)) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
   const top = fresh ? 0 : $('#modal .sheet').scrollTop;
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheetw" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
-    <div>${libPic(c) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
-      : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
+    <div>${pic(c,'big')}
       ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
         ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
     <div>
@@ -1877,16 +2041,20 @@ function drawModal(c) {
       <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc((RAR[c.rarity] || [0, t.what])[1])}</p>
       ${how ? `<p class="note">${how}</p>` : ''}
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(setTitle(c.set))}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
-        ${isJa(c.id) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}
+        ${isJa(c.id) || jaRead(c.g) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}
         <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
         ${mp ? '<dt>Picture</dt><dd>your own photo, kept on this device</dd>' : ''}
         ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}
         ${libPic(c) && c.tpPic ? `<dt>Picture</dt><dd>TCGplayer’s, from its list of the cards it sells (the card library doesn’t have one yet)</dd>` : ''}</dl>
-      ${c.x && o ? printedHTML(c) : ''}
+      ${c.x && o && !c.catalogue ? printedHTML(c) : ''}
       ${vs.length > 1 ? `<p class="small" style="margin:0 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
-      <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
-        <span class="small muted">${pv && pv.lo != null ? `Cheapest one for sale: ${money(pv.lo)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'TCGplayer price from ' + esc(String(c.pd).replace(/\//g, '-')) + (c.via ? ' via ' + esc(c.via) : '') : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
+      <div style="margin-top:14px"><span class="muted small">${pr?.est ? 'Estimated value' : 'Market price'}${v ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
+        <span class="small muted">${pr?.est ? 'Cardmarket ' + euro(pr.amount) + ' × ' + EUR_USD + ' USD/EUR' + (pr.date ? ' · ' + esc(pr.date) : '') : pr ? 'TCGplayer price' + (pr.date ? ' from ' + esc(pr.date) : '') + (pr.source ? ' via ' + esc(pr.source) : '') : 'No matching market sale data for this version.'}
+        ${pr?.date && Date.now()-Date.parse(pr.date)>8*86400000 ? '<b> · Older than a week</b>' : ''}
+        ${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">TCGplayer</a>` : ''}</span>
+        ${quoted(pv?.lo) || quoted(pv?.mid) ? `<p class="small muted">Asking prices, not sales: ${[quoted(pv.lo) && 'low '+money(pv.lo), quoted(pv.mid) && 'mid '+money(pv.mid)].filter(Boolean).join(' · ')}</p>` : ''}
+        ${vs.length > 1 ? `<div class="note small">${vs.map(k => { const q=priceOf(c,k); return `<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(VNAME[k]||k)}</span><b>${q ? money(q.usd,q.est) : '—'}</b></div>`; }).join('')}</div>` : ''}</div>
       ${tr ? `<p class="note" style="margin-top:12px"><b>${tr.word === 'going up' ? '↗ Going up' : tr.word === 'going down' ? '↘ Going down' : '→ About the same'}</b> in Europe: on Cardmarket it sold for about ${euro(tr.a7)} on average this week and ${euro(tr.a30)} over the last month.${tr.small ? ' For a cheap card a few cents either way is normal, so that isn’t a real change.' : ''}</p>` : ''}
       <div class="row" style="margin-top:18px">
         ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
@@ -1939,7 +2107,13 @@ async function refind(ids) {
     let m; try { m = await matchGuess(o.c.g); } catch (e) { return; }
     if (m.status !== 'found' || !db.cards[id]) return;
     const c = m.card, have = db.cards[c.id], was = o.c.set.id;
-    if (have) have.q += o.q; else db.cards[c.id] = { c, q: o.q, v: versionFor(c, o.c.g.finish), at: o.at };
+    if (o.c.catalogue && c.tp !== o.c.tp) return;
+    if (have && o.v && have.v && have.v !== o.v) return;
+    if (have) have.q += o.q;
+    else {
+      db.cards[c.id] = { c, q: o.q, v: o.v || versionFor(c, o.c.g.finish), at: o.at };
+      fixV(db.cards[c.id]);
+    }
     delete db.cards[id]; got.push(c.id);
     if (!Object.values(db.cards).some(x => x.c.set.id === was)) delete db.info[was]; // what the web said about the set it was guessed to be in
     if (pics[id] && !pics[c.id]) { pics[c.id] = pics[id]; delete pics[id]; savePics(); }
@@ -1958,9 +2132,10 @@ async function refindJa() {
 async function refreshPrices(btn) {
   if (!Object.keys(db.cards).length) return;
   btn.disabled = true; let done = 0, missed = 0, swapped = 0;
-  memo.clear(); setCache.clear(); coded.clear(); xList.clear(); tpIdx = null;
+  memo.clear(); setCache.clear(); coded.clear(); xList.clear(); failedArt.clear(); tpIdx = null;
   const say = h => { btn.innerHTML = '<span class="spin"></span> ' + h; };
   try {
+    await tpMine();
     await loadSets();
     // cards added as printed: is their set in the library now?
     const xs = Object.keys(db.cards).filter(id => db.cards[id].c.x && db.cards[id].c.g);
@@ -2017,6 +2192,8 @@ function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s,
 let lt = 0; const later = () => { if (!lt) lt = setTimeout(() => { lt = 0; render(true); }, 400); };
 function render(bg) {
   const a = document.activeElement;
+  // A delayed set list must not replace the setup form between typing and tapping Save.
+  if (bg && $('#pkey')?.value && !/^•+$/.test($('#pkey').value)) return;
   if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ)$/.test(a.id)) { later(); return; }
   const [view, arg] = route();
   const tab = view === 'set' ? 'sets' : view;
@@ -2118,6 +2295,7 @@ document.addEventListener('change', e => {
     const o = own(modalId); if (!o || !o.c.x) return;
     printed(o.c, id === 'xSym' ? e.target.value : undefined, id === 'xType' ? e.target.value : undefined, 'you'); save(); render(); return;
   }
+  else if (id === 'compareArt') { const f=e.target.files[0]; e.target.value=''; if (f) compareCards(f); return; }
   else if (id === 'myPic') { const f = e.target.files[0]; if (f && modalId) cropPic(modalId, f); e.target.value = ''; return; }
   else if (id === 'snap' || id === 'pick') { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) photoFiles(fs); return; }
   else if (e.target.dataset.pht) { const [j, i] = e.target.dataset.pht.split(':').map(Number); const it = phItem(j, i); if (it) { it.pick = e.target.checked; render(); } return; }
@@ -2133,7 +2311,7 @@ lastView = route().join('-');
 // for the checks (test/check.cjs): how a reading from a photo is matched, and what TCGplayer's list gives a card added as printed
 window.cardBinder = Object.freeze({ matchGuess, tpMatch: async (g, tps) => { const c = asWritten(g); if (tps) c.tps = tps; return await tpFill(c) ? { tp: c.tp, tps: c.tps } : null; } });
 render();
-loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(true); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
 }
 </script>
 </body>
