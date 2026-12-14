@@ -69,9 +69,11 @@ const srv = http.createServer((q, r) => {
     const edit = (id, f) => { const p = path.join(bad, id + '.json'), d = JSON.parse(fs.readFileSync(p, 'utf8')); f(d.c); fs.writeFileSync(p, JSON.stringify(d)); };
     edit(24459, c => { c.find(x => x[2] === 655863)[2] = 1; });                       // her Dewgong's product changed
     edit(604, c => { c[1][2] = c[0][2]; c[2][4] = { normal: ['3.50', null, null] }; }); // a product twice; a price written as words
+    edit(24163, c => { c[0][5] = 'Shadow'; c[1].pop(); });                            // a type the page doesn't know; a row without its type
     const b = await checkCopy(bad, { against: tp }), says = re => b.problems.some(x => re.test(x));
-    ok(`and a copy with something wrong is refused: a set gone, a card the page needs changed, a product twice, a price that isn’t one`,
-      says(/gone: McDonald's Promos 2026/) && says(/Dewgong 084\/080, product 655863/) && says(/is in set 604 and set 604/) && says(/isn't a sum of money/));
+    ok(`and a copy with something wrong is refused: a set gone, a card the page needs changed, a product twice, a price that isn’t one, a type it doesn’t know, a row short, a file on one line`,
+      says(/gone: McDonald's Promos 2026/) && says(/Dewgong 084\/080, product 655863/) && says(/is in set 604 and set 604/) && says(/isn't a sum of money/)
+      && says(/type the page doesn't know: "Shadow"/) && says(/set 24163: a card isn't in the right shape/) && says(/set 604 \(Base Set\): its file isn't one card a line/));
     fs.rmSync(bad, { recursive: true, force: true });
   }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
@@ -255,7 +257,11 @@ const srv = http.createServer((q, r) => {
       const tpOk = (o, pid) => !!o && o.c.tp === pid && o.c.img === `https://tcgplayer-cdn.tcgplayer.com/product/${pid}_400w.jpg` && o.c.p[o.v] && (o.c.p[o.v].m ?? o.c.p[o.v].mid ?? o.c.p[o.v].lo) > 0 && o.c.via === 'tcgcsv.com' && /^\d{4}-\d\d-\d\d$/.test(o.c.pd);
       ok(`${label}: her five McDonald’s 2026 cards, a set the library doesn’t have, get TCGplayer’s picture and price (${['x-m26-15-8-tyranitar', 'x-m26-15-15-wooloo'].map(id => hc[id] && `${hc[id].v} $${(hc[id].c.p[hc[id].v] || {}).m}`)})`,
         listed && tpOk(hc['x-m26-15-8-tyranitar'], 730423) && tpOk(hc['x-m26-15-13-eevee'], 730430) && tpOk(hc['x-m26-15-3-palafin'], 730418) && tpOk(hc['x-m26-15-4-pikachu'], 730419) && tpOk(hc['x-m26-15-15-wooloo'], 730432)
-        && hc['x-m26-15-15-wooloo'].v === 'normal' && hc['x-m26-15-8-tyranitar'].v === 'holofoil' && hc['x-m26-15-8-tyranitar'].c.x && hc['x-m26-15-8-tyranitar'].c.rarity === 'Not in the card library yet');
+        && hc['x-m26-15-15-wooloo'].v === 'normal' && hc['x-m26-15-8-tyranitar'].v === 'holofoil' && hc['x-m26-15-8-tyranitar'].c.x);
+      // TCGplayer lists them as promos, each with its type (Tyranitar's it writes "Dark")
+      const TYP = { 'x-m26-15-8-tyranitar': 'Darkness', 'x-m26-15-13-eevee': 'Colorless', 'x-m26-15-3-palafin': 'Water', 'x-m26-15-4-pikachu': 'Lightning', 'x-m26-15-15-wooloo': 'Colorless' };
+      ok(`${label}: and TCGplayer’s rarity and type, so none of them is “not known yet” (${Object.keys(TYP).map(id => hc[id] && `${hc[id].c.name} ${hc[id].c.rarity} ${hc[id].c.types}`).join(', ')})`,
+        Object.entries(TYP).every(([id, t]) => { const c = hc[id] && hc[id].c; return !!c && c.rarity === 'Promo' && c.sup === 'Pokémon' && c.types.join() === t && c.g.tpr === 'Promo' && c.g.tpt === t && c.x; }));
       ok(`${label}: and so does her McDonald’s 2024 Umbreon, which the library lists without either (the library’s MCD24 is TCGplayer’s M24)`, tpOk(hc['2024sv-9'], 614378) && hc['2024sv-9'].c.src === 't');
       await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
       ok(`${label}: the binder shows TCGplayer’s pictures for them`, await hp.locator('.pocket[data-card="x-m26-15-8-tyranitar"] img[src*="tcgplayer-cdn.tcgplayer.com/product/730423_"], .pocket[data-card="2024sv-9"] img[src*="tcgplayer-cdn.tcgplayer.com/product/614378_"]').count() === (label === 'desktop' ? 2 : 1));
@@ -309,10 +315,10 @@ const srv = http.createServer((q, r) => {
       if (label === 'phone') await hp.click('details.filters summary');
       await hp.selectOption('#bSort', 'rare'); await hp.waitForSelector('.leaf .sec >> text=Uncommon');
       const byr = await secs();
-      ok(`${label}: rarest first: Rare, Uncommon, Common, Promo, then not known yet (${byr.join(' / ')})`, label === 'desktop'
-        ? ['★ Rare 1 card', '◆ Uncommon 1 card', '● Common 1 card', 'P Promo 2 cards', '? Not known yet 5 cards'].every((x, i) => byr[i] === x) : byr[0] === '★ Rare 1 card' && byr[1] === '◆ Uncommon 1 card');
-      ok(`${label}: the rarity filter offers “Not known yet” when a card is`, await hp.locator('#bTier option[value="-1"]').count() === 1
-        && await hp.locator('#bType option', { hasText: 'Type not known yet' }).count() === 1);
+      ok(`${label}: rarest first: Rare, Uncommon, Common, then Promo, her McDonald’s cards among them (${byr.join(' / ')})`, label === 'desktop'
+        ? JSON.stringify(byr) === JSON.stringify(['★ Rare 1 card', '◆ Uncommon 1 card', '● Common 1 card', 'P Promo 7 cards']) : byr[0] === '★ Rare 1 card' && byr[1] === '◆ Uncommon 1 card');
+      ok(`${label}: with nothing “not known yet”, the filters don’t offer it`, await hp.locator('#bTier option[value="-1"]').count() === 0
+        && await hp.locator('#bType option', { hasText: 'Type not known yet' }).count() === 0 && await hp.locator('#bType option', { hasText: 'Darkness' }).count() === 1);
       await hp.reload(); await hp.waitForSelector('.leaf .sec');
       ok(`${label}: her choice of order is remembered`, await hp.$eval('#bSort', s => s.value) === 'rare');
       // the set the library doesn't have, as TCGplayer lists it: all fifteen, hers among them
@@ -334,18 +340,90 @@ const srv = http.createServer((q, r) => {
         && /its picture and price are from TCGplayer’s list of the cards it sells/.test(tsh) && /Picture ?TCGplayer’s, from its list/.test(tsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(tsh)
         && /US\$\d+\.\d\d/.test(await hp.textContent('.sheet .price')) && await hp.locator('label[for=myPic]').count() === 0);
       await hp.screenshot({ path: `${out}/${label}-tcgplayer-card.png` });
-      ok(`${label}: a card the library doesn’t have asks what is printed on it`, /What’s printed on your card\?/.test(await hp.textContent('.sheet')) && /Not known yet/.test(await hp.textContent('.sheet')));
-      await hp.selectOption('#xSym', 'none'); await hp.selectOption('#xType', 'Darkness');
-      const sx = await hp.textContent('.sheet');
-      ok(`${label}: her answer sorts it: no symbol makes it a promo, and it is a Darkness Pokémon`, /No rarity symbol/.test(sx) && /Darkness/.test(sx) && /Symbol you picked it · type you picked it/.test(sx)
-        && await hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return c.rarity === 'No rarity symbol' && c.types[0] === 'Darkness' && c.g.symBy === 'you'; }));
-      await closeCard(hp); await hp.goto(base + '#binder'); await hp.waitForSelector('.leaf .sec');
-      const byr2 = await secs();
-      ok(`${label}: and it moves into the promo section (${byr2.join(' / ')})`, label === 'phone' || (byr2.includes('P Promo 3 cards') && byr2.includes('? Not known yet 5 cards')));
+      const ty = () => hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return [c.rarity, c.sup, c.types.join(), c.g.symBy, c.g.typeBy].join('|'); });
+      ok(`${label}: a card the library doesn’t have says its rarity and type are from TCGplayer’s list, and still asks what is printed on it`, /What’s printed on your card\?/.test(tsh) && /P Promo/.test(tsh)
+        && /Rarity: Promo, from TCGplayer’s list · Type: Darkness, from TCGplayer’s list\./.test(tsh) && /Happy Meals/.test(tsh) && !/“PROMO” star symbol instead/.test(tsh) /* a McDonald's card has no PROMO star */ && await hp.$eval('#xType', s => s.value) === 'Darkness'
+        && await hp.$eval('#xSym', s => s.value) === '' /* a promo may have a PROMO star or nothing: not chosen for her */);
+      await hp.selectOption('#xSym', 'none'); await hp.selectOption('#xType', 'Psychic');
+      const sx = (await hp.textContent('.sheet')).replace(/\s+/g, ' ');
+      ok(`${label}: what she picks comes before TCGplayer’s list (${await ty()})`, /No rarity symbol/.test(sx) && /Rarity: you picked it · Type: you picked it/.test(sx) && await ty() === 'No rarity symbol|Pokémon|Psychic|you|you');
+      await closeCard(hp); await hp.goto(base + '#binder'); await hp.reload(); await hp.waitForSelector('.leaf .sec'); await hp.waitForLoadState('networkidle'); await hp.waitForTimeout(800);
+      ok(`${label}: and TCGplayer’s list doesn’t undo it when the page opens again (${await ty()})`, await ty() === 'No rarity symbol|Pokémon|Psychic|you|you' && await hp.locator('#bType option', { hasText: 'Psychic' }).count() === 1);
+      await hp.goto(base + '#set-x-m26-15'); await hp.click('.grid [data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym');
+      await hp.selectOption('#xSym', ''); await hp.selectOption('#xType', '');
+      ok(`${label}: “Not sure” hands both back to TCGplayer’s list (${await ty()})`, await ty() === 'Promo|Pokémon|Darkness||' && /Rarity: Promo, from TCGplayer’s list/.test(await hp.textContent('.sheet')));
+      await closeCard(hp);
+      await hp.goto(base + '#sets'); await hp.waitForSelector('.setcard');
+      const m26 = (await hp.textContent('.setcard:has-text("McDonald\'s Promos 2026")')).replace(/\s+/g, ' ');
+      ok(`${label}: the Sets list says where a set the library lacks is from (${m26})`, /6 of 15 · from TCGplayer’s list/.test(m26) /* her five and the Mimikyu added above */ && !/card library/.test(m26));
+      await hp.goto(base + '#value'); await hp.waitForSelector('#refresh');
+      const vt = (await hp.textContent('#main')).replace(/\s+/g, ' ');
+      ok(`${label}: the Value page names its days in words, and no card or type is “not known yet”`, /Prices from \d{1,2} \w+ \d{4}/.test(vt) && !/not known yet|Not in the card library/i.test(vt));
       await hp.goto(base + '#rarity'); await hp.waitForSelector('tbody tr');
       ok(`${label}: the rarity guide explains cards with no rarity symbol`, await hp.locator('tbody tr:has-text("No rarity symbol")').count() === 1);
       ok(`${label}: no script errors in her binder ${herrs.join(' | ')}`, herrs.length === 0);
       await hctx.close();
+    }
+
+    /* ---- is it a fair trade? her cards on one side, a friend's on the other ---- */
+    {
+      const tctx = await browser.newContext(opts);
+      // prices planted, and dated ahead so nothing looks them up again: each verdict is known
+      const pc = (id, name, no, setName, pt, m, q, v = 'normal') => ({ q, v, at: 1, c: { id, name, no, rarity: 'Common', types: ['Fire'], sup: 'Pokémon', sub: [], artist: '', img: '', big: '',
+        p: m == null ? {} : { [v]: { m, lo: null, mid: null, hi: null } }, via: 'TCGdex', pd: '2099-01-01', set: { id: id.replace(/-[^-]+$/, ''), name: setName, series: 'Scarlet & Violet', pt, t: pt, date: '2024-01-01', sym: '', code: '' } } });
+      const TR = { v: 1, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {},
+        cards: { 'sv06-038': pc('sv06-038', 'Chandelure', '38', 'Twilight Masquerade', 167, 0.5, 2), 'swsh11-004': pc('swsh11-004', 'Paras', '4', 'Lost Origin', 196, 0.2, 1),
+          'sv04-200': pc('sv04-200', 'Charizard', '200', 'Paradox Rift', 182, 12.5, 1, 'holofoil') },
+        wish: { 'sv03.5-151': pc('sv03.5-151', 'Mew ex', '151', '151', 165, 0.9, 1).c, 'sv03.5-199': pc('sv03.5-199', 'Charizard ex', '199', '151', 165, 30, 1).c,
+          'sv03.5-001': pc('sv03.5-001', 'Bulbasaur', '1', '151', 165, null, 1).c } };
+      await tctx.addInitScript(o => { if (!localStorage.getItem('cardbinder.v1')) localStorage.setItem('cardbinder.v1', o); }, JSON.stringify(TR));
+      const tp = await tctx.newPage();
+      const terrs = []; tp.on('pageerror', e => terrs.push(e.message)); tp.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && terrs.push(m.text()));
+      await tp.goto(base + '#trade'); await tp.waitForSelector('.tsay');
+      const say = async () => (await tp.textContent('.tsay h3')).trim(), beam = () => tp.$eval('.beam', n => n.style.transform);
+      const mineDb = () => tp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return { cards: Object.fromEntries(Object.entries(d.cards).map(([k, o]) => [k, o.q])), wish: Object.keys(d.wish).sort() }; });
+      ok(`${label}: Trade is a tab, and fits beside the others`, await tp.getAttribute('.tabs a[data-tab="trade"]', 'aria-current') === 'page' && await tp.$eval('.tabs', n => n.scrollWidth <= n.clientWidth + 1));
+      ok(`${label}: the trade page starts by asking for both sides, with nothing to swap yet`, await say() === 'Pick the cards for each side' && await tp.locator('#tDo').count() === 0);
+      ok(`${label}: her spares come first, saying how many she can spare`, await tp.getAttribute('.mv [data-tgive] >> nth=0', 'data-tgive') === 'sv06-038' && /1 spare/.test(await tp.textContent('[data-tgive="sv06-038"]')));
+      await tp.click('[data-tgive="sv06-038"]'); await tp.click('[data-tgive="sv06-038"]');
+      ok(`${label}: she can give only as many as she has`, await tp.isDisabled('[data-tgive="sv06-038"]') && /all in the trade/.test(await tp.textContent('[data-tgive="sv06-038"]'))
+        && /2 × US\$0\.50/.test(await tp.textContent('.tside >> nth=0')) && await say() === 'Now pick what you’d get');
+      await tp.click('[data-tget="sv03.5-151"]');
+      ok(`${label}: US$1.00 for US$0.90 is about even, and the seesaw tips a little to her side (${await beam()})`, await say() === 'About even: a fair trade' && /within US\$0\.10/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(-1.1deg)'
+        && await tp.locator('#tDo').count() === 1);
+      await tp.click('[data-tdrop="get:sv03.5-151"]'); await tp.click('[data-tget="sv03.5-199"]');
+      ok(`${label}: getting a US$30 card for US$1 says she’d get more, asks if it’s fair for her friend, and to show a grown-up (${await beam()})`, await say() === 'You’d get about US$29.00 more'
+        && /fair for your friend/.test(await tp.textContent('.tsay')) && /show a grown-up/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(10deg)');
+      await tp.click('[data-tdrop="get:sv03.5-199"]'); await tp.click('[data-tgive="sv04-200"]'); await tp.click('[data-tget="sv03.5-151"]');
+      ok(`${label}: giving US$13.50 for US$0.90 says she’d give more`, await say() === 'You’d give about US$12.60 more' && !/grown-up/.test(await tp.textContent('.tsay')) && /^rotate\(-/.test(await beam()));
+      await tp.click('[data-tget="sv03.5-001"]');
+      ok(`${label}: a card with no price yet means it can’t tell`, await say() === 'Can’t tell yet' && /1 card here has no price yet/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(0deg)');
+      await tp.click('[data-tdrop="get:sv03.5-001"]'); await tp.click('[data-tdrop="give:sv04-200"]');
+      await tp.screenshot({ path: `${out}/${label}-trade.png`, fullPage: true });
+      await tp.click('#tDo');
+      const sw = await tp.textContent('.toast'), after = await mineDb();
+      ok(`${label}: “We swapped” takes her two Chandelures out and puts the Mew ex in, off her wishlist (${sw})`, /^Swapped: 2 cards out, 1 in\. Enjoy them!/.test(sw) && !after.cards['sv06-038'] && after.cards['sv03.5-151'] === 1
+        && !after.wish.includes('sv03.5-151') && after.cards['sv04-200'] === 1 && await say() === 'Pick the cards for each side');
+      await tp.click('.toast .undo');
+      const back = await mineDb();
+      ok(`${label}: and Undo puts it all back`, back.cards['sv06-038'] === 2 && !back.cards['sv03.5-151'] && back.wish.includes('sv03.5-151'));
+      // a friend's card from the card library: found by its number, with its versions
+      await tp.fill('#tSQ', 'Pikachu 25/165'); await tp.click('#tForm button[type=submit]');
+      const fc = await tp.waitForSelector('[data-tget="sv03.5-025"]', { timeout: 60000 }).then(() => true, () => false);
+      if (fc) await tp.click('[data-tget="sv03.5-025"]');
+      const priced = fc && await tp.waitForFunction(() => { const r = document.querySelector('.tside:has([data-tdrop="get:sv03.5-025"]) .trow .tv b'); return !!r && /^US\$[\d,]+\.\d\d$/.test(r.textContent) && !!document.querySelector('[data-tgv="sv03.5-025"]'); }, null, { timeout: 60000 }).then(() => true, () => false);
+      const vs = priced ? await tp.$$eval('[data-tgv="sv03.5-025"] option', l => l.map(o => o.value)) : [];
+      if (vs.length > 1) await tp.selectOption('[data-tgv="sv03.5-025"]', vs[1]);
+      ok(`${label}: their card is found in the card library by its number, priced, and its version can be picked (${vs.join(', ')})`, fc && priced && vs.length > 1 && await tp.$eval('[data-tgv="sv03.5-025"]', (s, v) => s.value === v, vs[1]));
+      await tp.click('#tClear');
+      // from a card in her binder: Trade it puts it in, and Back goes to the binder, not to the card
+      await tp.goto(base + '#binder'); if (label === 'phone') await tp.click('details.filters summary'); await tp.fill('#bQ', 'Paras'); await tp.click('.pocket[data-card="swsh11-004"]'); await tp.waitForSelector('[data-ttrade]');
+      await tp.click('[data-ttrade="give:swsh11-004"]'); await tp.waitForSelector('.tsay');
+      ok(`${label}: “Trade it” on a card of hers puts it on her side of a trade`, (await tp.evaluate(() => location.hash)) === '#trade' && await tp.locator('#modal .sheet').count() === 0 && /Paras/.test(await tp.textContent('.tside >> nth=0')));
+      await tp.goBack(); await tp.waitForSelector('.leaf');
+      ok(`${label}: and Back goes to the binder`, (await tp.evaluate(() => location.hash)) === '#binder' && await tp.locator('#modal .sheet').count() === 0);
+      ok(`${label}: no script errors in a trade ${terrs.join(' | ')}`, terrs.length === 0);
+      await tctx.close();
     }
 
     /* ---- a Japanese card: found in the Japanese card library, in its real set ---- */

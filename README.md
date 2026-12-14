@@ -15,6 +15,11 @@ A Pokémon card collection binder for a young collector. Search for a card by na
   card ever printed, with pictures, and tap **＋ Add to collection**. Every add can be undone from the message that follows.
 - **Sets:** how much of each set you have, what's missing, what finishing it would cost, and a wishlist.
 - **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
+- **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has), a friend's on the other
+  (found by name or number, or from her wishlist, in the version they have), each side added up, and a seesaw that tips
+  to the side worth more. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
+  week, and condition matters more). Getting more asks whether it's fair for her friend; a trade worth $20 or more says
+  to show a grown-up first. **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
 - **Rarity guide:** what every rarity symbol means, and how many of each rarity a set really has.
 
 It is one file, `index.html`, with no build step. Card facts, pictures, set lists and prices come from the free, open
@@ -71,9 +76,12 @@ they never meet an English card's.
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture or price
 — and every **Refresh prices** looks for them again, swapping in the real card once the library has it. Their rarity
-and type come from what is printed on them: the reader reads the symbol after the number (● ◆ ★ and the rest, or none,
-as on McDonald's cards) and the type symbol, and on the card she can pick them herself; until then they are filed as
-"not known yet", never guessed.
+and type come, in turn, from what she picks on the card, from TCGplayer's list of the card (below: her McDonald's 2026
+cards are Promos there, each with its type), and from what the reader read on her photo (the symbol after the number,
+● ◆ ★ and the rest or none, and the type symbol). The card says which. Her pick always wins, and **Not sure** hands it
+back. With none of them a card is filed as "not known yet", never guessed. TCGplayer's rarity is taken only where its
+word means what the guide's does: its Japanese list's Super, Ultra and Hyper Rare aren't the English ones, and its
+"None" there means not listed, so a Japanese card takes only the plain words.
 
 **Rarity, checked.** Each card's rarity is the library's, in plain spelling, and the checks fail if the library uses a
 rarity the guide doesn't explain. About 590 of its cards — McDonald's sets, trainer kits, starter decks — are listed
@@ -125,8 +133,10 @@ found in one of them before. Within one set, of several printings with the same 
 TCGplayer listed first (usually the plain card; a stamped one is named with brackets). The library's code for
 McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
 
-- a card added as printed (its set isn't in the library yet) gets TCGplayer's picture and price, and keeps its
-  reading, so **Refresh prices** still swaps in the library's card once the library has the set;
+- a card added as printed (its set isn't in the library yet) gets TCGplayer's picture, price, rarity and type, and
+  keeps its reading, so **Refresh prices** still swaps in the library's card once the library has the set. TCGplayer
+  writes types many ways ("Dark", "Trainer - Item", "Basic Fire Energy"); the copy keeps the page's word for each, and
+  leaves a card of two types blank;
 - the page of such a set shows every card TCGplayer lists in it, hers among them, with **Have** and **Missing** and
   what finishing it would cost, and **＋ Add to collection** adds a missing one the same way;
 - Japanese cards get pictures and US-dollar prices, and so does a library card with neither (the McDonald's 2023 and
@@ -166,14 +176,17 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 ```
 
 Before any browser starts, it checks what the page is built on: the copy of TCGplayer's list (as above, and that a copy
-with a set gone, a needed card changed, a product listed twice or a price written as words is refused), that the
+with a set gone, a needed card changed, a product listed twice, a price written as words, a type the page doesn't know,
+a row short or a file not one card a line is refused), that the
 Playwright running the checks is the one `package.json` names, and that the photo reader's library in `vendor/` is the
 file whose SHA-256 `vendor/README.md` gives. Then it searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
 ids and checks that it moves over whole, and a Japanese card saved as printed, which must move into its real Japanese
 set with its rarity, English name, and TCGplayer's picture and price, its set page with a picture for every card; her
-McDonald's 2026 cards and 2024 Umbreon must get TCGplayer's pictures and prices, the 2026 set's page all 15 cards, and
-a Mega Evolution promo TCGplayer's picture; the Japanese matching (by code, with a regulation letter, by name, a name
+McDonald's 2026 cards and 2024 Umbreon must get TCGplayer's pictures and prices, the 2026 cards its rarity (Promo) and
+types too, with her own pick winning and kept when the page opens again, the 2026 set's page all 15 cards, and
+a Mega Evolution promo TCGplayer's picture; a trade with planted prices must give each verdict (even, more, less, no
+price), never give more cards than she has, swap and undo, and start from a card's **Trade it**; the Japanese matching (by code, with a regulation letter, by name, a name
 that doesn't match, a code the library doesn't know) is checked against the live Japanese library. The photo checks run without TCGplayer's list (as for a set too new to be on it), and do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of six cards, with where each lies in a drawn test photo, so they prove what
 the page sends (the size of the photo, no location data, the request's settings) and what it does with an answer —

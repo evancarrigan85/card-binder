@@ -35,6 +35,7 @@ button{cursor:pointer}
 .tabs a{flex:none;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:800;color:#d7eef0;min-height:44px;display:flex;align-items:center;gap:6px}
 .tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .tabs .sm{display:none}@media(max-width:600px){.tabs .lg{display:none}.tabs .sm{display:inline}.tabs{gap:0}.tabs a{padding:10px 11px}}
+@media(max-width:430px){.tabs a{padding:10px 6px;font-size:15px}.tabs .n{padding:0 5px}} /* six tabs on a phone's width */
 .tabs .n{background:var(--sun);color:var(--sunInk);border-radius:20px;padding:0 7px;font-size:13px}
 main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 80px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -204,7 +205,23 @@ body:has(.addbar) .toast{bottom:96px}
 .empty{text-align:center;padding:40px 16px}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--cover);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+/* is it a fair trade: a seesaw that tips to the side worth more */
+.tsay{text-align:center;margin-bottom:16px}.tsay h3{margin:2px 0 4px}.tsay p{margin:0 auto;max-width:560px}
+.tsay.even h3,.tsay.up h3{color:var(--good)}.tsay.down h3{color:light-dark(#a3471b,#ffab7a)}
+.scale{position:relative;height:122px;max-width:460px;margin:0 auto 4px}
+.beam{position:absolute;left:3%;right:3%;top:70px;height:8px;border-radius:4px;background:var(--mute);transition:transform .6s ease}
+.pan{position:absolute;bottom:12px;width:47%;display:flex;flex-direction:column;align-items:center;line-height:1.2;font-weight:700;font-size:13px}
+.pan:first-child{left:0}.pan:last-child{right:0}.pan b{font-size:clamp(18px,4.6vw,24px)}.pan small{color:var(--mute);font-weight:600}
+.post{position:absolute;left:50%;top:78px;width:0;height:0;border:16px solid transparent;border-bottom:34px solid var(--mute);border-top:0;transform:translateX(-50%)}
+.tpick{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 8px 6px 6px;border-radius:12px;background:var(--bg)}
+.trow img,.trow .alt{width:44px;aspect-ratio:63/88;border-radius:4px;object-fit:cover}.trow .alt{font-size:0;padding:0;height:auto;overflow:hidden}
+.trow b,.mv b{display:block;overflow-wrap:anywhere}.trow select{min-height:36px;padding:2px 6px;margin-top:4px;font-size:14px}
+.tv{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.tv .linkb{padding:4px 0;min-height:32px}
+.mv button:disabled{opacity:.45;cursor:default}
+.spare{display:inline-block;background:var(--good);color:light-dark(#fff,#0d2318);border-radius:10px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px}
+.tside h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.beam{transition:none}}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
 </style>
@@ -220,6 +237,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
     <a href="#add" data-tab="add">Add<span class="lg"> cards</span></a>
     <a href="#sets" data-tab="sets">Sets</a>
     <a href="#value" data-tab="value">Value</a>
+    <a href="#trade" data-tab="trade">Trade</a>
     <a href="#rarity" data-tab="rarity">Rarity<span class="lg"> guide</span></a>
   </nav>
 </header>
@@ -635,7 +653,8 @@ function tpPick(rows, c) {
   return l.sort((a, b) => /\(/.test(a[1]) - /\(/.test(b[1]) || a[2] - b[2])[0] || null;
 }
 function tpPut(c, r, s) {
-  c.tp = r[2]; c.tps = s.id; if (c.x) c.set.tpn = s.name;
+  c.tp = r[2]; c.tps = s.id;
+  if (c.x) { c.set.tpn = s.name; const g = c.g || (c.g = {}); g.tpr = tpRar(r[3], s.lang); g.tpt = PTYPES.includes(r[5]) ? r[5] : ''; settle(c); }
   if (!libPic(c) || c.tpPic) tpPic(c);
   const p = {}; for (const [k, v] of Object.entries(r[4] || {})) if (Array.isArray(v) && v.some(x => x != null)) p[k] = { m: v[0], lo: v[1], mid: v[2], hi: null };
   if (Object.keys(p).length && (c.tpPr || !hasPrice(c))) { c.p = p; c.pd = s.made; c.via = 'tcgcsv.com'; c.tpPr = 1; }
@@ -835,10 +854,15 @@ const guessTier = r => /hyper|secret|rainbow|special illustration|black white/i.
   : /promo/i.test(r) ? 0 : /rare/i.test(r) ? 3 : -1;
 const tierOf = r => r === XR || !r ? -1 : RAR[r] ? RAR[r][0] : RAR_OLD[r] ?? guessTier(r);
 const secret = c => { const n = parseInt(c.no, 10); return c.set.pt && n > c.set.pt; };
+// what a card's rarity means. A card added as printed that is a Promo by TCGplayer's list, not by a PROMO star she saw,
+// may have no star at all (McDonald's cards don't), so it is told what promos are, not what the star looks like.
+const rarWhat = (c, t) => c.x && c.rarity === 'Promo' && (c.g || {}).symbol !== 'promo' ? t.what : (RAR[c.rarity] || [0, t.what])[1];
+// a card's rarity in words: a card added as printed whose rarity nobody has said yet is "not known yet"
+const rarText = c => c.rarity === XR ? 'Rarity not known yet' : c.rarity || 'Rarity not listed';
 function tierChip(c) {
   if (c.nr) return `<span class="chip muted">Rarity…</span>`;
   const t = TIERS[tierOf(c.rarity)];
-  return `<span class="chip" style="color:${t.c}"><span class="tier">${t.sym}</span> ${esc(c.rarity || 'Rarity not listed')}</span>`;
+  return `<span class="chip" style="color:${t.c}"><span class="tier">${t.sym}</span> ${esc(rarText(c))}</span>`;
 }
 const TYPEC = { Grass: '#4caf50', Fire: '#ef5b2a', Water: '#3d8fe0', Lightning: '#e0b000', Psychic: '#a45fc9', Fighting: '#b5653a', Darkness: '#3d4452', Metal: '#8794a3', Fairy: '#e67fb5', Dragon: '#b08d2e', Colorless: '#a8a291', Trainer: '#6c7a89', Energy: '#909090' };
 const kind = c => c.sup === 'Pokémon' ? (c.types[0] || 'Colorless') : (c.sup || (c.x ? 'Type not known yet' : 'Other'));
@@ -1325,16 +1349,32 @@ function asWritten(g) {
   return c;
 }
 // what is printed on a card added as printed, from the photo or from her: the symbol after its number gives its rarity,
-// the symbol at the top right its type. Anything else leaves it "not known yet".
+// the symbol at the top right its type
 function printed(c, sym, type, by) {
   const g = c.g || (c.g = {});
-  if (sym !== undefined) { g.symbol = PRINTED[sym] ? sym : ''; g.symBy = g.symbol ? by : ''; c.rarity = PRINTED[g.symbol] || XR; }
-  if (type !== undefined) {
-    g.type = PTYPES.includes(type) ? type : ''; g.typeBy = g.type ? by : '';
-    c.sup = !g.type ? '' : g.type === 'Trainer' || g.type === 'Energy' ? g.type : 'Pokémon';
-    c.types = c.sup === 'Pokémon' ? [g.type] : [];
-  }
+  if (sym !== undefined) { g.symbol = PRINTED[sym] ? sym : ''; g.symBy = g.symbol ? by : ''; }
+  if (type !== undefined) { g.type = PTYPES.includes(type) ? type : ''; g.typeBy = g.type ? by : ''; }
+  settle(c);
 }
+// A card added as printed takes its rarity and type from, in turn: what she picked, TCGplayer's list of the card (tpPut:
+// g.tpr, g.tpt), what was read from her photo. With none of them it is "not known yet".
+function settle(c) {
+  const g = c.g || (c.g = {});
+  c.rarity = (g.symBy === 'you' && PRINTED[g.symbol]) || g.tpr || PRINTED[g.symbol] || XR;
+  const t = (g.typeBy === 'you' && g.type) || g.tpt || g.type || '';
+  c.sup = !t ? '' : t === 'Trainer' || t === 'Energy' ? t : 'Pokémon';
+  c.types = c.sup === 'Pokémon' ? [t] : [];
+}
+// TCGplayer's rarity of a card, where its word means what the page's does (its "Holo Rare" is the library's "Rare Holo").
+// The Japanese list's Super, Ultra and Hyper Rare aren't the English ones (a Japanese UR is a gold card) and its "None"
+// means it isn't listed, so for a Japanese card only the plain words are taken; the rest go by what is printed.
+const TP_RAR = { 'Holo Rare': 'Rare Holo', 'Shiny Holo Rare': 'Shiny Rare', 'Prism Rare': 'Rare Prism Star', 'Rare Ace': 'ACE SPEC Rare', 'None': 'No rarity symbol' };
+const TP_JA = ['Common', 'Uncommon', 'Rare', 'Holo Rare', 'Promo', 'Double Rare', 'Triple Rare', 'Character Rare', 'Character Super Rare'];
+const tpRar = (r, lang) => { if (lang === 'ja' && !TP_JA.includes(r)) return ''; const n = TP_RAR[r] || r; return RAR[n] ? n : ''; };
+// the symbol a rarity is always printed with, for the list she picks from. A promo may have a PROMO star or nothing,
+// and an older Ultra Rare isn't two silver stars, so those aren't chosen for her.
+const SYM_OF = { Common: 'circle', Uncommon: 'diamond', Rare: 'star', 'Rare Holo': 'star', 'Double Rare': 'two_black_stars',
+  'Illustration Rare': 'gold_star', 'Special Illustration Rare': 'two_gold_stars', 'Hyper Rare': 'three_gold_stars', 'No rarity symbol': 'none' };
 const FINISH_V = { holo: 'holofoil', reverse_holo: 'reverseHolofoil', normal: 'normal' };
 function versionFor(c, finish) { const vs = versions(c); const v = FINISH_V[finish]; return v && vs.includes(v) ? v : (vs[0] || ''); }
 let ph = { jobs: [], n: 0, open: false };
@@ -1534,7 +1574,7 @@ V.sets = () => {
   <p class="lead">Every card belongs to a set — the little symbol near the bottom of the card shows which. A set is complete when you have every number up to the total printed on the card (the <b>102</b> in 58/102). Cards numbered higher than that are <b>secret rares</b>: extra cards hidden in the set.</p>
   ${wish.length ? `<div class="panel" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3>Sets I collect</h3>
-  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(setTitle(s))}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (webName(s.id) ? 'found on the web · ' : '') + 'not in the card library yet' : isJa(s.id) ? `Japanese set ${esc(s.code)}${s.date ? ' · ' + esc(monthYear(s.date)) : ''}` : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(setTitle(s))}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (webName(s.id) ? 'found on the web · ' : '') + (s.tpn ? 'from TCGplayer’s list' : 'not in the card library yet') : isJa(s.id) ? `Japanese set ${esc(s.code)}${s.date ? ' · ' + esc(monthYear(s.date)) : ''}` : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
 };
@@ -1658,12 +1698,12 @@ V.value = () => {
     <div class="kpi"><span class="muted">Most valuable</span><b>${best ? money(priceOf(best.c, best.v).usd) : '—'}</b><span class="muted">${best ? esc(best.c.name) : ''}</span></div>
     <div class="kpi"><span class="muted">Half my cards are worth less than</span><b>${median == null ? '—' : money(median)}</b><span class="muted">most cards are worth a little; a few are worth a lot</span></div>
   </div>
-  <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(dates[0])}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(dates[dates.length - 1]) : ''}` : ''}</span></div>
+  <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(longDate(dates[0]))}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(longDate(dates[dates.length - 1])) : ''}` : ''}</span></div>
   ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
   <div class="cols">
-    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(o.c.rarity || '')} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
+    <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(rarText(o.c))} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
-      <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarest.c.rarity || 'rarity not listed')}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(best.c.rarity || 'rarity not listed')}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
+      <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarText(rarest.c))}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(rarText(best.c))}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
       ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
@@ -1703,6 +1743,108 @@ function drawHist() {
 }
 
 /* rarity guide */
+/* ---------- is it a fair trade? ----------
+   Before she swaps cards with a friend: the cards she'd give, from her binder (spares first), and the cards she'd get,
+   from the card library or her wishlist, each side added up at the prices the page has, and what that says. Nothing in
+   the binder changes until she taps "We swapped", and that has Undo like every other change. */
+let trade = { give: {}, get: {}, gv: {}, q: '', fq: '', res: null, total: 0, busy: false, err: '' };
+const tCard = id => (own(id) && own(id).c) || found.get(id) || db.wish[id];
+const tGive = () => Object.entries(trade.give).map(([id, n]) => { const o = own(id); return o && n > 0 && { c: o.c, v: o.v, n: Math.min(n, o.q) }; }).filter(Boolean);
+const tGet = () => Object.entries(trade.get).map(([id, n]) => { const c = tCard(id); return c && n > 0 && { c, v: trade.gv[id] || versions(c)[0] || '', n }; }).filter(Boolean);
+function tSum(l) {
+  const s = { usd: 0, none: 0, est: false, n: 0 };
+  for (const x of l) { const p = priceOf(x.c, x.v); s.n += x.n; if (p) { s.usd += p.usd * x.n; s.est = s.est || p.est; } else s.none += x.n; }
+  return s;
+}
+function tAdd(side, id) {
+  const m = trade[side], o = own(id), c = tCard(id);
+  if (side === 'give' ? !o || (m[id] || 0) >= o.q : side !== 'get' || !c) return false;
+  m[id] = (m[id] || 0) + 1;
+  if (side === 'get' && c.lite) fill([c]);
+  return true;
+}
+function tDrop(side, id) { const m = trade[side]; if (!m) return; if (m[id] > 1) m[id]--; else { delete m[id]; if (side === 'get') delete trade.gv[id]; } }
+// How the two sides compare. Within a dollar, or a tenth of the bigger side, is about even: prices move that much from
+// week to week, and a card that isn't in great condition sells for less anyway.
+function tSay(g, t) {
+  if (!g.n || !t.n) return { k: 'wait', h: !g.n && !t.n ? 'Pick the cards for each side' : !g.n ? 'Now pick what you’d give' : 'Now pick what you’d get', p: 'Each side is added up at the prices on this page.' };
+  const none = g.none + t.none;
+  if (none) return { k: 'wait', h: 'Can’t tell yet', p: `${none} card${none === 1 ? ' here has' : 's here have'} no price yet, so the two sides can’t be compared. Tap “See it” on a card to look it up, or leave it out.` };
+  const big = Math.max(g.usd, t.usd), d = t.usd - g.usd, grown = big >= 20 ? ' This trade is worth more than $20: show a grown-up before you swap.' : '';
+  if (Math.abs(d) <= Math.max(1, big * 0.1)) return { k: 'even', h: 'About even: a fair trade', p: `The two sides are within ${money(Math.abs(d))} of each other. If you both like what you’re getting, that’s a good swap.${grown}` };
+  if (d > 0) return { k: 'up', h: `You’d get about ${money(d)} more`, p: `Good for you, but is it fair for your friend? The best trades are ones you’re both happy with.${grown}` };
+  return { k: 'down', h: `You’d give about ${money(-d)} more`, p: `That can still be a good trade if you really want their card. Just know before you swap.${grown}` };
+}
+let tN = 0;
+async function tSearch() {
+  const raw = trade.fq.trim(); if (!raw) return;
+  const my = ++tN; trade.busy = true; trade.err = ''; trade.res = null; render();
+  try { const all = await findCards(raw, ''); if (my !== tN) return; trade.res = all; trade.total = all.length; }
+  catch (e) { if (my !== tN) return; trade.err = e.name === 'AbortError' ? 'The card library took too long. Try again.' : 'Could not reach the card library. Check the internet and try again.'; }
+  trade.busy = false; render();
+  if (trade.res) fill(trade.res.slice(0, 12));
+}
+function doTrade() {
+  const gl = tGive(), tl = tGet(); if (!gl.length || !tl.length) return;
+  const undo = undoPoint(), out = gl.reduce((s, x) => s + x.n, 0), inn = tl.reduce((s, x) => s + x.n, 0);
+  for (const x of gl) { const o = own(x.c.id); o.q -= x.n; if (o.q <= 0) { found.set(x.c.id, o.c); delete db.cards[x.c.id]; } }
+  for (const x of tl) { const o = own(x.c.id); if (o) o.q += x.n; else db.cards[x.c.id] = { c: x.c, q: x.n, v: x.v, at: Date.now() }; delete db.wish[x.c.id]; }
+  trade.give = {}; trade.get = {}; trade.gv = {};
+  snapshot(); save(); render();
+  toast(`Swapped: ${out} card${out === 1 ? '' : 's'} out, ${inn} in. Enjoy them!`, undo);
+  for (const x of tl) { const o = own(x.c.id); if (o && o.c.lite) enrich(o.c).then(got => { if (got && own(x.c.id)) { snapshot(); save(); later(); } }); }
+}
+V.trade = () => {
+  const gl = tGive(), tl = tGet(), g = tSum(gl), t = tSum(tl), say = tSay(g, t), tot = g.usd + t.usd;
+  const deg = say.k === 'wait' || !tot ? 0 : Math.round(Math.max(-10, Math.min(10, (t.usd - g.usd) / tot * 20)) * 10) / 10;
+  const price = x => { const p = priceOf(x.c, x.v); return p ? money(p.usd * x.n, p.est) : 'No price yet'; };
+  const sub = c => `${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}`;
+  const row = (side, x) => { const vs = versions(x.c), p = priceOf(x.c, x.v);
+    return `<div class="trow">${pic(x.c)}<div><b>${esc(cardName(x.c))}</b><span class="small muted">${sub(x.c)}${side === 'give' && vs.length > 1 ? ' · ' + esc(VNAME[x.v] || x.v) : ''}</span>
+      ${side === 'get' && vs.length > 1 ? `<br><select data-tgv="${esc(x.c.id)}" aria-label="Which version of ${esc(x.c.name)}">${vs.map(v => `<option value="${esc(v)}" ${v === x.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}</div>
+      <div class="tv"><b>${price(x)}</b>${x.n > 1 && p ? `<span class="small muted">${x.n} × ${money(p.usd, p.est)}</span>` : ''}<button class="linkb" data-tdrop="${side}:${esc(x.c.id)}">${x.n > 1 ? 'One fewer' : 'Take off'}</button><button class="linkb" data-card="${esc(x.c.id)}">See it</button></div></div>`; };
+  const mine = Object.values(db.cards), qn = norm(trade.q);
+  const pool = mine.filter(o => !qn || norm(cardName(o.c)).includes(qn))
+    .sort((a, b) => (b.q > 1) - (a.q > 1) || valueOf(b.c.id) / b.q - valueOf(a.c.id) / a.q || a.c.name.localeCompare(b.c.name));
+  const pickMine = pool.slice(0, 24).map(o => { const left = o.q - (trade.give[o.c.id] || 0), p = priceOf(o.c, o.v);
+    return `<button data-tgive="${esc(o.c.id)}" ${left > 0 ? '' : 'disabled'}>${pic(o.c)}<b>${esc(cardName(o.c))}${o.q > 1 ? ` <span class="spare">${o.q - 1} spare</span>` : ''}</b><span class="small muted">${p ? money(p.usd, p.est) : 'No price yet'} · ${left > 0 ? (o.q > 1 ? `${left} of ${o.q} left` : 'tap to give') : 'all in the trade'}</span></button>`; }).join('');
+  const theirs = c => { const p = priceOf(c, trade.gv[c.id]);
+    return `<button data-tget="${esc(c.id)}">${pic(c)}<b>${esc(cardName(c))}</b><span class="small muted">${sub(c)} · ${p ? money(p.usd, p.est) : c.lite ? 'price…' : 'No price yet'}</span></button>`; };
+  const res = trade.res, wish = Object.values(db.wish);
+  const side = (k, l, s, title, empty) => `<h3>${title}<span class="muted small">${s.n ? `${s.n} card${s.n === 1 ? '' : 's'} · ${money(s.usd, s.est)}${s.none ? ' + no price yet' : ''}` : ''}</span></h3>
+    ${l.length ? `<div class="tpick">${l.map(x => row(k, x)).join('')}</div>` : `<p class="small muted">${empty}</p>`}`;
+  return `<h2>Is it a fair trade?</h2>
+  <p class="lead">Swapping cards with a friend? Put what you’d give on one side and what you’d get on the other, and see what each side sells for.</p>
+  <div class="panel tsay ${say.k}" aria-live="polite">
+    <div class="scale" role="img" aria-label="${esc(`You give ${money(g.usd)}, you get ${money(t.usd)}`)}"><div class="beam" style="transform:rotate(${deg}deg)"><span class="pan">You give<b>${money(g.usd, g.est)}</b><small>${g.n} card${g.n === 1 ? '' : 's'}</small></span><span class="pan">You get<b>${money(t.usd, t.est)}</b><small>${t.n} card${t.n === 1 ? '' : 's'}</small></span></div><span class="post"></span></div>
+    <h3>${esc(say.h)}</h3><p class="small">${esc(say.p)}</p>
+    ${gl.length || tl.length ? `<div class="row" style="justify-content:center;margin-top:12px">${gl.length && tl.length ? '<button class="btn go" id="tDo">✓ We swapped</button>' : ''}<button class="btn ghost" id="tClear">Start again</button></div>
+      ${gl.length && tl.length ? '<p class="small muted" style="margin-top:8px">“We swapped” takes your cards out of your binder and puts theirs in. You can undo it.</p>' : ''}` : ''}
+  </div>
+  <div class="cols" style="margin-top:0">
+    <div class="panel tside">${side('give', gl, g, 'You give', 'Tap your cards below to put them in the trade.')}
+      <h4 style="margin:16px 0 6px">From my binder</h4>
+      ${mine.length ? `<input type="search" id="tQ" value="${esc(trade.q)}" placeholder="Find a card in my binder" aria-label="Find a card in my binder" autocomplete="off" style="width:100%">
+        <p class="small muted" style="margin:6px 0 0">${mine.some(o => o.q > 1) ? 'Spares come first: you have more than one, so you keep one.' : 'Your most valuable cards come first.'}</p>
+        <div class="mv">${pickMine || '<p class="small muted">No card in your binder has that name.</p>'}</div>${pool.length > 24 ? `<p class="small muted">${pool.length - 24} more: type a name to find one.</p>` : ''}`
+        : '<p class="small muted">Your binder is empty. <a href="#add">Add the cards you have</a> first.</p>'}
+    </div>
+    <div class="panel tside">${side('get', tl, t, 'You get', 'Find your friend’s cards below and tap them.')}
+      <h4 style="margin:16px 0 6px">Find their card</h4>
+      <form id="tForm" class="row"><input type="search" id="tSQ" value="${esc(trade.fq)}" placeholder="Pikachu, or 58/102" aria-label="Their card’s name or number" autocomplete="off" style="flex:1 1 200px"><button class="btn go" type="submit">Search</button></form>
+      ${trade.err ? `<p class="note" style="color:var(--bad)">${esc(trade.err)}</p>` : ''}
+      ${trade.busy ? '<p><span class="spin"></span> Looking through every card…</p>' : ''}
+      ${res ? (res.length ? `<p class="small muted" style="margin:8px 0 0">${res.length > 12 ? `The newest 12 of ${res.length}. Add the number from the bottom of their card, like <b>58/102</b>, to find the exact one.` : 'Tap the one that looks exactly like theirs.'}</p><div class="mv">${remember(res).slice(0, 12).map(theirs).join('')}</div>`
+        : `<p class="note">No card matches “${esc(trade.fq)}”. Check the spelling, or try just the number at the bottom of the card.</p>`) : ''}
+      ${wish.length ? `<h4 style="margin:16px 0 6px">From my wishlist</h4><div class="mv">${wish.slice(0, 12).map(theirs).join('')}</div>` : ''}
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h3>Before you swap</h3><ul class="small" style="margin:6px 0 0;padding-left:20px">
+    <li><b>These prices are for cards in great condition.</b> A bent corner, a crease or scratches make a card worth a lot less, so look closely at both.</li>
+    <li><b>Check it’s the same card.</b> The same Pokémon is printed many times: the number at the bottom and the shine (holo or reverse holo) change the price.</li>
+    <li><b>Rare isn’t always valuable.</b> A price is what people pay today, and it goes up and down (the Rarity guide explains more).</li>
+    <li><b>It’s your call.</b> A card you love is worth keeping, and a card you really want can be worth giving a bit more for.</li></ul></div>`;
+};
 V.rarity = () => {
   const mine = {}; for (const o of Object.values(db.cards)) mine[o.c.rarity] = (mine[o.c.rarity] || 0) + o.q;
   const ord = k => k === 0 ? 7 : k;
@@ -1874,7 +2016,7 @@ function drawModal(c) {
     <div>
       <h2 id="mTitle">${esc(cardName(c))}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${TYPEC[ty] || 'inherit'}">${esc(ty)}</span>`).join(' ')}</p>
-      <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc((RAR[c.rarity] || [0, t.what])[1])}</p>
+      <p class="small muted" style="margin:0"><span class="tier" style="color:${t.c}">${t.sym}</span> ${esc(t.name)}: ${esc(rarWhat(c, t))}</p>
       ${how ? `<p class="note">${how}</p>` : ''}
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(setTitle(c.set))}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         ${isJa(c.id) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}
@@ -1892,6 +2034,7 @@ function drawModal(c) {
         ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
              : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my collection</button>`}
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
+        <a class="btn ghost" href="#trade" data-close data-ttrade="${o ? 'give' : 'get'}:${esc(c.id)}">⇄ ${o ? 'Trade it' : 'Get it in a trade'}</a>
       </div>
     </div></div>
     <button class="x" id="mClose" aria-label="Close">✕</button>
@@ -1901,11 +2044,13 @@ function drawModal(c) {
 }
 // a card added as printed: she says what is printed on it, and the binder sorts it by that
 function printedHTML(c) {
-  const g = c.g || {}, by = k => k === 'photo' ? 'read from your photo' : 'you picked it';
-  const said = [g.symbol && `Symbol ${by(g.symBy)}`, g.type && `type ${by(g.typeBy)}`].filter(Boolean).join(' · ');
-  return `<div class="printed"><p class="small" style="margin:0 0 8px"><b>What’s printed on your card?</b> The card library doesn’t have it yet, so its rarity and type go by what you see.</p>
-    <div class="tools" style="margin:0"><label class="f">After its number<select id="xSym"><option value="">Not sure</option>${Object.entries(PRINTED_SAY).map(([k, t]) => `<option value="${k}" ${g.symbol === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-    <label class="f">Its type (top right)<select id="xType"><option value="">Not sure</option>${PTYPES.map(t => `<option ${g.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+  const g = c.g || {}, you = (k, by) => g[by] === 'you' && g[k];
+  const sym = you('symbol', 'symBy') || SYM_OF[g.tpr] || g.symbol || '', type = you('type', 'typeBy') || g.tpt || g.type || '';
+  const from = (k, by, tp, what) => you(k, by) ? `${what}: you picked it` : tp ? `${what}: ${tp}, from TCGplayer’s list` : g[k] ? `${what}: read from your photo` : '';
+  const said = [from('symbol', 'symBy', g.tpr, 'Rarity'), from('type', 'typeBy', g.tpt, 'Type')].filter(Boolean).join(' · ');
+  return `<div class="printed"><p class="small" style="margin:0 0 8px"><b>What’s printed on your card?</b> The card library doesn’t have it yet, so its rarity and type go by ${g.tpr || g.tpt ? 'TCGplayer’s list of it. If your card shows something different, pick what you see' : 'what you see'}.</p>
+    <div class="tools" style="margin:0"><label class="f">After its number<select id="xSym"><option value="">Not sure</option>${Object.entries(PRINTED_SAY).map(([k, t]) => `<option value="${k}" ${sym === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="f">Its type (top right)<select id="xType"><option value="">Not sure</option>${PTYPES.map(t => `<option ${type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <p class="small muted" style="margin:6px 0 0">${said ? esc(said) + '.' : 'Pick what you see, and the binder sorts it in.'}</p></div>`;
 }
 function closeModal() { modalId = null; $('#modal').innerHTML = ''; }
@@ -2017,13 +2162,13 @@ function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s,
 let lt = 0; const later = () => { if (!lt) lt = setTimeout(() => { lt = 0; render(true); }, 400); };
 function render(bg) {
   const a = document.activeElement;
-  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ)$/.test(a.id)) { later(); return; }
+  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ|tQ|tSQ)$/.test(a.id)) { later(); return; }
   const [view, arg] = route();
   const tab = view === 'set' ? 'sets' : view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
   $('#main').innerHTML = V[view](arg);
-  if (keep && $('#' + keep) && /^(bQ|sQ)$/.test(keep)) { const el = $('#' + keep); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (keep && $('#' + keep) && /^(bQ|sQ|tQ|tSQ)$/.test(keep)) { const el = $('#' + keep); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   if (view === 'value') drawHist();
   if (modalId && !bg) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
   badge();
@@ -2037,6 +2182,12 @@ document.addEventListener('click', e => {
   if (t.dataset.quick) { e.stopPropagation(); addCard(t.dataset.quick); render(); return; }
   if (t.dataset.card) { openCard(t.dataset.card); return; }
   if (t.id === 'mClose' || t.hasAttribute('data-shut')) { shut(); return; }
+  if (t.dataset.tgive || t.dataset.tget) { if (tAdd(t.dataset.tgive ? 'give' : 'get', t.dataset.tgive || t.dataset.tget)) render(); return; }
+  if (t.dataset.tdrop) { const i = t.dataset.tdrop.indexOf(':'); tDrop(t.dataset.tdrop.slice(0, i), t.dataset.tdrop.slice(i + 1)); render(); return; }
+  if (t.id === 'tDo') { doTrade(); return; }
+  if (t.id === 'tClear') { trade.give = {}; trade.get = {}; trade.gv = {}; render(); return; }
+  // from a card: put it in the trade, then go there as the card's own links do (data-close, next)
+  if (t.dataset.ttrade) { const i = t.dataset.ttrade.indexOf(':'); tAdd(t.dataset.ttrade.slice(0, i), t.dataset.ttrade.slice(i + 1)); }
   // a link out of the card (its set) takes the card's place in the history, so Back from there comes back to the binder
   if (t.hasAttribute('data-close')) {
     e.preventDefault(); const h = t.getAttribute('href');
@@ -2106,7 +2257,8 @@ document.addEventListener('submit', e => {
     try { localStorage.setItem(PKEY, v); ph.open = false; toast('Photo reader is ready'); } catch (err) { toast('Couldn’t save the key on this device.'); }
     render(); return;
   }
-  if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); } });
+  if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); }
+  if (e.target.id === 'tForm') { e.preventDefault(); trade.fq = $('#tSQ').value; tSearch(); } });
 document.addEventListener('change', e => {
   const id = e.target.id;
   if (id === 'bSort') { bf.sort = e.target.value; try { localStorage.setItem(BVIEW, bf.sort); } catch (err) {} } else if (id === 'bType') bf.type = e.target.value; else if (id === 'bSet') bf.set = e.target.value; else if (id === 'bTier') bf.tier = e.target.value;
@@ -2122,10 +2274,12 @@ document.addEventListener('change', e => {
   else if (id === 'snap' || id === 'pick') { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) photoFiles(fs); return; }
   else if (e.target.dataset.pht) { const [j, i] = e.target.dataset.pht.split(':').map(Number); const it = phItem(j, i); if (it) { it.pick = e.target.checked; render(); } return; }
   else if (e.target.dataset.phv) { const [j, i] = e.target.dataset.phv.split(':').map(Number); const it = phItem(j, i); if (it) { it.v = e.target.value; render(); } return; }
+  else if (e.target.dataset.tgv) { trade.gv[e.target.dataset.tgv] = e.target.value; render(); return; }
   else return;
   binderPage = 0; render();
 });
-document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } else if (e.target.id === 'sQ') addState.q = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } else if (e.target.id === 'sQ') addState.q = e.target.value;
+  else if (e.target.id === 'tQ') { trade.q = e.target.value; render(); } else if (e.target.id === 'tSQ') trade.fq = e.target.value; });
 let lastPer = matchMedia('(max-width:820px)').matches;
 window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
 

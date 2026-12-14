@@ -9,7 +9,8 @@
 //
 //   node tools/tcgplayer.mjs            (Node 18 or later; in a container behind a proxy, NODE_USE_ENV_PROXY=1)
 //
-// It writes tcgp/sets.json, one line per set, and tcgp/<set>.json, its cards. Pictures are not copied: they are
+// It writes tcgp/sets.json, one line per set, and tcgp/<set>.json, its cards: [number, name, product, rarity, prices,
+// type] (prices by version: [market, low, mid]). Pictures are not copied: they are
 // TCGplayer's own (tcgplayer-cdn.tcgplayer.com/product/<id>_400w.jpg), which do send a CORS header.
 //
 // The new copy is made in tcgp.new/ and checked (tools/tcgp-check.mjs) against the copy it would replace before it takes
@@ -47,6 +48,23 @@ const ext = (p, k) => ((p.extendedData || []).find(e => e.name === k) || {}).val
 // "Reverse Holofoil" → "reverseHolofoil", the page's own names for a card's versions
 const ver = s => String(s || '').trim().replace(/ (\w)/g, (m, x) => x.toUpperCase()).replace(/^./, x => x.toLowerCase());
 const cents = n => (typeof n === 'number' && isFinite(n) ? Math.round(n * 100) / 100 : null);
+// a card's type, in the page's words (TYPES in tcgp-check.mjs). TCGplayer writes it many ways ("Card Type" in the English
+// list, "CardType" in the Japanese; "Dark", "Trainer - Item", "Basic Fire Energy", "Supporter"), so it goes by the words:
+// any Energy is Energy, any kind of Trainer card is Trainer, and a Pokémon is the one type it names. A card of two types,
+// or with no word known here, is left blank (the page then goes by what is printed); the words left out are counted at
+// the end so a new one can be added.
+const TYPE_OF = { grass: 'Grass', fire: 'Fire', water: 'Water', lightning: 'Lightning', lighnting: 'Lightning', electric: 'Lightning',
+  psychic: 'Psychic', fighting: 'Fighting', darkness: 'Darkness', dark: 'Darkness', metal: 'Metal', fairy: 'Fairy', dragon: 'Dragon',
+  colorless: 'Colorless', normal: 'Colorless' };
+const TRAINER = /^(trainer|item|supporter|support|stadium|tool|tm|technical|machine)$/;
+const untyped = new Map();
+function typeOf(p) {
+  const raw = (ext(p, 'Card Type') || ext(p, 'CardType')).trim(), w = raw.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const ts = [...new Set(w.map(x => TYPE_OF[x]).filter(Boolean))];
+  const t = w.includes('energy') ? 'Energy' : w.some(x => TRAINER.test(x)) ? 'Trainer' : ts.length === 1 ? ts[0] : '';
+  if (!t && raw) untyped.set(raw, (untyped.get(raw) || 0) + 1);
+  return t;
+}
 
 await rm(NEW, { recursive: true, force: true }); await mkdir(NEW, { recursive: true });
 const sets = [];
@@ -70,7 +88,7 @@ for (const [cat, lang] of Object.entries(LANGS)) {
       const name = String(p.name || '').replace(/\s+-\s+[^-]*\d[^-]*$/, '').trim(); // "Dewgong - 084/080" → "Dewgong"
       const pr = by.get(p.productId) || {};
       if (Object.keys(pr).length) priced++;
-      return [no, name, p.productId, ext(p, 'Rarity'), pr];
+      return [no, name, p.productId, ext(p, 'Rarity'), pr, typeOf(p)];
     });
     if (!list.length) return;
     list.sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }) || a[2] - b[2]);
@@ -78,7 +96,7 @@ for (const [cat, lang] of Object.entries(LANGS)) {
     // a release date is stamped at midnight; a set stamped with the time of the last copy has none
     const date = /T00:00:00/.test(g.publishedOn || '') ? String(g.publishedOn).slice(0, 10) : '';
     sets.push([g.groupId, lang, String(g.abbreviation || '').trim(), String(g.name || '').trim(), date, list.length]);
-    await writeFile(join(NEW, `${g.groupId}.json`), JSON.stringify({ id: g.groupId, lang, name: g.name, c: list }).replace(/\}\],\[/g, '}],\n['));
+    await writeFile(join(NEW, `${g.groupId}.json`), JSON.stringify({ id: g.groupId, lang, name: g.name, c: list }).replace(/\],\[/g, '],\n[')); // a card a line: no "],[" is inside a row
   });
 }
 sets.sort((a, b) => a[1].localeCompare(b[1]) || b[4].localeCompare(a[4]) || a[0] - b[0]);
@@ -86,6 +104,7 @@ await writeFile(join(NEW, 'sets.json'), JSON.stringify({
   made: new Date().toISOString().slice(0, 10), from: 'TCGplayer, via tcgcsv.com', cols: ['id', 'lang', 'code', 'name', 'date', 'cards'], sets
 }).replace(/\],\[/g, '],\n['));
 console.log(`${sets.length} sets, ${cards} cards, ${priced} with a price`);
+if (untyped.size) console.log('types left blank: ' + [...untyped].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ×${n}`).join(', '));
 const r = await checkCopy(NEW, { against: existsSync(join(OUT, 'sets.json')) ? OUT : null, allowDrops: process.argv.includes('--allow-drops') });
 for (const n of r.notes) console.log('note: ' + n);
 if (r.problems.length) {
