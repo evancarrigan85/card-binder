@@ -195,7 +195,8 @@ const srv = http.createServer((q, r) => {
     const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
     ok(`${label}: rarity guide lists every rarity (${rrows.length})`, rrows.length >= 40 && ['Rare Holo V', 'Trainer Gallery Rare Holo', 'Secret Rare', 'Special Illustration Rare', 'Rare BREAK'].every(r => rrows.includes(r)));
     await page.screenshot({ path: `${out}/${label}-rarity.png` });
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    // against the screen's own width: a phone widens innerWidth to fit what sticks out, so measuring by it can't see it
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(`${label}: nothing wider than the screen (${wide}px)`, wide <= 1);
     // the library has no pictures of the Mega Evolution promos, but knows each one's TCGplayer product: its picture is TCGplayer's
     await page.goto(base + '#set-mep');
@@ -447,7 +448,7 @@ const srv = http.createServer((q, r) => {
       const PF = rd('24448.json'), PH = rd('h/24448.json'), SI = rd('sealed.json'), SETS = new Map(rd('sets.json').sets.map(x => [x[0], x]));
       const go = id => { const r = PF.s.find(x => x[1] === id); return r && r[3].normal[0]; };
       const usd = n => 'US$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), cad = n => usd(n * 1.37).replace('US$', 'CA$');
-      const wide = () => sp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const wide = () => sp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       await sp.goto(base + '#shop'); await shows(sp, '.newsets .srow', `${label}-shop`);
       const newest = SETS.get(SI.rows.find(r => SETS.get(r[0])[1] === 'en')[0])[3].replace(/^[A-Za-z]{1,6}\d{0,3}[a-z]?:\s*/, '');
       const sets = await sp.$$eval('.newsets h4', l => l.map(h => h.textContent.trim()));
@@ -856,7 +857,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: the file choosers are outside what is redrawn`, await pg.evaluate(() => ['snap', 'pick', 'import', 'myPic'].every(id => { const el = document.getElementById(id);
       return el && document.querySelectorAll('#' + id).length === 1 && !document.getElementById('main').contains(el) && !document.getElementById('modal').contains(el); })));
     if (await pg.locator('#phClear').count()) await pg.click('#phClear');
-    const pwide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const pwide = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(`${label}: photo panel fits the screen (${pwide}px)`, pwide <= 1);
     ok(`${label}: no script errors in the photo flow ${perrs.join(' | ')}`, perrs.length === 0);
     await pctx.close();
