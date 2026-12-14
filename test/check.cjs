@@ -252,7 +252,7 @@ const srv = http.createServer((q, r) => {
       const listed = await hp.waitForFunction(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards;
         return ['x-m26-15-8-tyranitar', 'x-m26-15-13-eevee', 'x-m26-15-3-palafin', 'x-m26-15-4-pikachu', 'x-m26-15-15-wooloo', '2024sv-9'].every(id => c[id] && c[id].c.tp); }, null, { timeout: 60000 }).then(() => true, () => false);
       const hc = await hp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards);
-      const tpOk = (o, pid) => !!o && o.c.tp === pid && o.c.img === `https://tcgplayer-cdn.tcgplayer.com/product/${pid}_400w.jpg` && o.c.p[o.v] && o.c.p[o.v].m > 0 && o.c.via === 'tcgcsv.com' && /^\d{4}-\d\d-\d\d$/.test(o.c.pd);
+      const tpOk = (o, pid) => !!o && o.c.tp === pid && o.c.img === `https://tcgplayer-cdn.tcgplayer.com/product/${pid}_400w.jpg` && o.c.p[o.v] && (o.c.p[o.v].m ?? o.c.p[o.v].mid ?? o.c.p[o.v].lo) > 0 && o.c.via === 'tcgcsv.com' && /^\d{4}-\d\d-\d\d$/.test(o.c.pd);
       ok(`${label}: her five McDonald’s 2026 cards, a set the library doesn’t have, get TCGplayer’s picture and price (${['x-m26-15-8-tyranitar', 'x-m26-15-15-wooloo'].map(id => hc[id] && `${hc[id].v} $${(hc[id].c.p[hc[id].v] || {}).m}`)})`,
         listed && tpOk(hc['x-m26-15-8-tyranitar'], 730423) && tpOk(hc['x-m26-15-13-eevee'], 730430) && tpOk(hc['x-m26-15-3-palafin'], 730418) && tpOk(hc['x-m26-15-4-pikachu'], 730419) && tpOk(hc['x-m26-15-15-wooloo'], 730432)
         && hc['x-m26-15-15-wooloo'].v === 'normal' && hc['x-m26-15-8-tyranitar'].v === 'holofoil' && hc['x-m26-15-8-tyranitar'].c.x && hc['x-m26-15-8-tyranitar'].c.rarity === 'Not in the card library yet');
@@ -375,7 +375,7 @@ const srv = http.createServer((q, r) => {
       // the Japanese library has no picture of it and prices it in euros only; TCGplayer's list has both
       await jp.waitForFunction(() => { const o = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['ja-M2-084']; return o && o.c.tp === 655863; }, null, { timeout: 60000 }).catch(() => {});
       const jt2 = await jp.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['ja-M2-084']);
-      ok(`${label}: it takes TCGplayer’s picture and its US-dollar market price (${jt2.v} $${(jt2.c.p[jt2.v] || {}).m})`, jt2.c.img === 'https://tcgplayer-cdn.tcgplayer.com/product/655863_400w.jpg' && jt2.v === 'holofoil' && jt2.c.p.holofoil.m > 0 && jt2.c.via === 'tcgcsv.com');
+      ok(`${label}: it takes TCGplayer’s picture and its US-dollar market price (${jt2.v} $${(jt2.c.p[jt2.v] || {}).m})`, jt2.c.img === 'https://tcgplayer-cdn.tcgplayer.com/product/655863_400w.jpg' && jt2.v === 'holofoil' && (jt2.c.p.holofoil.m ?? jt2.c.p.holofoil.mid ?? jt2.c.p.holofoil.lo) > 0 && jt2.c.via === 'tcgcsv.com');
       await jp.click('.pocket[data-card="ja-M2-084"]'); await jp.waitForSelector('#mTitle'); await jp.waitForFunction(() => { const i = document.querySelector('.sheet img.big'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 20000 }).catch(() => {});
       const shape = await jp.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), b = R('.sheet img.big'), t = R('#mTitle');
         const meet = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1;

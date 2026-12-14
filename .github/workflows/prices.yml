@@ -1,0 +1,63 @@
+# Once a week, TCGplayer's list is copied again (tools/tcgplayer.mjs, which keeps the old copy if the new one fails
+# tools/tcgp-check.mjs), every check is run on it, and only then is tcgp/ committed to main and the site asked to publish.
+# Run it by hand from the Actions tab (Weekly prices → Run workflow) to bring prices up to date sooner.
+name: Weekly prices
+
+on:
+  schedule:
+    - cron: '17 10 * * 1'   # Mondays, 10:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  pages: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run refresh
+      - name: Did anything change?
+        id: diff
+        run: |
+          if [ -n "$(git status --porcelain -- tcgp)" ]; then echo "changed=yes" >> "$GITHUB_OUTPUT"; else echo "changed=no" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.diff.outputs.changed == 'yes'
+        run: npx playwright install --with-deps chromium
+      - if: steps.diff.outputs.changed == 'yes'
+        run: npm test
+      - name: Keep the checks' pictures of the page when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: test/shots/
+          retention-days: 14
+      - name: Commit the new copy and publish it
+        if: steps.diff.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tcgp
+          git commit -q -m "TCGplayer's prices of $(jq -r .made tcgp/sets.json)"
+          git pull -q --rebase origin main
+          git push origin HEAD:main
+          # a push made with this workflow's own token starts no other workflow, so publishing is asked for here
+          if [ "$(gh api repos/${{ github.repository }}/pages --jq .build_type)" = workflow ]; then
+            gh workflow run publish.yml --ref main
+          else
+            gh api -X POST repos/${{ github.repository }}/pages/builds > /dev/null
+          fi

@@ -1,0 +1,63 @@
+# Every change to main is checked (npm test: the copy of TCGplayer's list, the dependencies, then every screen on a
+# desktop and a phone) before the site publishes it. The site is GitHub Pages: once its source (Settings → Pages →
+# Build and deployment → Source) is "GitHub Actions", a change goes live only after all of this passed. While the source
+# is still "Deploy from a branch", Pages publishes main by itself and this only reports the checks on each commit.
+name: Check, then publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Keep the checks' pictures of the page when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: test/shots/
+          retention-days: 14
+      - name: Gather the files the site serves
+        run: mkdir _site && cp -r index.html tcgp vendor _site/ && for f in manifest.webmanifest sw.js icons; do [ -e "$f" ] && cp -r "$f" _site/ || true; done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - name: Is the site set to publish from here?
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "type=$(gh api repos/${{ github.repository }}/pages --jq .build_type)" >> "$GITHUB_OUTPUT"
+      - if: steps.mode.outputs.type == 'workflow'
+        uses: actions/deploy-pages@v4
+      - if: steps.mode.outputs.type != 'workflow'
+        run: echo "::notice::Every check passed. Pages still publishes main by itself (its source is '${{ steps.mode.outputs.type }}'). Set Settings → Pages → Source to GitHub Actions, so the site publishes only what passed the checks."
