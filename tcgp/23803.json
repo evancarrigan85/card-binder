@@ -136,4 +136,8 @@
 ["136/139","Professor's Research",588816,"None",{"normal":[0.1,0.1,0.25]},"Trainer"],
 ["137/139","Arven",588820,"None",{"normal":[null,0.25,0.89]},"Trainer"],
 ["138/139","Boss's Orders",588817,"None",{"normal":[null,0.25,2.32]},"Trainer"],
-["139/139","Reversal Energy",588878,"None",{"normal":[null,0.25,1]},"Energy"]]}
+["139/139","Reversal Energy",588878,"None",{"normal":[null,0.25,1]},"Energy"]],
+"s":[["ex Start Deck Fighting Koraidon",594599,null,{"normal":[null,32,32]}],
+["ex Start Deck Lightning Miraidon",594597,null,{"normal":[null,13,13]}],
+["ex Start Deck Psychic Pixy",594598,null,{"normal":[null,25,25]}],
+["ex Start Deck Terastal Yokubarisu",594603,null,{"normal":[null,49.95,49.95]}]]}

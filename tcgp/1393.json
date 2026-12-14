@@ -106,4 +106,5 @@
 ["106/109","Water Energy",90506,"Common",{"normal":[0.31,0.1,0.3],"reverseHolofoil":[25.69,9,25.99]},"Energy"],
 ["107/109","Psychic Energy",88418,"Common",{"normal":[0.98,0.5,0.98],"reverseHolofoil":[9.35,4.49,8.51]},"Energy"],
 ["108/109","Fire Energy",85458,"Common",{"normal":[0.32,0.05,0.3],"reverseHolofoil":[11.97,10.2,14.43]},"Energy"],
-["109/109","Lightning Energy",86761,"Common",{"normal":[0.41,0.1,0.39],"reverseHolofoil":[12.22,6.15,14.23]},"Energy"]]}
+["109/109","Lightning Energy",86761,"Common",{"normal":[0.41,0.1,0.39],"reverseHolofoil":[12.22,6.15,14.23]},"Energy"]],
+"s":[["Ruby and Sapphire Booster Pack",98558,1,{"normal":[799.99,1099,1549.5]}]]}

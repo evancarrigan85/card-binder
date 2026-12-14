@@ -31,4 +31,7 @@
 ["31/34","Team Magma's Great Ball",97077,"Uncommon",{"normal":[12.02,6,9.57],"reverseHolofoil":[24.39,9.5,18.43]},"Trainer"],
 ["32/34","Team Magma's Secret Base",97078,"Uncommon",{"normal":[2.5,1.15,2.25],"reverseHolofoil":[6.74,2.95,5.42]},"Trainer"],
 ["33/34","Double Aqua Energy",97079,"Uncommon",{"normal":[1.02,0.3,0.6],"reverseHolofoil":[4.1,2.17,3.59]},"Energy"],
-["34/34","Double Magma Energy",97080,"Uncommon",{"normal":[0.81,0.24,0.7],"reverseHolofoil":[3.29,1.4,1.83]},"Energy"]]}
+["34/34","Double Magma Energy",97080,"Uncommon",{"normal":[0.81,0.24,0.7],"reverseHolofoil":[3.29,1.4,1.83]},"Energy"]],
+"s":[["Double Crisis Booster Pack",229226,1,{"normal":[489.44,599,674.5]}],
+["Double Crisis: Team Aqua Blister",97765,null,{"normal":[null,2399.99,2399.99]}],
+["Double Crisis: Team Magma Blister",97764,null,{"normal":[null,2399.99,2399.99]}]]}

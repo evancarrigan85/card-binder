@@ -59,4 +59,8 @@
 ["59/62","Energy Search",44461,"Common",{"1stEdition":[0.79,0.19,0.8],"unlimited":[0.34,0.01,0.3]},"Trainer"],
 ["60/62","Gambler",44462,"Common",{"1stEdition":[7.49,3.58,6.99],"unlimited":[0.31,0.09,0.35]},"Trainer"],
 ["61/62","Recycle",44463,"Common",{"1stEdition":[3.71,0.45,2.74],"unlimited":[0.35,0.1,0.35]},"Trainer"],
-["62/62","Mysterious Fossil",44464,"Common",{"1stEdition":[1.08,0.09,1],"unlimited":[0.29,0.03,0.3]},"Trainer"]]}
+["62/62","Mysterious Fossil",44464,"Common",{"1stEdition":[1.08,0.09,1],"unlimited":[0.29,0.03,0.3]},"Trainer"]],
+"s":[["Fossil Booster Pack [1st Edition]",138133,1,{"normal":[672.12,699.9,750]}],
+["Fossil Booster Pack [Unlimited Edition]",138134,1,{"normal":[340.67,355,368.99]}],
+["Fossil Theme Deck - \"BodyGuard\"",107607,null,{"normal":[198.49,165,215]}],
+["Fossil Theme Deck - \"LockDown\"",107608,null,{"normal":[211.66,209.96,218.14]}]]}

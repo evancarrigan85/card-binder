@@ -20,7 +20,15 @@ A Pokémon card collection binder for a young collector. Search for a card by na
   to the side worth more. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
   week, and condition matters more). Getting more asks whether it's fair for her friend; a trade worth $20 or more says
   to show a grown-up first. **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
-- **Rarity guide:** what every rarity symbol means, and how many of each rarity a set really has.
+- **Where the value is in a set:** on every set's page, its cards in price bands (under $1, $1–5, $5–20, $20–100,
+  $100 and up), how few cards hold half of what the whole set is worth, the typical price of each rarity, and the cards
+  in each band, so she can see which ones are worth looking out for: not only the $300 chase cards, the $5–20 ones too.
+- **In the shops:** every booster pack, bundle, Elite Trainer Box, booster box and tin TCGplayer lists, with its
+  **going rate** (what one sold for lately), how many packs are inside and so **what a pack costs** in it, and how its
+  price has moved since the set came out (TCGplayer's prices every two weeks back to February 2024). Each set's page
+  has its own; the Value tab's **In the shops** finds any of them ("Phantasmal Flames ETB"). She types the price on a
+  shop's shelf and it says whether that's a good price, about the going rate or more, and what a pack costs at that
+  price; **Save** keeps it in **Prices I've seen**, next to what it goes for now.
 
 It is one file, `index.html`, with no build step. Card facts, pictures, set lists and prices come from the free, open
 [TCGdex](https://tcgdex.dev/) API (TCGplayer market prices, and Cardmarket's 7- and 30-day averages for the price
@@ -123,7 +131,7 @@ The browser loads the official Anthropic SDK from `vendor/` (see [`vendor/README
 card's number, picture and market price. [tcgcsv.com](https://tcgcsv.com/) republishes that list every day, free and
 with no key, but a page on another site can't read it (it sends no CORS header), so `tools/tcgplayer.mjs` copies the
 part the page needs into `tcgp/` beside it: `tcgp/sets.json` (every set: its code, name, date and number of cards, and
-the day the copy was made) and one small file per set (about 6 MB in all, 620 sets, 56,000 cards). A card takes a picture
+the day the copy was made) and one small file per set (about 8 MB in all with the packs, boxes and prices over time below: 620 sets, 56,000 cards). A card takes a picture
 or price from it only when the library has none, and only when its set code, its number, its set's size and, where both
 are in English letters, its name all agree (a Japanese card's English name is its Pokémon's), **and only one set can
 be it**. TCGplayer gives one code to several sets — 19 sets of promos, jumbo cards and deck cards are all `PR`, `BST` is
@@ -144,6 +152,22 @@ McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
 - a library card with a TCGplayer price but no picture (the Mega Evolution promos) shows TCGplayer's picture, by the
   product number the library gives.
 
+**Packs and boxes.** Each set's file also lists what TCGplayer sells of it sealed (`"s"`: name, product number, booster
+packs inside, prices): anything without a card number or a rarity, but not code cards, and not cases, displays or
+cartons (a box of boxes, for shops). The number of packs inside is read from TCGplayer's own description ("contains 9
+Pokémon TCG booster packs"), or "[Set of 4]" in a pack's name, and left blank when the description gives none or
+two different numbers, or a number outside 1–36 (a "151" in a name is the set). Japanese products have no
+description in the list, so only their single packs have a number. `tcgp/sealed.json` lists them all in one file, newest
+set first, for the shop page's search (2,150 products, 1,450 with a number of packs). The **going rate** is
+TCGplayer's market price: what one sold for lately.
+
+**Prices over time.** `tcgp/h/<set>.json` holds, for every set with packs and boxes, the going rate of each one on
+each day kept: one day a week from each refresh, and before that the 1st and 15th of every month back to 15 February
+2024, from tcgcsv.com's daily archives (`tools/tcgp-history.py`; Python 3 and `pip install py7zr`, run after a refresh
+and before committing: `python3 tools/tcgp-history.py tcgp`, then `npm run check-copy`). It adds days, never changes a
+day already there, and needs only a few hundred megabytes of downloads once. "Since the set came out" counts from the
+first day on or after the set's release, because a product listed for pre-order sells for its pre-order price.
+
 Pictures are TCGplayer's own (`tcgplayer-cdn.tcgplayer.com`, which any page may show); the card view says when a
 picture or price is TCGplayer's, and from which day. A "cheapest for sale" or middle asking price more than ten times
 what the card sells for is a seller's placeholder (a $1,400 Vaporeon Star listed at $99,999.99) and is left out.
@@ -152,8 +176,11 @@ The copy is refreshed by hand: `npm run refresh` (or `node tools/tcgplayer.mjs`;
 `NODE_USE_ENV_PROXY=1`), then commit `tcgp/`. Her cards take the new prices the next time the page opens. The new copy
 is made in `tcgp.new/` and checked by `tools/tcgp-check.mjs` before it takes the old one's place: every file reads,
 every row has its shape, no product is listed twice, every price is a sum of money, the cards this page is known to need
-are there as they should be (her Dewgong, the McDonald's 2026 and 2024 cards, a Mega promo, Base Set Charizard), and no
-set has vanished or lost cards since the last copy. If anything is wrong the old copy stays and the tool says what; a
+are there as they should be (her Dewgong, the McDonald's 2026 and 2024 cards, a Mega promo, Base Set Charizard, and
+Phantasmal Flames' pack, bundle, Elite Trainer Box and booster box with 1, 6, 9 and 36 packs), every pack, box and tin
+has its shape and no more than 36 packs, `sealed.json` lists exactly the sets' products, every set with them has its
+prices over time (days in order, ending on the day of the copy, each product's last price its going rate), no
+set has vanished or lost cards, and no days of prices over time have been lost, since the last copy. If anything is wrong the old copy stays and the tool says what; a
 set TCGplayer really took down passes with `npm run refresh -- --allow-drops` once it has been looked at.
 
 ## Run it
@@ -177,7 +204,8 @@ node test/live-reader.cjs   # one request to the real Claude API with a made-up 
 
 Before any browser starts, it checks what the page is built on: the copy of TCGplayer's list (as above, and that a copy
 with a set gone, a needed card changed, a product listed twice, a price written as words, a type the page doesn't know,
-a row short or a file not one card a line is refused), that the
+a row short, a file not one card a line, a box with the wrong number of packs, the index of packs and boxes short or
+days of prices over time lost is refused), that the
 Playwright running the checks is the one `package.json` names, and that the photo reader's library in `vendor/` is the
 file whose SHA-256 `vendor/README.md` gives. Then it searches, adds cards, opens a card, a set, the value page and the rarity guide, on a desktop and a phone, and
 fails on any script error or anything wider than the screen. It also loads a collection saved with the old library's
@@ -186,7 +214,13 @@ set with its rarity, English name, and TCGplayer's picture and price, its set pa
 McDonald's 2026 cards and 2024 Umbreon must get TCGplayer's pictures and prices, the 2026 cards its rarity (Promo) and
 types too, with her own pick winning and kept when the page opens again, the 2026 set's page all 15 cards, and
 a Mega Evolution promo TCGplayer's picture; a trade with planted prices must give each verdict (even, more, less, no
-price), never give more cards than she has, swap and undo, and start from a card's **Trade it**; the Japanese matching (by code, with a regulation letter, by name, a name
+price), never give more cards than she has, swap and undo, and start from a card's **Trade it**; the shop page must
+list the newest sets with their booster packs, find "phantasmal etb", show an Elite Trainer Box's 9 packs, going rate,
+price a pack and its chart since before it came out, give each verdict for half, once and twice its going rate (in US
+and Canadian dollars), save a price she saw and forget it with Undo; a set's page must add its price bands up to its
+cards, price its rarities, list its cards of $100 and up, and price its pack, bundle and box with what a pack costs
+in each (all of these expected figures are read from the copy of TCGplayer's list, so they follow the weekly prices);
+the Japanese matching (by code, with a regulation letter, by name, a name
 that doesn't match, a code the library doesn't know) is checked against the live Japanese library. The photo checks run without TCGplayer's list (as for a set too new to be on it), and do **not** call Claude: they answer
 `api.anthropic.com` with a made-up reading of six cards, with where each lies in a drawn test photo, so they prove what
 the page sends (the size of the photo, no location data, the request's settings) and what it does with an answer —

@@ -63,17 +63,24 @@ const srv = http.createServer((q, r) => {
     if (r.stats.age > 14) console.log(`note: TCGplayer’s list was copied ${r.stats.age} days ago; node tools/tcgplayer.mjs brings its prices up to date`);
     // and a copy with something wrong is refused, each way it can be wrong
     const bad = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tcgp-'));
-    for (const f of fs.readdirSync(tp)) fs.copyFileSync(path.join(tp, f), path.join(bad, f));
+    fs.cpSync(tp, bad, { recursive: true });
     const idx = JSON.parse(fs.readFileSync(path.join(bad, 'sets.json'), 'utf8'));
     idx.sets = idx.sets.filter(x => x[0] !== 24938); fs.unlinkSync(path.join(bad, '24938.json')); fs.writeFileSync(path.join(bad, 'sets.json'), JSON.stringify(idx)); // McDonald's 2026 gone
     const edit = (id, f) => { const p = path.join(bad, id + '.json'), d = JSON.parse(fs.readFileSync(p, 'utf8')); f(d.c); fs.writeFileSync(p, JSON.stringify(d)); };
     edit(24459, c => { c.find(x => x[2] === 655863)[2] = 1; });                       // her Dewgong's product changed
     edit(604, c => { c[1][2] = c[0][2]; c[2][4] = { normal: ['3.50', null, null] }; }); // a product twice; a price written as words
     edit(24163, c => { c[0][5] = 'Shadow'; c[1].pop(); });                            // a type the page doesn't know; a row without its type
+    const pfp = path.join(bad, '24448.json'), pf = JSON.parse(fs.readFileSync(pfp, 'utf8')); pf.s.find(x => x[1] === 654136)[2] = 8; fs.writeFileSync(pfp, JSON.stringify(pf)); // the ETB's packs
+    const sip = path.join(bad, 'sealed.json'), si = JSON.parse(fs.readFileSync(sip, 'utf8')); si.rows.pop(); fs.writeFileSync(sip, JSON.stringify(si));                           // a product left out of the index
+    const hp0 = path.join(bad, 'h', '24448.json'), h0 = JSON.parse(fs.readFileSync(hp0, 'utf8')); h0.d.shift(); for (const k in h0.p) h0.p[k].shift();                  // its first day of prices lost
+    fs.writeFileSync(hp0, '{"id":24448,"d":' + JSON.stringify(h0.d) + ',"p":{\n' + Object.entries(h0.p).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}}\n');
     const b = await checkCopy(bad, { against: tp }), says = re => b.problems.some(x => re.test(x));
     ok(`and a copy with something wrong is refused: a set gone, a card the page needs changed, a product twice, a price that isn’t one, a type it doesn’t know, a row short, a file on one line`,
       says(/gone: McDonald's Promos 2026/) && says(/Dewgong 084\/080, product 655863/) && says(/is in set 604 and set 604/) && says(/isn't a sum of money/)
       && says(/type the page doesn't know: "Shadow"/) && says(/set 24163: a card isn't in the right shape/) && says(/set 604 \(Base Set\): its file isn't one card a line/));
+    ok(`and a sealed product the page needs changed, the index of sealed products short, and days of prices over time lost (${r.stats.sealed} sealed products, ${r.stats.packed} with a count of packs, up to ${r.stats.days} days of prices)`,
+      says(/Phantasmal Flames Elite Trainer Box \(product 654136\) has changed/) && says(/sealed\.json lists \d+ sealed products, the sets \d+/) && says(/prices over time lost days: set 24448/)
+      && r.stats.sealed > 1500 && r.stats.days > 60);
     fs.rmSync(bad, { recursive: true, force: true });
   }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
@@ -368,9 +375,12 @@ const srv = http.createServer((q, r) => {
     /* ---- is it a fair trade? her cards on one side, a friend's on the other ---- */
     {
       const tctx = await browser.newContext(opts);
-      // prices planted, and dated ahead so nothing looks them up again: each verdict is known
+      // prices planted, and dated ahead so nothing looks them up again: each verdict is known. They are the card library's
+      // cards (src 't': without it they'd be taken for cards saved under the old library's ids and swapped for the real
+      // ones, prices and all, whenever its set list came in first), and their set's code is one TCGplayer doesn't use,
+      // so TCGplayer's list can't give the card planted with no price a price
       const pc = (id, name, no, setName, pt, m, q, v = 'normal') => ({ q, v, at: 1, c: { id, name, no, rarity: 'Common', types: ['Fire'], sup: 'Pokémon', sub: [], artist: '', img: '', big: '',
-        p: m == null ? {} : { [v]: { m, lo: null, mid: null, hi: null } }, via: 'TCGdex', pd: '2099-01-01', set: { id: id.replace(/-[^-]+$/, ''), name: setName, series: 'Scarlet & Violet', pt, t: pt, date: '2024-01-01', sym: '', code: '' } } });
+        p: m == null ? {} : { [v]: { m, lo: null, mid: null, hi: null } }, via: 'TCGdex', pd: '2099-01-01', src: 't', set: { id: id.replace(/-[^-]+$/, ''), name: setName, series: 'Scarlet & Violet', pt, t: pt, date: '2024-01-01', sym: '', code: 'ZZNOTCG' } } });
       const TR = { v: 1, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {},
         cards: { 'sv06-038': pc('sv06-038', 'Chandelure', '38', 'Twilight Masquerade', 167, 0.5, 2), 'swsh11-004': pc('swsh11-004', 'Paras', '4', 'Lost Origin', 196, 0.2, 1),
           'sv04-200': pc('sv04-200', 'Charizard', '200', 'Paradox Rift', 182, 12.5, 1, 'holofoil') },
@@ -426,6 +436,76 @@ const srv = http.createServer((q, r) => {
       await tctx.close();
     }
 
+    /* ---- where the value is in a set, and what its packs and boxes sell for in the shops ---- */
+    {
+      const sctx = await browser.newContext(opts);
+      await sctx.addInitScript(o => { if (!localStorage.getItem('cardbinder.v1')) localStorage.setItem('cardbinder.v1', o); }, JSON.stringify({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {} }));
+      const sp = await sctx.newPage();
+      const serrs = []; sp.on('pageerror', e => serrs.push(e.message)); sp.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && serrs.push(m.text()));
+      // what TCGplayer's list says, so the checks follow the prices week to week
+      const rd = f => JSON.parse(fs.readFileSync(path.join(root, 'tcgp', f), 'utf8'));
+      const PF = rd('24448.json'), PH = rd('h/24448.json'), SI = rd('sealed.json'), SETS = new Map(rd('sets.json').sets.map(x => [x[0], x]));
+      const go = id => { const r = PF.s.find(x => x[1] === id); return r && r[3].normal[0]; };
+      const usd = n => 'US$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), cad = n => usd(n * 1.37).replace('US$', 'CA$');
+      const wide = () => sp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      await sp.goto(base + '#shop'); await shows(sp, '.newsets .srow', `${label}-shop`);
+      const newest = SETS.get(SI.rows.find(r => SETS.get(r[0])[1] === 'en')[0])[3].replace(/^[A-Za-z]{1,6}\d{0,3}[a-z]?:\s*/, '');
+      const sets = await sp.$$eval('.newsets h4', l => l.map(h => h.textContent.trim()));
+      ok(`${label}: “In the shops” is part of the Value tab, beside “My cards”`, await sp.getAttribute('.tabs a[data-tab="value"]', 'aria-current') === 'page' && await sp.getAttribute('.vnav a[href="#shop"]', 'aria-current') === 'page');
+      ok(`${label}: it shows the newest sets, newest first, each with its booster pack (${sets.join(', ')})`, sets.length >= 4 && sets[0] === newest
+        && await sp.$$eval('.newsets .panel', l => l.every(p => [...p.querySelectorAll('.srow b')].some(b => /^(Sleeved )?Booster Pack$/.test(b.textContent))))
+        && !/Costco|Sam's Club/.test(await sp.textContent('.newsets')));
+      await sp.fill('#shQ', 'phantasmal etb');
+      const found = await sp.$$eval('.slist .srow', l => l.map(a => a.getAttribute('href') + ' ' + a.querySelector('b').textContent));
+      ok(`${label}: “phantasmal etb” finds its Elite Trainer Boxes (${found.length})`, found.some(x => /^#shop-654136 /.test(x)) && found.every(x => /Phantasmal Flames.*Elite Trainer Box/.test(x)));
+      await sp.click('a[href="#shop-654136"]'); await shows(sp, '#shPrice', `${label}-etb`);
+      const m = go(654136), etb = async () => (await sp.textContent('main')).replace(/\s+/g, ' ');
+      const et = await etb();
+      ok(`${label}: an Elite Trainer Box says how many packs are inside, its going rate, and what a pack in it costs (${usd(m)}, ${usd(m / 9)} a pack)`, /9 booster packs inside/.test(et)
+        && et.includes('Going rate' + usd(m)) && et.includes('A pack inside costs' + usd(m / 9)) && /cheapest of this set: US\$[\d.,]+ in the /.test(et));
+      const pts = await sp.$eval('svg[data-line] path', p => (p.getAttribute('d').match(/[ML]/g) || []).length).catch(() => 0);
+      ok(`${label}: and a chart of what it has sold for, from before it came out (${pts} points of ${PH.d.length} days)`, pts >= PH.d.length - 3 && /After the set came out it was US\$[\d.,]+ \(November 2025\)/.test(et));
+      const verdict = async n => { await sp.fill('#shPrice', String(n)); await sp.waitForTimeout(150); return (await sp.textContent('.shv h3')).trim(); };
+      const good = await verdict((m * 0.5).toFixed(2)), even = await verdict(m.toFixed(2)), high = await verdict((m * 2).toFixed(2));
+      ok(`${label}: a shop’s price of half the going rate is a good price, the going rate is about it, and twice it is more (${good} / ${even} / ${high})`,
+        good === 'A good price' && even === 'About the going rate' && high === 'More than its going rate' && /a pack/.test(await sp.textContent('.shv')) && await sp.locator('svg[data-line] line').count() === 1);
+      await verdict((m * 0.5).toFixed(2)); await sp.fill('#shWhere', 'the corner shop'); await sp.click('#shSave');
+      await sp.goto(base + '#shop'); await sp.reload(); await shows(sp, '.seen', `${label}-seen`);
+      const seen = (await sp.textContent('.srow.seen')).replace(/\s+/g, ' ');
+      ok(`${label}: a saved price is kept under “Prices I’ve seen”, with the shop, and what it goes for now (${seen})`, /Phantasmal Flames Elite Trainer Box/.test(seen) && /at the corner shop/.test(seen)
+        && /A good price/.test(seen) && seen.includes('now' + usd(m)));
+      await sp.click('[data-unsee="0"]');
+      const gone = await sp.locator('.srow.seen').count(); await sp.click('.toast .undo');
+      ok(`${label}: and it can be forgotten, with Undo`, gone === 0 && await sp.locator('.srow.seen').count() === 1);
+      // in Canadian dollars, a price she types is in Canadian dollars too
+      await sp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); d.cur = { code: 'CAD', rate: 1.37 }; localStorage.setItem('cardbinder.v1', JSON.stringify(d)); });
+      await sp.goto(base + '#shop-654136'); await sp.reload(); await shows(sp, '#shPrice', `${label}-etb-cad`);
+      ok(`${label}: in Canadian dollars the going rate and the shop’s price are both in them (${cad(m)})`, (await etb()).includes('Going rate' + cad(m)) && /\(CA\$\)/.test(await sp.textContent('.check label'))
+        && await verdict((m * 1.37).toFixed(2)) === 'About the going rate' && await verdict(m.toFixed(2)) === 'A good price');
+      await sp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); d.cur = { code: 'USD', rate: 1.37 }; localStorage.setItem('cardbinder.v1', JSON.stringify(d)); });
+      if (label === 'phone') ok(`${label}: the shop pages fit the screen (${await wide()}px)`, await wide() <= 1);
+      // a set's page: where its value is, and its packs and boxes
+      await sp.goto(base + '#set-me02'); await sp.reload();
+      const priced = await shows(sp, '.worth .spread', `${label}-worth`, 180000);
+      const wt = priced ? (await sp.textContent('.worth')).replace(/\s+/g, ' ') : '', n = +((wt.match(/Of the (\d+) cards here with a price/) || [])[1] || 0);
+      const bandSum = priced ? (await sp.$$eval('.bandl b', l => l.map(b => +b.textContent))).reduce((a, b) => a + b, 0) : -1;
+      ok(`${label}: a set’s page says where its value is: its ${n} priced cards in price bands, and what each rarity typically sells for`, n >= 100 && bandSum === n
+        && /sell for under US\$1/.test(wt) && await sp.locator('.rart tbody tr').count() >= 6 && /Special Illustration Rare/.test(await sp.textContent('.rart')));
+      if (priced) await sp.click('[data-band="me02:4"]').catch(() => {});
+      const big = priced ? await sp.$$eval('.worth .mv button', l => l.map(b => +((b.textContent.match(/US\$([\d,]+\.\d\d)/) || [])[1] || '0').replace(/,/g, ''))) : [];
+      ok(`${label}: and the cards worth looking out for in a band she picks (${big.length} at US$100 and up)`, big.length >= 1 && big.every(v => v >= 100));
+      await shows(sp, '.shops .srow', `${label}-shops`);
+      const st = (await sp.textContent('.shops')).replace(/\s+/g, ' ');
+      ok(`${label}: and what its packs and boxes go for: a pack ${usd(go(654144))}, a box ${usd(go(654137))} for 36 packs (${usd(go(654137) / 36)} a pack)`,
+        st.includes(usd(go(654144))) && st.includes(`36 booster packs · ${usd(go(654137) / 36)} a pack`) && st.includes(usd(go(654160))) && /6 booster packs/.test(st)
+        && /up|down|about the same/.test(st) && await sp.locator('.shops .spark').count() >= 4 && /The cheapest packs of this set right now are in the/.test(st));
+      await sp.click('.shops a.srow[href="#shop-654137"]');
+      ok(`${label}: and each opens its own page`, (await sp.evaluate(() => location.hash)) === '#shop-654137' && await shows(sp, '#shPrice', `${label}-box`) && /36 booster packs inside/.test(await sp.textContent('main')));
+      if (label === 'phone') { await sp.goBack(); await shows(sp, '.shops .srow', `${label}-shops2`); ok(`${label}: a set’s page with them still fits the screen (${await wide()}px)`, await wide() <= 1); }
+      ok(`${label}: no script errors in the shops ${serrs.join(' | ')}`, serrs.length === 0);
+      await sctx.close();
+    }
+
     /* ---- a Japanese card: found in the Japanese card library, in its real set ---- */
     {
       const jctx = await browser.newContext(opts);
@@ -476,7 +556,7 @@ const srv = http.createServer((q, r) => {
         && /A Japanese set · code M2 · came out in Japan 26 September 2025/.test(jst) && /Illustration Rare ?\d+ cards/.test(jst) && /look for the letters M2/.test(jst));
       ok(`${label}: and shows what she has of it, and its most valuable cards at TCGplayer’s prices`, /I have ?0 of 80/.test(jst) && /plus 1 secret/.test(jst) && /Its most valuable cards right now ?\(TCGplayer market price\)/.test(jst));
       const jpics = await jp.$$eval('.grid > .tile img', l => l.filter(i => /^https:\/\/tcgplayer-cdn\.tcgplayer\.com\/product\/\d+_400w\.jpg$/.test(i.getAttribute('src'))).length);
-      ok(`${label}: every card in the set has TCGplayer’s picture (${jpics} of ${jn})`, jpics === jn && await jp.locator('.mv button img[src*="tcgplayer-cdn"]').count() === 3);
+      ok(`${label}: every card in the set has TCGplayer’s picture (${jpics} of ${jn})`, jpics === jn && await jp.locator('.about .mv button img[src*="tcgplayer-cdn"]').count() === 3);
       await jp.screenshot({ path: `${out}/${label}-japanese-set.png` });
       if (label === 'desktop') {
         const m = await jp.evaluate(async () => { const r = async g => { const x = await cardBinder.matchGuess(g); return [x.status, x.card && x.card.id, x.options.map(o => o.id).join()]; };

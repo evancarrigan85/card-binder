@@ -21,4 +21,13 @@
 ["SWSH003","Sobble",231468,"Promo",{"normal":[2.81,1.23,2.81]},"Water"],
 ["XY01","Chespin",231452,"Promo",{"normal":[1.84,0.25,2.09]},"Grass"],
 ["XY02","Fennekin",231456,"Promo",{"normal":[2.32,0.25,2.5]},"Fire"],
-["XY03","Froakie",231457,"Promo",{"normal":[2.52,0.99,3]},"Water"]]}
+["XY03","Froakie",231457,"Promo",{"normal":[2.52,0.99,3]},"Water"]],
+"s":[["First Partner Pack (Alola)",231300,null,{"normal":[26.98,23.98,30.12]}],
+["First Partner Pack (Galar)",231299,null,{"normal":[31.9,30,34.74]}],
+["First Partner Pack (Hoenn)",231304,null,{"normal":[26.23,29.5,30]}],
+["First Partner Pack (Johto)",231305,null,{"normal":[64.88,60,68.99]}],
+["First Partner Pack (Kalos)",231301,null,{"normal":[33.5,30.9,36.89]}],
+["First Partner Pack (Kanto)",231306,null,{"normal":[67.89,60,72]}],
+["First Partner Pack (Sinnoh)",231303,null,{"normal":[24.59,24.69,30]}],
+["First Partner Pack (Unova)",231302,null,{"normal":[24.31,21.17,30]}],
+["First Partner Packs [Set of 8] + Binder",261803,null,{"normal":[306.74,340,352.8]}]]}

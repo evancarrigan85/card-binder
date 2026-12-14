@@ -99,4 +99,10 @@
 ["099/102","Grass Energy",42443,"Common",{"normal":[0.36,0.1,0.36]},"Energy"],
 ["100/102","Lightning Energy",42348,"Common",{"normal":[0.5,0.14,0.41]},"Energy"],
 ["101/102","Psychic Energy",42349,"Common",{"normal":[0.53,0.15,0.4]},"Energy"],
-["102/102","Water Energy",42350,"Common",{"normal":[0.38,0.03,0.39]},"Energy"]]}
+["102/102","Water Energy",42350,"Common",{"normal":[0.38,0.03,0.39]},"Energy"]],
+"s":[["Base Set Booster Box [Revised Unlimited Edition]",185731,null,{"normal":[null,100000,100000]}],
+["Base Set Booster Pack [Revised Unlimited Edition]",138130,1,{"normal":[873.85,800,945]}],
+["Base Set Theme Deck - \"Blackout\" (Revised Base Set Reprint Run)",136401,null,{"normal":[424.95,685,692]}],
+["Base Set Theme Deck - \"Brushfire\" (Revised Base Set Reprint Run)",136403,null,{"normal":[374.89,449.99,500]}],
+["Base Set Theme Deck - \"Overgrowth\" (Revised Base Set Reprint Run)",136404,null,{"normal":[449.95,699,699]}],
+["Pokemon 2-Player Starter Set (Revised Base Set Reprint Run)",136400,null,{"normal":[282.67,249.5,491.99]}]]}

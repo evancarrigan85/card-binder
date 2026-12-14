@@ -129,4 +129,9 @@
 ["129/132","Grass Energy",85872,"Common",{"1stEdition":[1.77,0.69,1.27],"unlimited":[0.51,0.2,0.48]},"Energy"],
 ["130/132","Lightning Energy",86758,"Common",{"1stEdition":[2.35,1.68,2.36],"unlimited":[2.34,1.45,2.33]},"Energy"],
 ["131/132","Psychic Energy",88416,"Common",{"1stEdition":[2.01,0.83,1.98],"unlimited":[0.92,0.2,0.52]},"Energy"],
-["132/132","Water Energy",90504,"Common",{"1stEdition":[3.93,1.35,4.21],"unlimited":[4.29,1.3,4.49]},"Energy"]]}
+["132/132","Water Energy",90504,"Common",{"1stEdition":[3.93,1.35,4.21],"unlimited":[4.29,1.3,4.49]},"Energy"]],
+"s":[["Gym Challenge Booster Pack [1st Edition]",138140,1,{"normal":[816.67,824,824.5]}],
+["Gym Challenge Booster Pack [Unlimited Edition]",138139,1,{"normal":[422.5,440,450]}],
+["Gym Challenge Theme Deck - \"Blaine\"",277112,null,{"normal":[null,800,800]}],
+["Gym Challenge Theme Deck - \"Koga\"",277129,null,{"normal":[null,990,990]}],
+["Gym Challenge Theme Deck - \"Sabrina\"",277126,null,{"normal":[null,999.95,999.98]}]]}

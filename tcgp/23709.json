@@ -350,4 +350,6 @@
 ["LIG","Basic Lightning Energy - LIG",614964,"None",{"holofoil":[0.47,0.29,0.59]},"Energy"],
 ["MET","Basic Metal Energy - MET",614966,"None",{"holofoil":[0.46,0.15,0.5]},"Energy"],
 ["PSY","Basic Psychic Energy - PSY",614968,"None",{"holofoil":[0.92,0.5,0.92]},"Energy"],
-["WAT","Basic Water Energy - WAT",614972,"None",{"holofoil":[0.67,0.39,0.74]},"Energy"]]}
+["WAT","Basic Water Energy - WAT",614972,"None",{"holofoil":[0.67,0.39,0.74]},"Energy"]],
+"s":[["TAG TEAM GX: Tag All Stars Booster Box",576964,null,{"normal":[1167.5,1194.99,1499.98]}],
+["TAG TEAM GX: Tag All Stars Booster Pack",576963,1,{"normal":[119.99,115,115]}]]}

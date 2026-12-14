@@ -221,6 +221,26 @@ body:has(.addbar) .toast{bottom:96px}
 .mv button:disabled{opacity:.45;cursor:default}
 .spare{display:inline-block;background:var(--good);color:light-dark(#fff,#0d2318);border-radius:10px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px}
 .tside h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vnav{margin:0 0 14px}.vnav a{border:2px solid var(--line);border-radius:20px;padding:6px 14px;min-height:40px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none;color:inherit}
+.vnav a[aria-current=page]{background:var(--cover);border-color:var(--cover);color:#fff}
+.spread{display:flex;height:22px;border-radius:11px;overflow:hidden;gap:2px;margin:10px 0}.spread i{display:block;min-width:5px}
+.bandl{list-style:none;padding:0;margin:6px 0 12px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.bandl i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.worth h4,.shops h4{margin:18px 0 6px}
+.rart{width:100%;border-collapse:collapse;font-size:14px}.rart td,.rart th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.rart td:first-child,.rart th:first-child{text-align:left;white-space:normal}
+.slist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.srow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:6px 10px 6px 6px;border-radius:12px;background:var(--bg);text-decoration:none;color:inherit}
+.srow img,.srow .alt{width:56px;height:56px;object-fit:contain;border-radius:6px;background:#fff}.srow .alt{font-size:0;padding:0;overflow:hidden}
+.srow b{display:block;overflow-wrap:anywhere}.srow .small{display:block}
+.sv{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;white-space:nowrap}.sv .linkb{padding:4px 0;min-height:32px;font-weight:600}
+.spark{width:64px;height:20px;color:var(--cover);margin-top:2px}
+details.more{margin-top:8px}details.more>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.newsets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}.newsets h4{margin:0}
+.prod{display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:start}.prod img,.prod .alt{width:160px;height:160px;object-fit:contain;background:#fff;border-radius:12px}
+@media(max-width:500px){.prod{grid-template-columns:96px minmax(0,1fr);gap:12px}.prod img,.prod .alt{width:96px;height:96px}.prod h2{font-size:22px}}
+.check .row{align-items:flex-end}.shv{margin:14px 0 10px;text-align:left}.shv p{margin:0;max-width:none}
+.tsay.good h3{color:var(--good)}.tsay.high h3{color:light-dark(#a3471b,#ffab7a)}
+.vk{display:block;font-weight:800}.vk.good,.vk.even{color:var(--good)}.vk.high{color:light-dark(#a3471b,#ffab7a)}
+.tips{padding-left:1.2em;margin:6px 0 0}.tips li{margin:6px 0}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}.beam{transition:none}}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
@@ -252,7 +272,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13p
 {
 const KEY = 'cardbinder.v1';
 const EUR_USD = 1.15; // only used when a card has no TCGplayer price; shown as an estimate
-const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {} });
+const blank = () => ({ v: 1, cards: {}, wish: {}, hist: [], cur: { code: 'USD', rate: 1.37 }, info: {}, seen: [] });
 
 /* ---------- saved collection ---------- */
 function load() {
@@ -1607,6 +1627,7 @@ V.set = (id) => {
       <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
       <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
       ${about}
+      ${valuePanel(cs, id)}${shopPanel(Object.assign({}, xs, { id }))}
       <p class="note">The card library doesn’t have this set yet. The cards, pictures and prices here are from <b>TCGplayer’s list</b> of the cards it sells${tl.s.made ? `, as it was on ${esc(longDate(tl.s.made))}` : ''}. Your cards from it were added as they’re printed. Once the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real cards.</p>
       <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
       <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
@@ -1644,6 +1665,7 @@ V.set = (id) => {
   <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
   <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : 'if you bought every missing numbered card'}</span></div></div>
   ${setAbout(s, cs)}
+  ${valuePanel(cs, id)}${shopPanel(Object.assign({ id }, s))}
   <details class="panel rarb" style="margin-bottom:16px" ${setView.open ? 'open' : ''}><summary style="cursor:pointer;font-weight:800">How rare is each kind of card in this set?</summary>${counted ? '' : '<p class="small muted"><span class="spin"></span> Counting the rarities…</p>'}<div class="bars">${!counted ? '' : Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
   <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
   <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
@@ -1690,7 +1712,8 @@ V.value = () => {
   const rarest = all.slice().sort(ORDER.rare)[0];
   const oldest = all.slice().sort(bySetNo)[0];
   const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
-  return `<h2>What my collection is worth</h2>
+  return `<div class="seg vnav" role="group" aria-label="Value"><a href="#value" aria-current="page">My cards</a><a href="#shop">In the shops</a></div>
+  <h2>What my collection is worth</h2>
   <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
   ${all.length ? `<div class="kpis">
     <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'every card has a price'}</span></div>
@@ -1845,6 +1868,243 @@ V.trade = () => {
     <li><b>Rare isn’t always valuable.</b> A price is what people pay today, and it goes up and down (the Rarity guide explains more).</li>
     <li><b>It’s your call.</b> A card you love is worth keeping, and a card you really want can be worth giving a bit more for.</li></ul></div>`;
 };
+/* ---------- where the value is, and what things sell for in the shops ----------
+   Two questions a collector asks before spending her money, answered only from the prices the page already has.
+   Where the value is in a set: how its cards' prices spread out (most sell for small change, a few for much more), what
+   each rarity typically sells for, and the cards worth looking out for in each price band. In the shops: the set's
+   sealed products (packs, bundles, Elite Trainer Boxes, booster boxes, tins) at their going rate on TCGplayer, what a
+   pack costs inside each, how that rate has moved since February 2024 (tcgp/h/), and, for a price she sees on a shelf,
+   how it compares. What she saves stays in her binder's own data on this device, and goes into backups with it. */
+let shop = { q: '', price: {}, where: '', band: {} };
+// a file beside the page, read once: undefined while it comes, null if it can't be had, then its contents
+const tpGot = new Map();
+function tpHave(path) {
+  let e = tpGot.get(path); if (e) return e.v;
+  e = { v: undefined }; tpGot.set(path, e);
+  (location.protocol === 'file:' ? Promise.reject(new Error('file')) : getJSON(TPL + path)).then(d => { e.v = d; later(); }, () => { e.v = null; later(); });
+  return undefined;
+}
+// a sealed product's going rate: what it has sold for lately (TCGplayer's market price), and the lowest asking price now
+const goRate = pr => { for (const v of Object.values(pr || {})) if (v && v[0] != null) return v[0]; return null; };
+const lowAsk = pr => { for (const v of Object.values(pr || {})) if (v && v[1] != null) return v[1]; return null; };
+// money in her own currency, as plain numbers (for comparing with a price she types) and in round words (for bands)
+const inCur = usd => db.cur.code === 'CAD' ? usd * (+db.cur.rate || 1) : usd;
+const fromCur = n => db.cur.code === 'CAD' ? n / (+db.cur.rate || 1) : n;
+const curSym = () => db.cur.code === 'CAD' ? 'CA$' : 'US$';
+// what kind of thing it is, for the order it's shown in and the words used for it
+const KINDS = [['pack', /\b(sleeved )?booster pack$/i, 'Booster pack'], ['bundle', /\bbooster bundle\b/i, 'Booster bundle'], ['etb', /\belite trainer box\b/i, 'Elite Trainer Box'],
+  ['box', /\bbooster box\b/i, 'Booster box'], ['blister', /\bblister\b/i, 'Blister pack'], ['bb', /\bbuild (&|and) battle\b/i, 'Build & Battle Box'], ['tin', /\btins?\b/i, 'Tin'], ['deck', /\bdecks?\b/i, 'Deck']];
+const kindOf = name => { const n = String(name).replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\([^)]*\)/g, '').trim(); const k = KINDS.find(([, re]) => re.test(n)); return k ? k[0] : 'other'; };
+const KORDER = ['pack', 'bundle', 'etb', 'box', 'bb', 'blister', 'tin', 'deck', 'other'];
+// a set's main products: its packs, bundles, Elite Trainer Boxes and booster boxes, not a big store's own two-in-one
+const core = name => ['pack', 'bundle', 'etb', 'box'].includes(kindOf(name)) && !/\b(costco|sam's club|walmart|target|bundle\b.*\bbundle|\d-pack)\b|\+| and /i.test(name);
+const tpBare = n => String(n || '').replace(/^[A-Za-z]{1,6}\d{0,3}[a-z]?:\s*/, '').trim(); // "ME02: Phantasmal Flames" → "Phantasmal Flames"
+// "Phantasmal Flames Elite Trainer Box" in a list of Phantasmal Flames things is just "Elite Trainer Box"
+function shortName(name, setName) {
+  const b = tpBare(setName), n = String(name);
+  return b && n.toLowerCase().startsWith(b.toLowerCase() + ' ') ? n.slice(b.length + 1) : n;
+}
+const sealedRows = f => ((f && f.s) || []).map(r => ({ name: r[0], pid: r[1], packs: r[2], m: goRate(r[3]), lo: lowAsk(r[3]), kind: kindOf(r[0]) }))
+  .sort((a, b) => KORDER.indexOf(a.kind) - KORDER.indexOf(b.kind) || (a.m ?? 1e9) - (b.m ?? 1e9));
+const perPack = r => r.packs && r.m != null ? r.m / r.packs : null;
+// the cheapest way to buy this set's packs at their going rate (only things that are mostly packs: not tins or collections)
+const cheapest = rows => rows.filter(r => perPack(r) != null && ['pack', 'bundle', 'etb', 'box', 'blister'].includes(r.kind)).sort((a, b) => perPack(a) - perPack(b))[0] || null;
+
+// TCGplayer's own set for one of the card library's sets: undefined while it is looked for, null when none fits for sure
+const tgMap = new Map();
+function tgFor(s) {
+  if (s.id.startsWith('x-')) { const tl = tpSetCards(s.id).v; return tl === undefined ? undefined : tl ? tl.s : null; }
+  let e = tgMap.get(s.id); if (e) return e.v;
+  e = { v: undefined }; tgMap.set(s.id, e);
+  (async () => {
+    const ja = isJa(s.id);
+    if (!ja && !s.code) await setDetail(s.id).catch(() => {});
+    const t = setMap.get(s.id) || s, code = ck(String(t.code || s.code || '').split(':')[0]), lang = ja ? 'ja' : 'en';
+    const l = (await tpIndex()).filter(x => x.lang === lang);
+    const near = x => !t.date || !x.date || Math.abs(new Date(x.date) - new Date(t.date)) < 75 * 864e5;
+    const named = x => !ja && norm(tpBare(x.name)) === norm(t.name);
+    let c = code ? l.filter(x => { const a = ck(x.code); return !!a && (a === code || (ja && /^[D-K][A-Z]/.test(code) && code.slice(1) === a)) && near(x); }) : [];
+    if (c.length > 1) c = c.filter(named);
+    if (c.length === 1) return c[0];
+    c = l.filter(x => named(x) && near(x));
+    return c.length === 1 ? c[0] : null;
+  })().then(v => { e.v = v; later(); }, () => { e.v = null; later(); });
+  return undefined;
+}
+
+// Where the value is: the set's cards with a price, as the rest of the page prices them
+const BANDS = [[0, 1], [1, 5], [5, 20], [20, 100], [100, Infinity]], BANDC = ['#a7b0b5', '#5fa8a0', '#2f6fd0', '#8e44ad', '#c0392b'];
+const bandName = i => { const [a, b] = BANDS[i], $s = curSym(); return !a ? `under ${$s}1` : b === Infinity ? `${$s}${a} and up` : `${$s}${a} to ${$s}${b}`; };
+const bandOf = usd => BANDS.findIndex(([a, b]) => inCur(usd) >= a && inCur(usd) < b);
+function median(l) { const a = l.slice().sort((x, y) => x - y), n = a.length; return !n ? null : n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }
+function valuePanel(cs, sid) {
+  const waiting = cs.filter(c => c.lite).length;
+  if (waiting) return `<div class="panel worth" style="margin-bottom:16px"><h3>Where the value is</h3><p class="small muted"><span class="spin"></span> Adding up prices, ${cs.length - waiting} of ${cs.length}…</p></div>`;
+  const pr = cs.map(c => ({ c, p: priceOf(c) })).filter(x => x.p && x.p.usd > 0);
+  if (pr.length < 5) return '';
+  const est = pr.some(x => x.p.est), n = pr.length, cnt = BANDS.map((_, i) => pr.filter(x => bandOf(x.p.usd) === i).length);
+  const sorted = pr.slice().sort((a, b) => b.p.usd - a.p.usd), total = pr.reduce((s, x) => s + x.p.usd, 0);
+  let acc = 0, half = 0; while (acc < total / 2 && half < sorted.length) acc += sorted[half++].p.usd;
+  const rar = new Map(); for (const x of pr) { const k = x.c.rarity || ''; if (!rar.has(k)) rar.set(k, []); rar.get(k).push(x.p.usd); }
+  const rows = [...rar.entries()].filter(([k]) => k).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || median(a[1]) - median(b[1]));
+  // the cards worth looking out for: a band of her choosing, the most valuable first; at first the highest band below
+  // $100 with any cards in it (the chase cards above that are there for a tap)
+  const bands = [1, 2, 3, 4].filter(i => cnt[i]);
+  let band = shop.band[sid]; if (!bands.includes(band)) band = [3, 2, 1].find(i => cnt[i]) ?? bands[0];
+  const inBand = sorted.filter(x => bandOf(x.p.usd) === band), shown = inBand.slice(0, 18);
+  return `<div class="panel worth" style="margin-bottom:16px"><h3>Where the value is</h3>
+    <p>Most cards in a set sell for small change. A few are worth much more. Of the <b>${n}</b> cards here with a price:</p>
+    <div class="spread" role="img" aria-label="${cnt.map((k, i) => `${k} ${bandName(i)}`).join(', ')}">${cnt.map((k, i) => k ? `<i style="flex:${k} 1 0;background:${BANDC[i]}"></i>` : '').join('')}</div>
+    <ul class="bandl">${cnt.map((k, i) => `<li><i style="background:${BANDC[i]}"></i><b>${k}</b> sell for ${bandName(i)}</li>`).join('')}</ul>
+    ${half && half <= n / 4 ? `<p><b>Half of what the whole set is worth is in just ${half} card${half === 1 ? '' : 's'}.</b> The rest are spread thin across the other ${n - half}.</p>` : ''}
+    <h4>What each rarity sells for</h4>
+    <table class="rart"><thead><tr><th>Rarity</th><th>Cards</th><th>Typical</th><th>Most</th></tr></thead><tbody>${rows.map(([r, v]) => { const t = TIERS[tierOf(r)] || TIERS[-1];
+      return `<tr><td><span class="tier" style="color:${t.c}">${esc(t.sym)}</span> ${esc(r)}</td><td>${v.length}</td><td>${money(median(v), est)}</td><td>${money(Math.max(...v), est)}</td></tr>`; }).join('')}</tbody></table>
+    <p class="small muted" style="margin-top:6px">Typical: half the cards of that rarity sell for less, half for more.</p>
+    ${bands.length ? `<h4>Cards worth looking out for</h4>
+    <div class="seg" role="group" aria-label="Price band">${bands.map(i => `<button data-band="${esc(sid)}:${i}" aria-pressed="${i === band}">${bandName(i)} <span class="muted">${cnt[i]}</span></button>`).join('')}</div>
+    <div class="mv">${shown.map(x => `<button data-card="${esc(x.c.id)}">${pic(x.c)}<b>${esc(cardName(x.c))}</b><span class="small muted">${esc(rarText(x.c))} · ${money(x.p.usd, x.p.est)}${own(x.c.id) ? ' · <span class="have">you have it!</span>' : ''}</span></button>`).join('')}</div>
+    ${inBand.length > shown.length ? `<p class="small muted">and ${inBand.length - shown.length} more. Tap <b>Missing</b> below to see every card you don’t have.</p>` : ''}` : ''}
+    <p class="small muted" style="margin-top:12px">${est ? 'Prices estimated from Cardmarket, a card shop in Europe, in euros turned into dollars.' : 'Prices are TCGplayer market prices: what one card in good condition sold for lately.'} A card’s price is about how many people want it and how many there are, not only its rarity.</p></div>`;
+}
+
+// In the shops: the set's sealed products at their going rate
+function spark(v) {
+  const pts = v.map((x, i) => [i, x]).filter(p => p[1] != null); if (pts.length < 2) return '';
+  const max = Math.max(...pts.map(p => p[1])) || 1, W = v.length - 1 || 1;
+  return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(p => `${(p[0] / W * 100).toFixed(1)},${(28 - p[1] / max * 26).toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+// how the going rate moved since the set came out (before that a price is a pre-order's), in words, and its lowest since
+function moved(h, pid, since) {
+  const v = h && h.p && h.p[pid]; if (!v) return null;
+  let i = v.findIndex((x, k) => x != null && (!since || h.d[k] >= since)); if (i < 0) i = v.findIndex(x => x != null);
+  const last = v[v.length - 1]; if (i < 0 || last == null || i === v.length - 1) return null;
+  const pc = Math.round((last - v[i]) / v[i] * 100);
+  let lo = i; for (let k = i; k < v.length; k++) if (v[k] != null && v[k] < v[lo]) lo = k;
+  return { from: v[i], d: h.d[i], pc, low: v[lo], ld: h.d[lo], txt: Math.abs(pc) < 5 ? `about the same since ${monthYear(h.d[i])}` : `${pc > 0 ? 'up' : 'down'} ${Math.abs(pc)}% since ${monthYear(h.d[i])}` };
+}
+function shopRow(r, tg, h) {
+  const setName = tg.name, pp = perPack(r), mv = moved(h, r.pid, tg.date);
+  return `<a class="srow" href="#shop-${r.pid}"><img src="${esc(tpImg(r.pid))}" alt="" data-ph="" loading="lazy">
+    <span><b>${esc(shortName(r.name, setName))}</b><span class="small muted">${r.packs ? `${r.packs} booster pack${r.packs === 1 ? '' : 's'}${pp != null && r.packs > 1 ? ` · ${money(pp)} a pack` : ''}` : 'packs inside not listed'}${mv ? ` · ${esc(mv.txt)}` : ''}</span></span>
+    <span class="sv">${r.m != null ? money(r.m) : '<span class="small muted">no sales lately</span>'}${h && h.p && h.p[r.pid] ? spark(h.p[r.pid]) : ''}</span></a>`;
+}
+function shopPanel(s) {
+  const tg = tgFor(s), head = '<h3>In the shops</h3>';
+  if (tg === undefined) return `<div class="panel shops" style="margin-bottom:16px">${head}<p class="small muted"><span class="spin"></span> Looking for it in TCGplayer’s list…</p></div>`;
+  if (!tg) return '';
+  const f = tpHave(tg.id + '.json'), h = tpHave('h/' + tg.id + '.json');
+  if (f === undefined) return `<div class="panel shops" style="margin-bottom:16px">${head}<p class="small muted"><span class="spin"></span> Finding its packs and boxes…</p></div>`;
+  const rows = sealedRows(f); if (!rows.length) return '';
+  const main = rows.filter(r => core(r.name)), rest = rows.filter(r => !main.includes(r)), low = cheapest(rows);
+  const list = l => `<div class="slist">${l.map(r => shopRow(r, tg, h)).join('')}</div>`;
+  return `<div class="panel shops" style="margin-bottom:16px">${head}
+    <p>What this set’s packs and boxes sell for: their <b>going rate</b>, what people paid for one lately on TCGplayer. A price in a shop near that is fair; less is a good find.</p>
+    ${list(main.length ? main : rows)}
+    ${main.length && rest.length ? `<details class="more"><summary>${rest.length} more: blisters, tins, collections and others</summary>${list(rest)}</details>` : ''}
+    ${low && low.packs > 1 ? `<p class="small">The cheapest packs of this set right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
+    <p class="row" style="margin-top:10px"><a class="btn" href="#shop">🏷 Check a shop’s price</a><span class="small muted">TCGplayer’s list of ${esc(longDate(tg.made || ''))}</span></p></div>`;
+}
+
+// the shop page: find a sealed product, or one of hers, and see its going rate
+function shopVerdict(r, cur) {
+  const p = parseFloat(String(cur || '').replace(/[^0-9.]/g, '')); if (!(p > 0)) return null;
+  const usd = fromCur(p), per = r.packs ? ` That’s ${money(usd / r.packs)} a pack.` : '';
+  if (r.m == null) return { k: 'wait', h: 'No going rate yet', p: `It hasn’t sold on TCGplayer lately, so there’s nothing to compare with.${r.lo != null ? ` The lowest anyone is asking for it there now is ${money(r.lo)}.` : ''}${per}` };
+  const x = usd / r.m;
+  if (x <= 0.85) return { k: 'good', h: 'A good price', p: `It sells for about ${money(r.m)} online, so this is less than its going rate.${per} A good price only matters if it’s something you want, though.` };
+  if (x <= 1.1) return { k: 'even', h: 'About the going rate', p: `That’s close to what it sells for online (${money(r.m)}).${per}` };
+  return { k: 'high', h: 'More than its going rate', p: `It sells for about ${money(r.m)} online, before shipping.${per} You might find it for less somewhere else.` };
+}
+const sealedIdx = () => { const d = tpHave('sealed.json'); return d === undefined ? undefined : d ? d.rows : null; };
+const setsIdx = () => { const d = tpHave('sets.json'); return d === undefined ? undefined : d ? new Map(d.sets.map(([id, lang, code, name, date]) => [id, { id, lang, code, name, date }])) : null; };
+const SAY = { etb: 'elite trainer box', bb: 'booster bundle', pc: 'pokemon center', ptcg: '' };
+function shopFind(rows, sets, q) {
+  // norm() takes the spaces out, so split the words first
+  const words = String(q).toLowerCase().split(/\s+/).flatMap(w => (SAY[norm(w)] ?? w).split(' ')).map(norm).filter(Boolean); if (!words.length) return [];
+  return rows.filter(r => { const t = norm(r[2] + ' ' + ((sets.get(r[0]) || {}).name || '')); return words.every(w => t.includes(w)); });
+}
+V.shop = (arg) => {
+  const nav = `<div class="seg vnav" role="group" aria-label="Value"><a href="#value">My cards</a><a href="#shop" aria-current="page">In the shops</a></div>`;
+  const rows = sealedIdx(), sets = setsIdx();
+  if (rows === undefined || sets === undefined) return nav + `<p><span class="spin"></span> Getting TCGplayer’s list…</p>`;
+  if (!rows || !sets) return nav + `<p class="note">TCGplayer’s list can’t be read here${location.protocol === 'file:' ? ' (a page opened from the disk can’t read the files beside it)' : ''}. Check the internet and try again.</p>`;
+  if (arg) return nav + shopProduct(+arg, rows, sets);
+  const found = shop.q.trim() ? shopFind(rows, sets, shop.q) : null;
+  // a product found, with its set; in a set's own list, without it
+  const hit = (r, inSet) => { const s = sets.get(r[0]) || {}, pk = r[3] ? `${r[3]} booster pack${r[3] === 1 ? '' : 's'}${r[3] > 1 && r[4] != null ? ` · ${money(r[4] / r[3])} a pack` : ''}` : '';
+    return `<a class="srow" href="#shop-${r[1]}"><img src="${esc(tpImg(r[1]))}" alt="" data-ph="" loading="lazy"><span><b>${esc(inSet ? shortName(r[2], s.name) : r[2])}</b><span class="small muted">${inSet ? pk || 'packs inside not listed' : `${esc(tpBare(s.name || ''))}${s.lang === 'ja' ? ' (Japanese)' : ''}${r[3] ? ' · ' + pk : ''}`}</span></span><span class="sv">${r[4] != null ? money(r[4]) : '<span class="small muted">no sales lately</span>'}</span></a>`; };
+  // the newest English sets that have packs and boxes, each with its core four
+  const newest = [...new Set(rows.filter(r => (sets.get(r[0]) || {}).lang === 'en').map(r => r[0]))].slice(0, 6).map(id => ({ s: sets.get(id), l: rows.filter(r => r[0] === id && core(r[2]))
+    .sort((a, b) => KORDER.indexOf(kindOf(a[2])) - KORDER.indexOf(kindOf(b[2])) || (a[4] ?? 1e9) - (b[4] ?? 1e9)) })).filter(x => x.l.length);
+  const seen = (db.seen || []).slice().reverse();
+  const byPid = new Map(rows.map(r => [r[1], r]));
+  return nav + `<h2>In the shops</h2>
+  <p class="lead">Packs, boxes and tins cost different amounts in different shops, and some sell for much more online than in a shop. Find what you saw, type its price, and see how it compares with its <b>going rate</b>: what people paid for one lately on TCGplayer, a big online card shop.</p>
+  <form id="shForm" class="row" role="search"><input type="search" id="shQ" value="${esc(shop.q)}" placeholder="What did you see? Try “Phantasmal Flames ETB”" aria-label="Find a pack, box or tin" style="flex:1 1 280px" autocomplete="off"></form>
+  ${found ? `<div class="panel" style="margin-top:14px"><h3>${found.length ? `${found.length > 40 ? 'The first 40 of ' : ''}${found.length} found` : 'Nothing found'}</h3>${found.length ? `<div class="slist">${found.slice(0, 40).map(r => hit(r)).join('')}</div>` : '<p class="small muted">Try fewer words, or the set’s name as it’s printed on the box.</p>'}</div>` : `
+  <h3 style="margin-top:24px">The newest sets</h3>
+  <p class="small muted" style="margin-top:0">What their packs and boxes go for now. Tap one to see how its price has moved, or to check a shop’s price for it.</p>
+  <div class="newsets">${newest.map(({ s, l }) => { const low = cheapest(l.map(r => ({ name: r[2], pid: r[1], packs: r[3], m: r[4], kind: kindOf(r[2]) })));
+    return `<div class="panel"><h4>${esc(tpBare(s.name))}</h4><p class="small muted" style="margin:0 0 6px">came out ${esc(longDate(s.date))}</p><div class="slist">${l.map(r => hit(r, true)).join('')}</div>${low && low.packs > 1 ? `<p class="small" style="margin:8px 0 0">Cheapest packs: the ${esc(shortName(low.name, s.name))}, ${money(perPack(low))} a pack.</p>` : ''}</div>`; }).join('')}</div>`}
+  ${seen.length ? `<div class="panel" style="margin-top:18px"><h3>Prices I’ve seen</h3><p class="small muted" style="margin-top:0">Each one next to what it goes for now.</p><div class="slist">${seen.map((x, i) => { const r = byPid.get(x.pid), was = x.p / (x.cur === 'CAD' ? (+x.rate || 1) : 1), m = r ? r[4] : null;
+    const v = r ? shopVerdict({ m, packs: r[3], lo: null }, String(inCur(was))) : null;
+    return `<div class="srow seen"><img src="${esc(tpImg(x.pid))}" alt="" data-ph="" loading="lazy"><span><b>${esc(x.name)}</b><span class="small muted">${money(was)}${x.where ? ' at ' + esc(x.where) : ''} · ${esc(longDate(x.d))}</span>${v ? `<span class="small vk ${v.k}">${esc(v.h)}</span>` : ''}</span><span class="sv">${m != null ? `<span class="small muted">now</span>${money(m)}` : ''}<button class="linkb" data-unsee="${seen.length - 1 - i}" aria-label="Forget this price">Forget</button></span></div>`; }).join('')}</div></div>` : ''}
+  <div class="panel" style="margin-top:18px"><h3>Good to know</h3><ul class="tips">
+    <li><b>Going rate</b> is what one sold for lately online, before shipping. A shop’s sticker price may not include tax.</li>
+    <li><b>Bigger boxes usually cost less a pack.</b> Compare the “a pack” prices: a booster box is often the cheapest way to buy packs, but it’s a lot of money at once.</li>
+    <li><b>When a set is new</b>, shops have plenty and prices stay near the shop price. When it gets hard to find, people pay more for it online, so its going rate goes up. The charts show it.</li>
+    <li><b>Opening packs is for fun.</b> Most cards in a pack sell for a few cents. If you want one particular card, check its price: buying the card itself can cost less than the packs it takes to find it.</li>
+    <li>Spending a lot? Show a grown-up first.</li></ul></div>`;
+};
+function shopProduct(pid, rows, sets) {
+  const ix = rows.find(r => r[1] === pid), back = `<p><a href="#shop" class="btn ghost">◀ In the shops</a></p>`;
+  if (!ix) return back + `<p class="note">That isn’t in TCGplayer’s list any more.</p>`;
+  const s = sets.get(ix[0]) || { name: '' }, f = tpHave(ix[0] + '.json'), h = tpHave('h/' + ix[0] + '.json');
+  if (f === undefined) return back + `<p><span class="spin"></span> Opening it…</p>`;
+  const all = sealedRows(f), r = all.find(x => x.pid === pid) || { name: ix[2], pid, packs: ix[3], m: ix[4], lo: null, kind: kindOf(ix[2]) };
+  const pp = perPack(r), low = cheapest(all), mv = moved(h, pid, s.date), v = h && h.p && h.p[pid], made = (tpHave('sets.json') || {}).made || '';
+  const typed = shop.price[pid] || '', say = shopVerdict(r, typed);
+  return back + `<div class="prod"><img src="${esc(tpImg(pid, true))}" alt="${esc(r.name)}" data-ph="">
+    <div><h2>${esc(r.name)}</h2><p class="muted" style="margin:4px 0">${esc(tpBare(s.name))}${s.lang === 'ja' ? ' (Japanese)' : ''}${s.date ? ` · the set came out ${esc(longDate(s.date))}` : ''}</p>
+    <p>${r.packs ? `<b>${r.packs} booster pack${r.packs === 1 ? '' : 's'}</b> inside.` : 'TCGplayer doesn’t say how many booster packs are inside.'}</p></div></div>
+  <div class="kpis"><div class="kpi hero"><span class="muted">Going rate</span><b>${r.m != null ? money(r.m) : '—'}</b><span class="muted">${r.m != null ? 'what one sold for lately on TCGplayer' : 'none sold on TCGplayer lately'}</span></div>
+    ${pp != null ? `<div class="kpi"><span class="muted">A pack inside costs</span><b>${money(pp)}</b><span class="muted">${low && low.pid !== pid ? `cheapest of this set: ${money(perPack(low))} in the ${esc(shortName(low.name, s.name))}` : r.packs > 1 ? 'the cheapest packs of this set right now' : 'at its going rate'}</span></div>` : ''}
+    ${r.lo != null ? `<div class="kpi"><span class="muted">Cheapest asked now</span><b>${money(r.lo)}</b><span class="muted">the lowest price a seller wants, before shipping</span></div>` : ''}</div>
+  <div class="panel check"><h3>Seen it in a shop?</h3>
+    <div class="row"><label class="f">Its price in the shop (${curSym()})<input type="text" id="shPrice" inputmode="decimal" value="${esc(typed)}" placeholder="49.99" style="max-width:160px"></label>
+    <label class="f" style="flex:1 1 180px">Which shop? (if you like)<input type="text" id="shWhere" value="${esc(shop.where)}" maxlength="40" autocomplete="off"></label></div>
+    ${say ? `<div class="tsay shv ${say.k}" role="status"><h3>${esc(say.h)}</h3><p>${esc(say.p)}</p></div><button class="btn" id="shSave">＋ Save this price</button>` : '<p class="small muted">Type the price on its sticker to see how it compares.</p>'}</div>
+  ${v && v.filter(x => x != null).length > 1 ? `<div class="panel" style="margin-top:16px"><h3>What it has sold for</h3><p class="small muted" style="margin:4px 0 0">Its going rate on the 1st and 15th of each month.${mv ? ` After the set came out it was ${money(mv.from)} (${esc(monthYear(mv.d))})${mv.ld !== mv.d && mv.low < mv.from * 0.95 ? `, at its lowest ${money(mv.low)} (${esc(monthYear(mv.ld))})` : ''}, and it’s ${r.m != null ? money(r.m) : '—'} now.` : ''}${say ? ' The dashed line is the shop’s price.' : ''}</p>
+    <div class="fig"><svg role="img" aria-label="Going rate over time" data-line='${esc(JSON.stringify({ d: h.d, v, mark: say ? fromCur(parseFloat(typed)) : null }))}'></svg></div></div>` : ''}
+  <p class="small muted" style="margin-top:12px">From TCGplayer’s list of ${esc(longDate(made))}, copied from tcgcsv.com. <a href="https://www.tcgplayer.com/product/${pid}" target="_blank" rel="noopener">See it on TCGplayer</a></p>`;
+}
+// a line of prices over time, drawn to the width it is given (like the collection's own chart)
+function drawLines() {
+  for (const s of document.querySelectorAll('svg[data-line]')) {
+    const data = JSON.parse(s.dataset.line);
+    const draw = () => {
+      const W = s.clientWidth, H = s.clientHeight; if (!W) return;
+      const pad = { l: 8, r: 8, t: 22, b: 22 }, xs = data.d.map(d => new Date(d + 'T12:00').getTime()), x0 = xs[0], x1 = xs[xs.length - 1] || x0 + 1;
+      const vals = data.v.filter(x => x != null), vmax = Math.max(...vals, data.mark || 0) * 1.12 || 1;
+      const X = t => pad.l + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (W - pad.l - pad.r), Y = v => H - pad.b - v / vmax * (H - pad.t - pad.b);
+      let path = '', on = false; data.v.forEach((v, i) => { if (v == null) { on = false; return; } path += (on ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1); on = true; });
+      const li = data.v.length - 1 - [...data.v].reverse().findIndex(x => x != null), lv = data.v[li], fi = data.v.findIndex(x => x != null);
+      s.innerHTML = `<path d="${path}" fill="none" stroke="var(--cover)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        ${data.mark ? `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(data.mark)}" y2="${Y(data.mark)}" stroke="var(--sunInk)" stroke-width="2" stroke-dasharray="6 5"/>` : ''}
+        <circle cx="${X(xs[li])}" cy="${Y(lv)}" r="5" fill="var(--cover)"/>
+        <text x="${pad.l}" y="${H - 4}" font-size="12" fill="var(--mute)">${esc(monthYear(data.d[fi]))}</text><text x="${W - pad.r}" y="${H - 4}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(monthYear(data.d[li]))}</text>
+        <text x="${Math.min(X(xs[li]), W - 8)}" y="${Math.max(14, Y(lv) - 10)}" font-size="13" font-weight="800" fill="var(--ink)" text-anchor="end">${esc(money(lv))}</text>`;
+    };
+    if (s._ro) s._ro.disconnect(); s._ro = new ResizeObserver(draw); s._ro.observe(s); draw();
+  }
+}
+function shopSave(pid) {
+  const rows = sealedIdx() || [], r = rows.find(x => x[1] === pid), p = parseFloat(shop.price[pid]); if (!r || !(p > 0)) return;
+  db.seen = (db.seen || []).concat({ pid, name: r[2], p, cur: db.cur.code, rate: +db.cur.rate || 1, where: shop.where.trim().slice(0, 40), d: today() }).slice(-200);
+  save(); toast('Saved. It’s under “Prices I’ve seen” in the shops.');
+}
+
 V.rarity = () => {
   const mine = {}; for (const o of Object.values(db.cards)) mine[o.c.rarity] = (mine[o.c.rarity] || 0) + o.q;
   const ord = k => k === 0 ? 7 : k;
@@ -2155,21 +2415,22 @@ function importBackup(file) {
 }
 
 /* ---------- render and events ---------- */
-function route() { const h = location.hash.slice(1) || 'binder'; return h.startsWith('set-') ? ['set', h.slice(4)] : [V[h] ? h : 'binder']; }
+function route() { const h = location.hash.slice(1) || 'binder'; return h.startsWith('set-') ? ['set', h.slice(4)] : /^shop-\d+$/.test(h) ? ['shop', h.slice(5)] : [V[h] ? h : 'binder']; }
 function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s, o) => s + o.q, 0); }
 // render(true) is a redraw nobody asked for (prices coming in): it leaves an open card alone and waits while she is
 // typing in, or choosing from, a field it would replace.
 let lt = 0; const later = () => { if (!lt) lt = setTimeout(() => { lt = 0; render(true); }, 400); };
 function render(bg) {
   const a = document.activeElement;
-  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ|tQ|tSQ)$/.test(a.id)) { later(); return; }
+  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(a.id)) { later(); return; }
   const [view, arg] = route();
-  const tab = view === 'set' ? 'sets' : view;
+  const tab = view === 'set' ? 'sets' : view === 'shop' ? 'value' : view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const keep = document.activeElement && document.activeElement.id;
   $('#main').innerHTML = V[view](arg);
-  if (keep && $('#' + keep) && /^(bQ|sQ|tQ|tSQ)$/.test(keep)) { const el = $('#' + keep); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (keep && $('#' + keep) && /^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(keep)) { const el = $('#' + keep); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   if (view === 'value') drawHist();
+  drawLines();
   if (modalId && !bg) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
   badge();
 }
@@ -2185,6 +2446,9 @@ document.addEventListener('click', e => {
   if (t.dataset.tgive || t.dataset.tget) { if (tAdd(t.dataset.tgive ? 'give' : 'get', t.dataset.tgive || t.dataset.tget)) render(); return; }
   if (t.dataset.tdrop) { const i = t.dataset.tdrop.indexOf(':'); tDrop(t.dataset.tdrop.slice(0, i), t.dataset.tdrop.slice(i + 1)); render(); return; }
   if (t.id === 'tDo') { doTrade(); return; }
+  if (t.dataset.band) { const i = t.dataset.band.lastIndexOf(':'); shop.band[t.dataset.band.slice(0, i)] = +t.dataset.band.slice(i + 1); render(); return; }
+  if (t.id === 'shSave') { shopSave(+route()[1]); render(); return; }
+  if (t.dataset.unsee) { const was = (db.seen || []).slice(); db.seen.splice(+t.dataset.unsee, 1); save(); render(); toast('Forgotten', () => { db.seen = was; save(); render(); toast('Undone'); }); return; }
   if (t.id === 'tClear') { trade.give = {}; trade.get = {}; trade.gv = {}; render(); return; }
   // from a card: put it in the trade, then go there as the card's own links do (data-close, next)
   if (t.dataset.ttrade) { const i = t.dataset.ttrade.indexOf(':'); tAdd(t.dataset.ttrade.slice(0, i), t.dataset.ttrade.slice(i + 1)); }
@@ -2258,7 +2522,8 @@ document.addEventListener('submit', e => {
     render(); return;
   }
   if (e.target.id === 'sForm') { e.preventDefault(); addState.q = $('#sQ').value; addState.set = $('#sSet').value; runSearch(false); }
-  if (e.target.id === 'tForm') { e.preventDefault(); trade.fq = $('#tSQ').value; tSearch(); } });
+  if (e.target.id === 'tForm') { e.preventDefault(); trade.fq = $('#tSQ').value; tSearch(); }
+  if (e.target.id === 'shForm') { e.preventDefault(); shop.q = $('#shQ').value; render(); } });
 document.addEventListener('change', e => {
   const id = e.target.id;
   if (id === 'bSort') { bf.sort = e.target.value; try { localStorage.setItem(BVIEW, bf.sort); } catch (err) {} } else if (id === 'bType') bf.type = e.target.value; else if (id === 'bSet') bf.set = e.target.value; else if (id === 'bTier') bf.tier = e.target.value;
@@ -2279,7 +2544,9 @@ document.addEventListener('change', e => {
   binderPage = 0; render();
 });
 document.addEventListener('input', e => { if (e.target.id === 'bQ') { bf.q = e.target.value; binderPage = 0; render(); } else if (e.target.id === 'sQ') addState.q = e.target.value;
-  else if (e.target.id === 'tQ') { trade.q = e.target.value; render(); } else if (e.target.id === 'tSQ') trade.fq = e.target.value; });
+  else if (e.target.id === 'tQ') { trade.q = e.target.value; render(); } else if (e.target.id === 'tSQ') trade.fq = e.target.value;
+  else if (e.target.id === 'shQ') { shop.q = e.target.value; render(); } else if (e.target.id === 'shPrice') { shop.price[route()[1]] = e.target.value.slice(0, 12); render(); }
+  else if (e.target.id === 'shWhere') shop.where = e.target.value; });
 let lastPer = matchMedia('(max-width:820px)').matches;
 window.addEventListener('resize', () => { const p = matchMedia('(max-width:820px)').matches; if (p !== lastPer) { lastPer = p; binderPage = 0; if (route()[0] === 'binder') render(); } });
 

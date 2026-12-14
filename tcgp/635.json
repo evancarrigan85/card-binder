@@ -61,4 +61,9 @@
 ["61/64","Rhyhorn",45164,"Common",{"1stEdition":[2.6,0.26,2.75],"unlimited":[0.4,0.09,0.41]},"Fighting"],
 ["62/64","Spearow",45165,"Common",{"1stEdition":[1.89,0.15,1.95],"unlimited":[0.36,0.15,0.4]},"Colorless"],
 ["63/64","Venonat",45166,"Common",{"1stEdition":[1.45,0.59,1.56],"unlimited":[0.43,0.1,0.43]},"Grass"],
-["64/64","Poke Ball",45167,"Common",{"1stEdition":[1.78,0.38,1.5],"unlimited":[0.3,0.1,0.31]},"Trainer"]]}
+["64/64","Poke Ball",45167,"Common",{"1stEdition":[1.78,0.38,1.5],"unlimited":[0.3,0.1,0.31]},"Trainer"]],
+"s":[["Jungle Booster Box [Unlimited Edition]",107599,null,{"normal":[null,40000,40000]}],
+["Jungle Booster Pack [1st Edition]",138128,1,{"normal":[774.4,780,800]}],
+["Jungle Booster Pack [Unlimited Edition]",138129,1,{"normal":[332.88,365,440]}],
+["Jungle Theme Deck - \"Power Reserve\"",234498,null,{"normal":[257.36,319.47,377.24]}],
+["Jungle Theme Deck - \"Water Blast\"",234499,null,{"normal":[399.99,412.86,412.86]}]]}

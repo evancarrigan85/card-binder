@@ -99,4 +99,6 @@
 ["099/102","Grass Energy",107095,"Common",{"1stEdition":[29.9,12.74,28.45],"unlimited":[1.56,0.15,0.77]},"Energy"],
 ["100/102","Lightning Energy",107097,"Common",{"1stEdition":[8.43,2.99,5],"unlimited":[1.63,0.3,0.8]},"Energy"],
 ["101/102","Psychic Energy",107096,"Common",{"1stEdition":[9.19,4.15,7.22],"unlimited":[1.33,0.3,0.96]},"Energy"],
-["102/102","Water Energy",107098,"Common",{"1stEdition":[13.3,4.76,7.28],"unlimited":[1.5,0.3,0.89]},"Energy"]]}
+["102/102","Water Energy",107098,"Common",{"1stEdition":[13.3,4.76,7.28],"unlimited":[1.5,0.3,0.89]},"Energy"]],
+"s":[["Pokemon Base Set (Shadowless) [1st Edition] Booster Pack",138132,1,{"normal":[null,20000,20000]}],
+["Pokemon Base Set (Shadowless) [Unlimited Edition] Booster Pack",138131,1,{"normal":[null,5000,5000]}]]}

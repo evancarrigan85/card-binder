@@ -96,4 +96,6 @@
 ["096/071","Iono",565958,"Special Art Rare",{"holofoil":[265.18,259.99,275]},"Trainer"],
 ["097/071","Ting-Lu ex",565959,"Ultra Rare",{"holofoil":[4.69,3.69,4.61]},"Fighting"],
 ["098/071","Superior Energy Retrieval",565960,"Ultra Rare",{"holofoil":[6.64,6.6,7.13]},"Trainer"],
-["099/071","Grass Energy",577562,"Ultra Rare",{"holofoil":[8.78,8.34,8.89]},"Energy"]]}
+["099/071","Grass Energy",577562,"Ultra Rare",{"holofoil":[8.78,8.34,8.89]},"Energy"]],
+"s":[["Clay Burst Booster Box",565240,null,{"normal":[100.97,96,114.97]}],
+["Clay Burst Booster Pack",565241,1,{"normal":[3.96,3.72,4.99]}]]}

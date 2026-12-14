@@ -127,4 +127,9 @@
 ["127/130","Grass Energy",42565,"Common",{"normal":[0.48,0.1,0.32]},"Energy"],
 ["128/130","Lightning Energy",42566,"Common",{"normal":[0.39,0.03,0.33]},"Energy"],
 ["129/130","Psychic Energy",42567,"Common",{"normal":[0.42,0.05,0.3]},"Energy"],
-["130/130","Water Energy",42568,"Common",{"normal":[0.36,0.09,0.35]},"Energy"]]}
+["130/130","Water Energy",42568,"Common",{"normal":[0.36,0.09,0.35]},"Energy"]],
+"s":[["Base Set 2 - 2-Player CD-ROM Starter Set",107609,null,{"normal":[168,495.98,549.99]}],
+["Base Set 2 Booster Pack",138149,1,{"normal":[476.32,499.98,546.24]}],
+["Base Set 2 Theme Deck - \"Grass Chopper\"",107611,null,{"normal":[175,175,175]}],
+["Base Set 2 Theme Deck - \"Hot Water\"",107612,null,{"normal":[null,1000,1000]}],
+["Base Set 2 Theme Deck - \"Lightning Bug\"",107613,null,{"normal":[249.99,1000,1000]}]]}

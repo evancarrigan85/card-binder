@@ -108,4 +108,7 @@
 ["AR9","Arceus (AR9)",83600,"Holo Rare",{"holofoil":[49.46,33.73,64.39]},"Metal"],
 ["SH10","Bagon (Shiny)",83700,"Shiny Holo Rare",{"reverseHolofoil":[150,140,775.56]},"Colorless"],
 ["SH11","Ponyta (Shiny)",88291,"Shiny Holo Rare",{"reverseHolofoil":[301.3,299.99,481.99]},"Fire"],
-["SH12","Shinx (Shiny)",89178,"Shiny Holo Rare",{"reverseHolofoil":[225,174,383.89]},"Lightning"]]}
+["SH12","Shinx (Shiny)",89178,"Shiny Holo Rare",{"reverseHolofoil":[225,174,383.89]},"Lightning"]],
+"s":[["Arceus Booster Pack",98594,1,{"normal":[568.06,949.99,1099.99]}],
+["Arceus Theme Deck - \"Flamemaster\"",678179,null,{"normal":[null,519,519]}],
+["Arceus Theme Deck - \"Stormshaper\"",678178,null,{"normal":[null,519,519]}]]}

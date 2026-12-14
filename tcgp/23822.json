@@ -71,4 +71,5 @@
 ["LIG","Basic Lightning Energy",639893,"None",{"normal":[0.25,0.58,0.58]},"Energy"],
 ["MET","Basic Metal Energy",639898,"None",{},"Energy"],
 ["PSY","Basic Psychic Energy",639894,"None",{"normal":[0.2,0.15,1.03]},"Energy"],
-["WAT","Basic Water Energy",639892,"None",{"normal":[null,20.83,20.83]},"Energy"]]}
+["WAT","Basic Water Energy",639892,"None",{"normal":[null,20.83,20.83]},"Energy"]],
+"s":[["Anytime, Anywhere Battle Academy",594590,null,{"normal":[null,26,26]}]]}

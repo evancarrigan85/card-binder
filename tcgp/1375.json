@@ -162,4 +162,6 @@
 ["162/165","Grass Energy",85873,"Common",{"normal":[1.28,0.35,1.18]},"Energy"],
 ["163/165","Lightning Energy",86759,"Common",{"normal":[1.25,0.49,1.03]},"Energy"],
 ["164/165","Psychic Energy",88417,"Common",{"normal":[1.52,0.47,1.22]},"Energy"],
-["165/165","Water Energy",90505,"Common",{"normal":[2.44,1.15,2.19]},"Energy"]]}
+["165/165","Water Energy",90505,"Common",{"normal":[2.44,1.15,2.19]},"Energy"]],
+"s":[["Expedition Booster Pack",138151,1,{"normal":[null,4800,4800]}],
+["Expedition Theme Deck - \"Echo\"",451096,null,{"normal":[null,3950,3950]}]]}

@@ -129,4 +129,8 @@
 ["129/132","Grass Energy",85871,"Common",{"1stEdition":[1.75,0.65,1.24],"unlimited":[0.42,0.1,0.42]},"Energy"],
 ["130/132","Lightning Energy",86757,"Common",{"1stEdition":[2.37,0.45,2.15],"unlimited":[0.41,0.2,0.42]},"Energy"],
 ["131/132","Psychic Energy",88415,"Common",{"1stEdition":[1.97,0.8,1.49],"unlimited":[1.05,0.37,0.9]},"Energy"],
-["132/132","Water Energy",90503,"Common",{"1stEdition":[2.69,0.45,1.02],"unlimited":[0.6,0.2,0.47]},"Energy"]]}
+["132/132","Water Energy",90503,"Common",{"1stEdition":[2.69,0.45,1.02],"unlimited":[0.6,0.2,0.47]},"Energy"]],
+"s":[["Gym Heroes Booster Pack [1st Edition]",138137,1,{"normal":[649.99,670,682.5]}],
+["Gym Heroes Booster Pack [Unlimited Edition]",138138,1,{"normal":[387.49,400,440]}],
+["Gym Heroes Theme Deck - \"Erika\"",234503,null,{"normal":[null,990,990]}],
+["Gym Heroes Theme Deck - \"Lt. Surge\"",451095,null,{"normal":[399.99,990,990]}]]}

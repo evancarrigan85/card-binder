@@ -102,4 +102,6 @@
 ["102/101","Exeggcute (102 Secret Rare)",85351,"Secret Rare",{"holofoil":[174.53,111.74,162.4]},"Grass"],
 ["103/101","Virizion (Secret)",90390,"Secret Rare",{"holofoil":[127.63,120,400.25]},"Grass"],
 ["104/101","Dusknoir (104 Secret Rare)",85041,"Secret Rare",{"holofoil":[132.74,149.99,277.5]},"Psychic"],
-["105/101","Rare Candy (105 Secret Rare)",88598,"Secret Rare",{"holofoil":[231.25,135,225.62]},"Trainer"]]}
+["105/101","Rare Candy (105 Secret Rare)",88598,"Secret Rare",{"holofoil":[231.25,135,225.62]},"Trainer"]],
+"s":[["Plasma Blast Booster Pack",98573,1,{"normal":[279.24,349,494.74]}],
+["Team Plasma Tin [Deoxys EX]",137096,null,{"normal":[null,19999.99,19999.99]}]]}

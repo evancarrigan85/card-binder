@@ -98,4 +98,8 @@
 ["098/069","Inteleon",570560,"Ultra Rare",{"holofoil":[6.87,10.12,10.42]},"Water"],
 ["099/069","Boost Shake",570561,"Ultra Rare",{"holofoil":[1.61,1.49,2]},"Trainer"],
 ["100/069","Turffield Stadium",570562,"Ultra Rare",{"holofoil":[3.21,2.99,3.17]},"Trainer"],
-["101/069","Darkness Energy",577288,"Ultra Rare",{"holofoil":[15.96,16.18,16.31]},"Energy"]]}
+["101/069","Darkness Energy",577288,"Ultra Rare",{"holofoil":[15.96,16.18,16.31]},"Energy"]],
+"s":[["Eevee Heroes Booster Box",565351,null,{"normal":[762.18,695,819.89]}],
+["Eevee Heroes Booster Pack",565350,1,{"normal":[24.57,23.99,25.98]}],
+["Eevee Heroes Gym Box",608794,null,{"normal":[null,2000,2742]}],
+["Eevee Heroes VMAX Special Set",606718,null,{"normal":[318.77,344.99,372.5]}]]}

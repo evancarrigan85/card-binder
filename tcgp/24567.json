@@ -913,4 +913,5 @@
 ["WAT","Basic Psychic Energy (Mirror Holo)",670635,"None",{"holofoil":[1.19,0.89,1.1]},"Energy"],
 ["WAT","Basic Fighting Energy (Mirror Holo)",670636,"None",{"holofoil":[1.29,0.95,1.2]},"Energy"],
 ["WAT","Basic Darkness Energy (Mirror Holo)",670637,"None",{"holofoil":[0.99,0.85,0.9]},"Energy"],
-["WAT","Basic Metal Energy (Mirror Holo)",670638,"None",{"holofoil":[1.25,1.25,1.29]},"Energy"]]}
+["WAT","Basic Metal Energy (Mirror Holo)",670638,"None",{"holofoil":[1.25,1.25,1.29]},"Energy"]],
+"s":[["Start Deck 100 Battle Collection",670145,null,{"normal":[21.71,19.99,22.93]}]]}

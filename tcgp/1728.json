@@ -81,4 +81,16 @@
 ["80/83","Fighting Energy",113738,"Common",{"normal":[0.36,0.25,0.4],"reverseHolofoil":[7.41,4,8.09]},"Energy"],
 ["81/83","Darkness Energy",113739,"Common",{"normal":[0.94,0.45,0.86],"reverseHolofoil":[10.35,6.99,10.65]},"Energy"],
 ["82/83","Metal Energy",113740,"Common",{"normal":[0.71,0.25,0.69],"reverseHolofoil":[8.99,3.8,8.62]},"Energy"],
-["83/83","Fairy Energy",113741,"Common",{"normal":[0.76,0.5,0.81],"reverseHolofoil":[28.76,15.74,27.6]},"Energy"]]}
+["83/83","Fairy Energy",113741,"Common",{"normal":[0.76,0.5,0.81],"reverseHolofoil":[28.76,15.74,27.6]},"Energy"]],
+"s":[["Generations Booster Pack",187238,1,{"normal":[366.75,397,401.88]}],
+["Mythical Pokemon Collection Box [Arceus]",121363,null,{"normal":[788.3,950,950]}],
+["Mythical Pokemon Collection Box [Darkrai]",118342,null,{"normal":[905.92,1047.97,1523.99]}],
+["Mythical Pokemon Collection Box [Keldeo]",123740,null,{"normal":[null,1047.97,1047.97]}],
+["Mythical Pokemon Collection Box [Manaphy]",118796,null,{"normal":[630,1500,1500]}],
+["Mythical Pokemon Collection Box [Meloetta]",126568,null,{"normal":[null,997.97,998.98]}],
+["Mythical Pokemon Collection Box [Mew]",113774,null,{"normal":[743.27,1198,1199.99]}],
+["Mythical Pokemon Collection Box [Shaymin]",120114,null,{"normal":[650,1000,1000]}],
+["Mythical Pokemon Collection Box [Victini]",123433,null,{"normal":[700,997.97,997.97]}],
+["Red & Blue Collection [Blastoise EX]",118795,null,{"normal":[1554.33,2450,2450]}],
+["Red & Blue Collection [Charizard EX]",115598,null,{"normal":[1800.88,2499.99,2750]}],
+["Super-Premium Collection [Mew & Mewtwo]",147223,10,{"normal":[4697.97,6989.99,8494.99]}]]}
