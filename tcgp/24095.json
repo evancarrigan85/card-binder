@@ -2,7 +2,7 @@
 ["002/015","Masquerain",611656,"None",{"normal":[null,5,5]},"Grass"],
 ["003/015","Seviper",611657,"None",{"normal":[null,5,5.5]},"Grass"],
 ["004/015","Corphish",611658,"None",{"normal":[null,4,5]},"Water"],
-["005/015","Crawdaunt ex",611659,"None",{"holofoil":[null,13.2,13.2]},"Water"],
+["005/015","Crawdaunt ex",611659,"None",{},"Water"],
 ["006/015","Relicanth",611660,"None",{"normal":[null,5,6]},"Water"],
 ["007/015","Energy Switch",611661,"None",{"normal":[null,3,3]},"Trainer"],
 ["008/015","Mr. Stone's Project",611662,"None",{"normal":[null,1,2.5]},"Trainer"],

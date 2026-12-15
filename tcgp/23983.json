@@ -10,7 +10,7 @@
 ["010/039","Delphox",606190,"None",{"holofoil":[6.48,2.49,2.49]},"Fire"],
 ["011/039","Panpour",606204,"None",{"normal":[null,1.49,1.49]},"Water"],
 ["012/039","Froakie",606194,"None",{"normal":[3.99,2,2.99]},"Water"],
-["013/039","Frogadier",606195,"None",{"normal":[2,0.93,1]},"Water"],
+["013/039","Frogadier",606195,"None",{"normal":[2,0.93,0.97]},"Water"],
 ["014/039","Greninja",606199,"None",{"holofoil":[13.75,3,4]},"Water"],
 ["015/039","Clauncher",606188,"None",{"normal":[3.48,2,3]},"Water"],
 ["016/039","Poochyena",606210,"None",{"normal":[2.5,1.9,2.5]},"Darkness"],

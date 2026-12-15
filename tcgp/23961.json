@@ -1,5 +1,5 @@
 {"id":23961,"lang":"ja","name":"XYD: M Rayquaza-EX Mega Battle Deck","c":[["001/018","Victini",605189,"None",{"normal":[7.99,3.3,3.39]},"Fire"],
-["002/018","Electrike",605190,"None",{"normal":[0.8,0.79,0.8]},"Lightning"],
+["002/018","Electrike",605190,"None",{"normal":[0.8,0.79,0.9]},"Lightning"],
 ["003/018","Manectric",605191,"None",{"normal":[0.8,0.8,0.88]},"Lightning"],
 ["004/018","Bagon",605192,"None",{"normal":[1.5,1.5,1.5]},"Dragon"],
 ["005/018","Rayquaza EX",605186,"None",{"holofoil":[16.66,10,38.5]},"Dragon"],
@@ -15,4 +15,4 @@
 ["015/018","Tierno",605178,"None",{"normal":[null,0.5,0.5]},"Trainer"],
 ["016/018","Professor Sycamore",605177,"None",{"normal":[null,0.5,0.5]},"Trainer"],
 ["017/018","Lysandre",605179,"None",{"normal":[0.5,0.5,1]},"Trainer"],
-["018/018","Double Dragon Energy",605188,"None",{},"Energy"]]}
+["018/018","Double Dragon Energy",605188,"None",{"normal":[1,4.99,4.99]},"Energy"]]}

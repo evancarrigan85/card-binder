@@ -4,7 +4,7 @@
 ["004/015","Spoink",612375,"None",{"1stEdition":[8,1.79,2.4],"unlimited":[2,1.5,2.25]},"Psychic"],
 ["005/015","Grumpig",612371,"None",{"1stEdition":[1.5,1.09,5]},"Psychic"],
 ["006/015","Deoxys ex",612368,"None",{},"Psychic"],
-["007/015","Phanpy",612373,"None",{"unlimited":[4.99,20,20],"1stEdition":[19.33,15,17.5]},"Fighting"],
+["007/015","Phanpy",612373,"None",{"unlimited":[4.99,20,30],"1stEdition":[19.33,15,17.5]},"Fighting"],
 ["008/015","Donphan",612370,"None",{"1stEdition":[null,30,30]},"Fighting"],
 ["009/015","Energy Charge",612376,"None",{"unlimited":[null,0.65,1.8],"1stEdition":[1,4,4]},"Trainer"],
 ["010/015","Potion",612362,"None",{"1stEdition":[null,3.33,3.67]},"Trainer"],

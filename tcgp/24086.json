@@ -10,6 +10,6 @@
 ["010/015","Holon Scientist",611219,"None",{"unlimited":[null,4,4.5],"1stEdition":[null,4,4]},"Trainer"],
 ["011/015","Basic Fire Energy",611240,"None",{},"Energy"],
 ["012/015","Basic Fire Energy",611241,"None",{},"Energy"],
-["013/015","Basic Fire Energy",611242,"None",{"1stEdition":[null,3,3.5]},"Energy"],
+["013/015","Basic Fire Energy",611242,"None",{"1stEdition":[null,3.99,3.99]},"Energy"],
 ["014/015","Basic Fire Energy",611243,"None",{"1stEdition":[null,1,1]},"Energy"],
 ["015/015","Holon Energy FF",611216,"None",{"1stEdition":[null,4,4]},"Energy"]]}

@@ -7,7 +7,7 @@
 ["007/021","Bidoof",588628,"None",{"normal":[4.75,4.75,5]},"Colorless"],
 ["008/021","Bibarel",588629,"None",{"normal":[5,4.25,5]},"Colorless"],
 ["009/021","Arceus V",588630,"None",{"normal":[1.82,1.4,1.79]},"Colorless"],
-["010/021","Arceus VSTAR",588631,"None",{"holofoil":[3.4,3.91,3.91]},"Colorless"],
+["010/021","Arceus VSTAR",588631,"None",{"holofoil":[3.4,3.39,3.65]},"Colorless"],
 ["011/021","Super Rod",588632,"None",{"normal":[null,0.99,0.99]},"Trainer"],
 ["012/021","Nest Ball",588633,"None",{"normal":[null,2,2]},"Trainer"],
 ["013/021","Ultra Ball",588634,"None",{"normal":[null,2,2]},"Trainer"],
@@ -18,5 +18,5 @@
 ["018/021","Professor's Research",588639,"None",{"normal":[null,1,1]},"Trainer"],
 ["019/021","Boss's Orders",588640,"None",{"normal":[null,2,2]},"Trainer"],
 ["020/021","Artazon",588641,"None",{"normal":[null,0.21,1.98]},"Trainer"],
-["021/021","Double Turbo Energy",588642,"None",{"normal":[0.99,0.99,1.03]},"Energy"]],
+["021/021","Double Turbo Energy",588642,"None",{"normal":[0.99,0.99,1.02]},"Energy"]],
 "s":[["Terastal Charizard ex Battle Master Deck",593968,null,{"normal":[32.99,69.99,69.99]}]]}

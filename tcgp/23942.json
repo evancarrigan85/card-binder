@@ -1,5 +1,5 @@
-{"id":23942,"lang":"ja","name":"Garchomp Half Deck","c":[["001/015","Magikarp",604864,"None",{"normal":[14.29,5.99,12.57]},"Water"],
-["002/015","Gyarados",604865,"None",{"holofoil":[19.99,15,57.5]},"Water"],
+{"id":23942,"lang":"ja","name":"Garchomp Half Deck","c":[["001/015","Magikarp",604864,"None",{"normal":[13.22,5.99,12.57]},"Water"],
+["002/015","Gyarados",604865,"None",{"holofoil":[19.99,8.26,9.45]},"Water"],
 ["003/015","Electrike",604860,"None",{"normal":[null,0.99,2]},"Lightning"],
 ["004/015","Manectric",604866,"None",{"normal":[null,2,3]},"Lightning"],
 ["005/015","Gible",604861,"None",{"normal":[4,1.19,3.73]},"Dragon"],
@@ -12,4 +12,4 @@
 ["012/015","Giant Cape",604862,"None",{"normal":[null,3.49,3.49]},"Trainer"],
 ["013/015","Professor Juniper",604855,"None",{"normal":[null,0.5,0.5]},"Trainer"],
 ["014/015","Cheren",604856,"None",{"normal":[null,4,4]},"Trainer"],
-["015/015","Blend Energy WLFM",604863,"None",{"holofoil":[18.99,100,100]},"Energy"]]}
+["015/015","Blend Energy WLFM",604863,"None",{},"Energy"]]}

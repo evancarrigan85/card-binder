@@ -11,7 +11,7 @@
 ["009/038","Emolga",732895,"None",{"normal":[null,0.99,0.99]},"Lightning"],
 ["010/038","Yamper",732896,"None",{"normal":[null,0.99,0.99]},"Lightning"],
 ["011/038","Boltund",732897,"None",{"normal":[null,0.99,0.99]},"Lightning"],
-["012/038","Gastly",732898,"None",{"normal":[null,0.99,0.99]},"Darkness"],
+["012/038","Gastly",732898,"None",{"normal":[0.99,0.99,0.99]},"Darkness"],
 ["012/038","Gastly (Mirror Holo)",732899,"None",{},"Darkness"],
 ["013/038","Haunter",732900,"None",{"normal":[null,0.99,0.99]},"Darkness"],
 ["013/038","Haunter (Mirror Holo)",732901,"None",{},"Darkness"],

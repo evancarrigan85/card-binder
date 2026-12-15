@@ -5,7 +5,7 @@
 ["005/028","Switch",588644,"None",{"normal":[null,2,2]},"Trainer"],
 ["006/028","Choice Belt",588663,"None",{"normal":[0.2,0.2,0.88]},"Trainer"],
 ["007/028","Professor's Research",654633,"None",{"normal":[null,1.49,2]},"Trainer"],
-["008/028","Lumineon V",588662,"None",{"holofoil":[2,1.75,1.98]},"Water"],
+["008/028","Lumineon V",588662,"None",{"holofoil":[2,1.75,1.94]},"Water"],
 ["009/028","Mareep",588657,"None",{"normal":[0.51,0.5,1.3]},"Lightning"],
 ["010/028","Flaaffy",588656,"None",{"normal":[1.94,1.49,2]},"Lightning"],
 ["011/028","Mew",588659,"None",{"normal":[14.35,17.99,17.99]},"Psychic"],
@@ -26,4 +26,4 @@
 ["026/028","Path to the Peak",588653,"None",{"normal":[null,1.69,2]},"Trainer"],
 ["027/028","Magma Basin",588660,"None",{"normal":[null,0.3,1.4]},"Trainer"],
 ["028/028","Double Turbo Energy",588661,"None",{"normal":[null,1.75,2]},"Energy"]],
-"s":[["Premium Trainer Box ex",594110,null,{"normal":[119,93,101]}]]}
+"s":[["Premium Trainer Box ex",594110,null,{"normal":[119,93,101.02]}]]}

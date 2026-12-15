@@ -1,4 +1,4 @@
-{"id":24156,"lang":"ja","name":"McDonald's Pokémon-e Minimum Pack","c":[["001/018","Bulbasaur",613928,"None",{"normal":[150,120,120]},"Grass"],
+{"id":24156,"lang":"ja","name":"McDonald's Pokémon-e Minimum Pack","c":[["001/018","Bulbasaur",613928,"None",{"normal":[124.99,120,120]},"Grass"],
 ["002/018","Oddish",613929,"None",{},"Grass"],
 ["003/018","Chikorita",613930,"None",{"holofoil":[null,600,600]},"Grass"],
 ["004/018","Charmander",613931,"None",{},"Fire"],
@@ -14,5 +14,5 @@
 ["014/018","Slowpoke",613941,"None",{"holofoil":[295,299.99,299.99]},"Psychic"],
 ["015/018","Natu",613942,"None",{},"Psychic"],
 ["016/018","Sandshrew",613943,"None",{"normal":[49.99,49.99,50.9]},"Fighting"],
-["017/018","Phanpy",613944,"None",{"normal":[52,52,59]},"Fighting"],
+["017/018","Phanpy",613944,"None",{"normal":[52,58,59.99]},"Fighting"],
 ["018/018","Larvitar",613945,"None",{},"Fighting"]]}
