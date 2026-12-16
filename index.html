@@ -2497,8 +2497,8 @@ function drawModal(c) {
   const from = !pr ? '' : pr.est ? `An estimate from Cardmarket, a card shop in Europe${c.cmx && c.cmx.d ? ', on ' + esc(longDate(c.cmx.d)) : ''}` : c.pd ? `TCGplayer’s going rate on ${esc(longDate(String(c.pd)))}` : '';
   const sales = safeUrl(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : '';
   let how = '';
-  if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
-  else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
+  if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
+  else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
   else if (setList && !setList.some(x => x.nr) && !c.nr) {
     const same = setList.filter(x => x.rarity === c.rarity).length;
     how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;

@@ -12,19 +12,28 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **My binder:** the cards, filed like a real binder: by set, oldest set first, each set its own section (its symbol,
   its name and how many of it she has) starting on a new row, and in each set by the number printed on the card. Or
   rarest first, in a section per rarity; or by value, name or the order she added them. Her choice is remembered.
-- **A card up close:** tap any card for its picture, rarity, set, price and trend. The ✕ stays in the corner however far
+- **A card up close:** tap any card for its picture, rarity, set, what it sells for (one price, with the cheapest one
+  for sale now when that is lower) and its trend in words. The ✕ stays in the corner however far
   down she scrolls; on a phone the card comes up from the bottom with a **Close** bar, and tapping the dark strip above
   it, Esc, or the phone's Back (or swipe back) closes it too, without leaving the binder.
-- **Add cards:** search every card ever printed, with pictures, and tap **＋ Add to collection**; names typed the plain
-  way find their card first ("mr mime", "farfetchd", "porygon z"). Or, below the search, take one photo of up to nine
+- **Rarity guide:** what is really printed by a card's number, drawn in its ink (black ●, ◆, ★ and ★★; silver ★★;
+  gold ★, ★★ and ★★★; a PROMO star), sorted into the binder's six levels, each with how many of her cards are in it (a tap
+  opens the binder showing just those), then every rarity name the card library uses, explained.
+- **Add cards:** search every card ever printed, with pictures, and tap **＋ Add to my binder**; names typed the plain
+  way find their card first ("mr mime", "farfetchd", "porygon z", "flabebe"). Or, below the search, take one photo of up to nine
   cards, check what it found, and add them all with one tap. Every add can be undone from the message that follows.
-- **Sets:** how much of each set you have, what's missing, what finishing it would cost, and a wishlist.
-- **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
+- **Sets:** the sets she has most cards from first, each with how many of her cards are in it, how much of it she has
+  (her secret cards as gold marks past the end of the bar), what's missing, what finishing it would cost, and a wishlist.
+- **Value:** total value, how much of it her top card holds (or how few cards hold half of it), a typical card's price,
+  top ten, value by rarity, type and set, value over time, US or Canadian dollars. "Rare is not the same as valuable" is
+  shown with her own cards: a less rare card of hers that sells for more than a rarer one.
 - **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has), a friend's on the other
   (found by name or number, or from her wishlist, in the version they have), each side added up, and a seesaw that tips
   to the side worth more. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
-  week, and condition matters more). Getting more asks whether it's fair for her friend; a trade worth $20 or more says
-  to show a grown-up first. On a phone, while she picks cards further down, a bar at the bottom keeps the verdict in view
+  week, and condition matters more). A little more one way (within three dollars, or a quarter
+  of the bigger side) says so and how to even it out; beyond that the verdict says plainly "Not fair to your friend" or
+  "Not fair to you", in amber, with how to make it fair, and **We swapped** is no longer the yellow button. A trade worth
+  US$20 or more says to show a grown-up first. On a phone, while she picks cards further down, a bar at the bottom keeps the verdict in view
   (a tap goes back up to the seesaw). **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
 - **Where the value is in a set:** on every set's page (folded under its headline, "half of what it's worth is in just 6
   cards", so her cards come first; opened once, it stays open), its cards in price bands (under $1, $1–5, $5–20, $20–100,
@@ -90,7 +99,7 @@ they never meet an English card's.
 
 Some cards are from sets the card library doesn't have yet (often promos: this year's McDonald's cards, printed
 `M26`, are in neither database). Those are added **as printed** — name, number and set code, with no picture or price
-— and every **Refresh prices** looks for them again, swapping in the real card once the library has it. Their rarity
+— and every **Check today’s prices** looks for them again, swapping in the real card once the library has it. Their rarity
 and type come, in turn, from what she picks on the card, from TCGplayer's list of the card (below: her McDonald's 2026
 cards are Promos there, each with its type), and from what the reader read on her photo (the symbol after the number,
 ● ◆ ★ and the rest or none, and the type symbol). The card says which. Her pick always wins, and **Not sure** hands it
@@ -149,11 +158,11 @@ TCGplayer listed first (usually the plain card; a stamped one is named with brac
 McDonald's sets (`MCD24`) is TCGplayer's `M24`. With it:
 
 - a card added as printed (its set isn't in the library yet) gets TCGplayer's picture, price, rarity and type, and
-  keeps its reading, so **Refresh prices** still swaps in the library's card once the library has the set. TCGplayer
+  keeps its reading, so **Check today’s prices** still swaps in the library's card once the library has the set. TCGplayer
   writes types many ways ("Dark", "Trainer - Item", "Basic Fire Energy"); the copy keeps the page's word for each, and
   leaves a card of two types blank;
 - the page of such a set shows every card TCGplayer lists in it, hers among them, with **Have** and **Missing** and
-  what finishing it would cost, and **＋ Add to collection** adds a missing one the same way;
+  what finishing it would cost, and **＋ Add to my binder** adds a missing one the same way;
 - Japanese cards get pictures and US-dollar prices, and so does a library card with neither (the McDonald's 2023 and
   2024 sets);
 - a library card with a TCGplayer price but no picture (the Mega Evolution promos) shows TCGplayer's picture, by the
@@ -220,7 +229,7 @@ ids and checks that it moves over whole, and a Japanese card saved as printed, w
 set with its rarity, English name, and TCGplayer's picture and price, its set page with a picture for every card; her
 McDonald's 2026 cards and 2024 Umbreon must get TCGplayer's pictures and prices, the 2026 cards its rarity (Promo) and
 types too, with her own pick winning and kept when the page opens again, the 2026 set's page all 15 cards, and
-a Mega Evolution promo TCGplayer's picture; a trade with planted prices must give each verdict (even, more, less, no
+a Mega Evolution promo TCGplayer's picture; a trade with planted prices must give each verdict (even, a bit more each way, not fair each way, no
 price), never give more cards than she has, swap and undo, and start from a card's **Trade it**; the shop page must
 list the newest sets with their booster packs, find "phantasmal etb", show an Elite Trainer Box's 9 packs, going rate,
 price a pack and its chart since before it came out, give each verdict for half, once and twice its going rate (in US

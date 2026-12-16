@@ -442,7 +442,7 @@ const srv = http.createServer((q, r) => {
       await hp.goBack();
       ok(`${label}: Back (or a swipe back) closes the card and stays in the binder`, await shutDone(hp) && /#binder$/.test(hp.url()) && await hp.locator('.leaf .sec').count() > 0);
       await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet');
-      await hp.click('.sheet a[data-close]'); await hp.waitForSelector('.sethead');
+      await hp.click('.sheet .facts a[data-close]'); await hp.waitForSelector('.sethead');
       ok(`${label}: the card's set link opens its set`, /#set-sv06$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
       await hp.goBack(); await hp.waitForSelector('.leaf .sec');
       ok(`${label}: and Back from the set comes straight back to the binder`, /#binder$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
