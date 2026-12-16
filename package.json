@@ -8,7 +8,9 @@
   "scripts": {
     "test": "node test/check.cjs",
     "check-copy": "node tools/tcgp-check.mjs",
-    "refresh": "node tools/tcgplayer.mjs"
+    "refresh": "node tools/tcgplayer.mjs",
+    "eval": "node evals/run.mjs",
+    "eval-cases": "node evals/verify-cases.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

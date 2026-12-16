@@ -2,3 +2,5 @@ test/shots/
 node_modules/
 tcgp.new/
 tcgp.old/
+evals/shots/
+evals/last.json

@@ -209,8 +209,51 @@ const srv = http.createServer((q, r) => {
       return { two: await m(g('Slowking', '021/122', 'PR')), pinned: await m(g('Slowking', '021/122', 'PR'), 1938), one: await m(g('Eevee', '013/015', 'M26')), wrong: await m(g('Pikachu', '013/015', 'M26')) }; });
     ok(`${label}: a card that fits two of TCGplayer’s sets gets no picture or price rather than a guess; one it was found in before, or a code that is one set’s, does (${JSON.stringify(tm)})`,
       !tm.two && tm.pinned && tm.pinned.tps === 1938 && tm.pinned.tp === 148388 && tm.one && tm.one.tp === 730430 && !tm.wrong);
+    // what she types, the way she types it: a set's name before or after the Pokémon's, a letter wrong, the name's spaces
+    const fz = await page.evaluate(async () => { const f = async q => (await window.cardBinder.findCards(q)).slice(0, 3);
+      return { bs: await f('charizard base set'), sb: await f('base set charizard'), p151: await f('pikachu 151'), typo: await f('charzard'), sp: await f('umbreon v max'), none: await f('qqqqzzzz') }; });
+    ok(`${label}: a search can name the set and get a letter wrong (${JSON.stringify(fz).slice(0, 300)})`, fz.bs[0] && fz.bs[0].id === 'base1-4' && fz.sb[0] && fz.sb[0].id === 'base1-4'
+      && fz.p151[0] && fz.p151[0].set === 'sv03.5' && fz.p151[0].name === 'Pikachu' && fz.typo.length && fz.typo.every(c => c.name === 'Charizard')
+      && fz.sp.length && fz.sp.every(c => c.name === 'Umbreon VMAX') && fz.none.length === 0);
+    // a set and the group TCGplayer sells it as, where the codes or the names differ; a Trainer Gallery is not its main set
+    const tgp = await page.evaluate(async () => { const r = {}; for (const id of ['swsh11tg', 'swsh11', 'sm12', 'swshp', '2024sv', 'sv03.5']) { const g = await window.cardBinder.tgFor(id); r[id] = g && g.id; } return r; });
+    ok(`${label}: sets pair with TCGplayer’s groups by full code, alternate names and promo dates (${JSON.stringify(tgp)})`,
+      tgp.swsh11tg === 3172 && tgp.swsh11 === 3118 && tgp.sm12 === 2534 && tgp.swshp === 2545 && tgp['2024sv'] === 24163 && tgp['sv03.5'] === 23237);
+    // a name misread by a letter, with the number, total and code right: that card; a wrong number is still not a guess
+    const mr = await page.evaluate(async () => { const m = g => window.cardBinder.matchGuess(Object.assign({ language: 'english', finish: '' }, g));
+      const a = await m({ name: 'Charizrd ex', number: '199/165', set_code: 'MEW' }), b = await m({ name: 'Pikachu', number: '058/165', set_code: 'MEW' });
+      return [a.status, a.card && a.card.id, b.status, b.card && b.card.id]; });
+    ok(`${label}: a name read a letter wrong still finds the card its number and code name, and a wrong number picks nothing (${mr})`,
+      mr[0] === 'found' && mr[1] === 'sv03.5-199' && mr[2] !== 'found');
     ok(`${label}: no script errors ${errs.join(' | ')}`, errs.length === 0);
     await ctx.close();
+
+    /* ---- taking her last copy out can be undone; the set list fits; the backup reminder reads in dark mode ---- */
+    {
+      const uctx = await browser.newContext(Object.assign({ colorScheme: 'dark' }, opts)), up = await uctx.newPage(), uerrs = [];
+      up.on('pageerror', e => uerrs.push(e.message));
+      await up.goto(base + '#binder'); await up.waitForSelector('main h2');
+      // her own cards as the page records them: one Paras, and a card of a set with no symbol (its name must keep its room)
+      await up.evaluate(async () => { const c = await window.cardBinder.card('swsh11-004'), d = await window.cardBinder.card('me02-125');
+        localStorage.setItem('cardbinder.v1', JSON.stringify({ v: 1, hist: [], cur: { code: 'USD', rate: 1 }, info: {}, seen: [], wish: {},
+          cards: { 'swsh11-004': { q: 1, v: 'normal', at: 1, c }, 'me02-125': { q: 1, v: 'holofoil', at: 2, c: d }, ...Object.fromEntries([1, 2, 3, 4, 5].map(i => ['x' + i, { q: 1, v: '', at: 2 + i, c: Object.assign({}, c, { id: 'x' + i }) }])) } })); });
+      await up.reload(); await up.waitForSelector('.pocket[data-card]');
+      const bk = await up.evaluate(() => { const e = document.querySelector('.bkdue p'); if (!e) return null; const c = x => (x.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const L = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const a = L(c(getComputedStyle(e).color)), b = L(c(getComputedStyle(e.closest('.bkdue')).backgroundColor)); return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2); });
+      ok(`${label}: in dark mode the backup reminder’s words read against it (${bk}:1)`, bk >= 4.5);
+      await up.click('.pocket[data-card="swsh11-004"]'); await up.waitForSelector('#modal [data-qty="-1"]'); await up.click('#modal [data-qty="-1"]');
+      const gone = await up.evaluate(() => !JSON.parse(localStorage.getItem('cardbinder.v1')).cards['swsh11-004']);
+      const undo = await up.waitForSelector('.toast .undo', { timeout: 5000 }).then(() => true, () => false);
+      if (undo) await up.click('.toast .undo');
+      const back = await up.evaluate(() => { const o = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['swsh11-004']; return o ? o.q : 0; });
+      ok(`${label}: taking her last copy out of the binder can be undone`, gone && undo && back === 1);
+      await up.goto(base + '#sets'); await up.waitForSelector('.setcard'); await up.waitForTimeout(1500);
+      const sw = await up.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, Math.min(...[...document.querySelectorAll('.setcard > b')].map(b => b.getBoundingClientRect().width))]);
+      ok(`${label}: the sets she collects fit the screen, each name with room to show (${sw})`, sw[0] <= 1 && sw[1] > 40);
+      ok(`${label}: no script errors in undo and the set list ${uerrs.join(' | ')}`, uerrs.length === 0);
+      await uctx.close();
+    }
 
     /* ---- a collection saved before the move from pokemontcg.io to TCGdex is moved over ---- */
     if (label === 'desktop') {

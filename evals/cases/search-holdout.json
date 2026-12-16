@@ -1,0 +1,20 @@
+{
+  "about": "Held out: searches written after the search was changed and never tried while changing it, to show whether a gain on search.json carries over to queries it wasn't tuned on. Scored like search.json, reported on its own (correct.mjs, part 'holdout') and not counted in the score, so climbing can't fit them. Checked against the card library by evals/verify-cases.mjs.",
+  "cases": [
+    { "q": "gengar 151", "want": { "set": "sv03.5", "name": "Gengar" } },
+    { "q": "snorlax crown zenith", "want": { "set": "swsh12.5", "name": "Snorlax" } },
+    { "q": "squirtle base set", "want": "base1-63" },
+    { "q": "mewtwo evolutions", "want": { "set": "xy12", "name": "Mewtwo" } },
+    { "q": "lugia v silver tempest", "want": { "set": "swsh12", "name": "Lugia V" } },
+    { "q": "rayquaza vmax evolving skies", "want": { "set": "swsh7", "name": "Rayquaza VMAX" } },
+    { "q": "giratina v lost origin", "want": { "set": "swsh11", "name": "Giratina V" } },
+    { "q": "mew vmax fusion strike", "want": { "set": "swsh8", "name": "Mew VMAX" } },
+    { "q": "dragonite fossil", "want": { "set": "base3", "name": "Dragonite" } },
+    { "q": "eevee 133", "want": "sv03.5-133" },
+    { "q": "bulbasur", "want": { "name": "Bulbasaur" } },
+    { "q": "gardevior", "want": { "name": "Gardevoir" } },
+    { "q": "pickachu", "want": { "name": "Pikachu" } },
+    { "q": "mr mime", "want": { "name": "Mr. Mime" } },
+    { "q": "tapu koko gx", "want": { "name": "Tapu Koko-GX" } }
+  ]
+}

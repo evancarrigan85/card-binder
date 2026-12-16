@@ -1,0 +1,775 @@
+{
+ "at": "2026-12-16T04:10:38.324Z",
+ "correct": {
+  "score": 97.86,
+  "wrong": 0,
+  "parts": {
+   "identify": {
+    "score": 0.9486,
+    "n": 35,
+    "wrong": 0,
+    "misses": [
+     {
+      "id": "charizard-v-promo",
+      "s": 0.6,
+      "wrong": false,
+      "got": "choose (1)"
+     },
+     {
+      "id": "noisy-code-misread",
+      "s": 0.6,
+      "wrong": false,
+      "got": "choose (1)"
+     },
+     {
+      "id": "ja-no-code",
+      "s": 0,
+      "wrong": false,
+      "got": "none"
+     }
+    ]
+   },
+   "search": {
+    "score": 0.9886,
+    "n": 22,
+    "wrong": 0,
+    "misses": [
+     {
+      "id": "Pikachu",
+      "s": 0.75,
+      "at": 2,
+      "n": 230
+     }
+    ]
+   },
+   "holdout": {
+    "score": 0.9333,
+    "n": 15,
+    "wrong": 0,
+    "misses": [
+     {
+      "id": "mr mime",
+      "s": 0,
+      "at": null,
+      "n": 0
+     }
+    ]
+   },
+   "sets": {
+    "score": 1,
+    "n": 30,
+    "wrong": 0,
+    "misses": []
+   },
+   "sealed": {
+    "score": 0.9966,
+    "n": 148,
+    "wrong": 0,
+    "misses": [
+     {
+      "id": "684452 Chaos Rising Pokemon Center Elite Trainer Box",
+      "s": 0.5,
+      "wrong": false,
+      "got": null,
+      "want": 11
+     }
+    ]
+   },
+   "coverage": {
+    "score": 1,
+    "n": 28,
+    "wrong": 0,
+    "misses": [],
+    "shownPictures": 7
+   }
+  }
+ },
+ "tasks": {
+  "score": 93.34,
+  "done": 9,
+  "of": 9,
+  "tasks": {
+   "add-by-number": {
+    "score": 92.5,
+    "ok": true,
+    "steps": 4,
+    "par": 4,
+    "big": 1,
+    "shown": 0.25,
+    "small": [],
+    "scrolled": [
+     "search box",
+     "Search",
+     "Add to collection"
+    ]
+   },
+   "add-by-words": {
+    "score": 92.5,
+    "ok": true,
+    "steps": 4,
+    "par": 4,
+    "big": 1,
+    "shown": 0.25,
+    "small": [],
+    "scrolled": [
+     "search box",
+     "Search",
+     "Add to collection"
+    ]
+   },
+   "total-value": {
+    "score": 100,
+    "ok": true,
+    "steps": 0,
+    "par": 0,
+    "big": 1,
+    "shown": 1,
+    "small": [],
+    "scrolled": []
+   },
+   "set-to-finish": {
+    "score": 95,
+    "ok": true,
+    "steps": 2,
+    "par": 2,
+    "big": 1,
+    "shown": 0.5,
+    "small": [],
+    "scrolled": [
+     "151"
+    ]
+   },
+   "undo": {
+    "score": 92,
+    "ok": true,
+    "steps": 5,
+    "par": 4,
+    "big": 1,
+    "shown": 0.6,
+    "small": [],
+    "scrolled": [
+     "paras",
+     "One fewer"
+    ]
+   },
+   "trade": {
+    "score": 86.7,
+    "ok": true,
+    "steps": 6,
+    "par": 4,
+    "big": 1,
+    "shown": 0.33,
+    "small": [],
+    "scrolled": [
+     "chandelure",
+     "Trade it",
+     "wishlist Mew ex",
+     "scroll to the verdict"
+    ]
+   },
+   "shop-check": {
+    "score": 91.4,
+    "ok": true,
+    "steps": 7,
+    "par": 5,
+    "big": 1,
+    "shown": 0.71,
+    "small": [],
+    "scrolled": [
+     "its price",
+     "scroll to the verdict"
+    ]
+   },
+   "rarity": {
+    "score": 90,
+    "ok": true,
+    "steps": 3,
+    "par": 2,
+    "big": 1,
+    "shown": 0.67,
+    "small": [],
+    "scrolled": [
+     "charizard ex"
+    ]
+   },
+   "backup": {
+    "score": 100,
+    "ok": true,
+    "steps": 1,
+    "par": 1,
+    "big": 1,
+    "shown": 1,
+    "small": [],
+    "scrolled": []
+   }
+  },
+  "binderMs": 386
+ },
+ "look": {
+  "score": 99.03,
+  "scenes": {
+   "desktop-binder": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 0.778,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.8,
+    "long": 0,
+    "targets": 27,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-card": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 4.9,
+    "long": 0,
+    "targets": 4,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-add": {
+    "score": 96.8,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 7,
+    "long": 2,
+    "targets": 11,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-search": {
+    "score": 96.8,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 6.4,
+    "long": 2,
+    "targets": 72,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-sets": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 6.5,
+    "long": 0,
+    "targets": 29,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-set": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 0.998,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 2.6,
+    "long": 0,
+    "targets": 455,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-value": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 5.8,
+    "long": 0,
+    "targets": 24,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-shop": {
+    "score": 98.7,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.2,
+    "long": 1,
+    "targets": 41,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-product": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.4,
+    "long": 0,
+    "targets": 11,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-trade": {
+    "score": 99.5,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 0.984,
+    "font": 0.989,
+    "minFont": 10.8333,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 2.6,
+    "long": 0,
+    "targets": 36,
+    "why": {
+     "lowContrast": [
+      "small “0 cards” 1.00",
+      "small “0 cards” 1.00",
+      ".pan “You give” 2.74",
+      "b “CA$0.00” 2.74"
+     ],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "desktop-rarity": {
+    "score": 97.5,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 5.2,
+    "long": 2,
+    "targets": 6,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": []
+    }
+   },
+   "phone-binder": {
+    "score": 98.2,
+    "aa": 1,
+    "comfy": 0.824,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.8,
+    "long": 0,
+    "same": true,
+    "targets": 17,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": [
+      "a “Base Set2 of 102” 319×20",
+      "a “Jungle1 of 64” 319×20",
+      "a “Evolving Skies1 of 203” 319×20"
+     ]
+    }
+   },
+   "phone-card": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 4.9,
+    "long": 0,
+    "targets": 2,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-add": {
+    "score": 96.8,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 7,
+    "long": 2,
+    "targets": 11,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-search": {
+    "score": 96.8,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 6.4,
+    "long": 2,
+    "targets": 72,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-sets": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 6.5,
+    "long": 0,
+    "targets": 29,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-set": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 0.998,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 2.6,
+    "long": 0,
+    "targets": 455,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": [
+      "summary “How rare is each kind of” 329×25"
+     ]
+    }
+   },
+   "phone-value": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 5.8,
+    "long": 0,
+    "same": true,
+    "targets": 24,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-shop": {
+    "score": 98.7,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.2,
+    "long": 1,
+    "same": true,
+    "targets": 41,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-product": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.4,
+    "long": 0,
+    "targets": 11,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-trade": {
+    "score": 99.5,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 0.983,
+    "font": 0.989,
+    "minFont": 10.8333,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 2.6,
+    "long": 0,
+    "targets": 36,
+    "why": {
+     "lowContrast": [
+      "small “0 cards” 1.00",
+      "small “0 cards” 1.00",
+      ".pan “You give” 2.74",
+      "b “CA$0.00” 2.74"
+     ],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-rarity": {
+    "score": 97.5,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 5.2,
+    "long": 2,
+    "same": true,
+    "targets": 6,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-dark-binder": {
+    "score": 98.2,
+    "aa": 1,
+    "comfy": 0.824,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.8,
+    "long": 0,
+    "targets": 17,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": [
+      "a “Base Set2 of 102” 319×20",
+      "a “Jungle1 of 64” 319×20",
+      "a “Evolving Skies1 of 203” 319×20"
+     ]
+    }
+   },
+   "phone-dark-card": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 4.9,
+    "long": 0,
+    "targets": 2,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-dark-set": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 0.998,
+    "contrast": 0.999,
+    "font": 1,
+    "minFont": 12,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 2.6,
+    "long": 0,
+    "targets": 455,
+    "why": {
+     "lowContrast": [
+      ".have “you have it!” 2.87"
+     ],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": [
+      "summary “How rare is each kind of” 329×25"
+     ]
+    }
+   },
+   "phone-dark-value": {
+    "score": 100,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 5.8,
+    "long": 0,
+    "targets": 24,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   },
+   "phone-dark-shop": {
+    "score": 98.7,
+    "aa": 1,
+    "comfy": 1,
+    "contrast": 1,
+    "font": 1,
+    "minFont": 13,
+    "overflow": 0,
+    "overlaps": 0,
+    "clipped": 0,
+    "grade": 3.2,
+    "long": 1,
+    "targets": 41,
+    "why": {
+     "lowContrast": [],
+     "smallTargets": [],
+     "overlapping": [],
+     "under44": []
+    }
+   }
+  }
+ },
+ "checks": {
+  "passed": 416,
+  "failed": 0
+ },
+ "total": 97.14
+}

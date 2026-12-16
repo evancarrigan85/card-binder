@@ -239,4 +239,13 @@ still stops the run. (The refusal step timing out now and then, on 10 December 2
 redraw while a photo was being chosen threw the chooser away, and the photo with it. The choosers now live outside what
 is redrawn, and the check redraws the page on purpose between opening the chooser and choosing.)
 
+## Score it
+
+The checks say whether each thing works; the evals in `evals/` say how well the page does what she comes for, as
+scores that can only go up: finding the right card from a photo's reading or from what she types, pairing sets with
+TCGplayer's prices, the packs in a shop's products, nine tasks done on a phone counted in taps, and how every screen
+reads (targets, contrast, sizes, fit, reading level, light and dark). `npm run eval` scores the page against the saved
+baseline; `npm run eval -- --update` saves a better one and refuses a worse one. What they measure, why, and every
+round's scores are in [evals/README.md](evals/README.md); the research behind them in [evals/RESEARCH.md](evals/RESEARCH.md).
+
 Fan-made; not made by or connected to The Pokémon Company or Nintendo.

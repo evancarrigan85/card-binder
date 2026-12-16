@@ -1,0 +1,94 @@
+# Evals: scoring the binder so a change can be shown to make it better
+
+`test/check.cjs` says whether the page works (pass or fail, each behaviour). The evals say **how well** it does what she
+comes for, as numbers that can be compared from one change to the next, the way the Before Us atlas scores its map. The
+research behind them (what other card apps do, what this one lacks, how apps like it are judged) is in
+[RESEARCH.md](RESEARCH.md).
+
+```
+npm run eval                      # score the page against evals/baseline.json; changes nothing
+npm run eval -- --update          # …and save the scores as the new baseline: refused if anything got worse
+npm run eval -- --only correct    # one eval (look, correct, tasks); --part search / --task undo / --scene phone-set narrow it
+npm run eval-cases                # check every case's answer against the card library and TCGplayer's list
+```
+
+Behind a proxy, Node needs `NODE_USE_ENV_PROXY=1`. A whole run takes about six minutes and needs the internet (the card
+library). It prints each score, the total, and what got **better** or **WORSE** than the baseline; screenshots of every
+scene and task go to `evals/shots/` (not kept in git), the full result to `evals/last.json`.
+
+## The three evals
+
+**Correctness** (`correct.mjs`, 40% of the total): does the page find the right card, and pair it with the right prices?
+
+| Part | Weight | What it asks |
+|---|---|---|
+| identify | 35 | 35 readings of real cards, as the photo reader returns them (some noisy: a letter wrong, a misread code, no total, Japanese) → the card. Right card 1; offered among choices 0.6; an honest "choose" or "missing" where no one card can be told 1. **A wrong card picked scores 0 and is counted apart**: it is worse than no answer. |
+| search | 25 | 22 things she would type ("pikachu 25/165", "charizard base set", "charzard", "umbreon v max") → where the card she means comes (first 1, top 3 0.75, top 10 0.5, first page 0.25). |
+| sets | 15 | 30 library sets → the TCGplayer group each one's prices and packs come from. A wrong group is counted apart. |
+| sealed | 15 | The packs inside each product of the sets from 2023 on whose contents never change (a booster pack 1, a bundle 6, a box 36, an Elite Trainer Box 9, a Pokémon Center one 11, a Build & Battle Box 4, a 3-pack blister 3): the price per pack rests on it. |
+| coverage | 10 | The fixture binder's cards after a load: the share with a picture, a price and a rarity. |
+| holdout | 0 | 15 searches written after the search was changed and never tried while changing it: reported, **not counted**, so a gain on `search.json` can be seen to carry over to queries it wasn't fitted to. |
+
+Every answer in `cases/` was checked straight against the card library (TCGdex) and TCGplayer's list by
+`verify-cases.mjs`, never through the page: an answer that came from the page would teach it its own mistakes.
+
+**Tasks** (`tasks.mjs`, 25%): nine things she does, on a phone, from her binder: add a card by its number and by words,
+see what the binder is worth, see what finishing a set costs, undo taking a card out, check a trade, check a shop's
+price, find out what a rarity means, save a backup. Each counts its steps (a tap, a typed field, the keyboard's Go) and
+notes for each how big the thing tapped was and whether it was on the screen without scrolling. A task scores 0.6 if
+done, + 0.2 × par ÷ steps, + 0.1 × share of targets 44 px or more, + 0.1 × share on screen; not done, 0.
+
+**Look** (`look.mjs`, 35%): 27 scenes (11 screens on a desktop and a phone, 5 on a phone in dark mode), each measured
+over everything shown: things to tap at least 24 px or spaced (WCAG 2.2 AA) and, on a phone, 44 px; text contrast 4.5:1
+(3:1 large; text over a picture is left out); letters 12 px or more; nothing wider than the screen, no two targets on
+top of each other, no text cut off; the school grade of its sentences (Flesch–Kincaid, grade 7 or under for her age);
+and the same page twice from fresh says the same thing. Each scene 0–100.
+
+**Total** = 0.35 look + 0.40 correctness + 0.25 tasks. `--checks <log>` adds the page's own checks' count from a log of
+`node test/check.cjs` to the record.
+
+## The rules
+
+1. **The scores only go up.** `--update` refuses to save a baseline if any score fell by more than its tolerance
+   (`TOL` in `run.mjs`: the card library and prices move a little from day to day), a task that got done no longer does,
+   or the page picks more wrong cards. A change made on purpose that costs a score is saved with `--bless --note "why"`.
+2. **Every run is recorded**: a line in `history.jsonl` (scores, whether it was saved, the note).
+3. **A case's answer comes from the sources, never the page.** Add a case, then `npm run eval-cases`.
+4. **The fixture is her binder, frozen**: `fixtures/binder.json`, 28 cards and a wishlist of 3, old and new, English and
+   Japanese, five cards of a set the library didn't have, each as the page records it. `--fixture` makes it again
+   from the card library; then `--bless`, because every score was measured on the old one.
+5. **Don't fit the cases.** Fix the rule that failed, not the case. The holdout searches show whether a fix is general;
+   when the cases are all passed, write new ones from what she actually types and reads.
+6. To score an older page the same way: `EVAL_ROOT=<folder with that index.html> npm run eval`.
+
+## History
+
+| Run | Total | Look | Correctness | Tasks |
+|---|---|---|---|---|
+| Baseline: the page as on main, 16 Dec 2026 | 83.08 | 97.14 | 77.82 (1 wrong) | 71.83 (7 of 9) |
+| Round 1, 16 Dec 2026 | 97.14 | 99.03 | 97.86 (0 wrong) | 93.34 (9 of 9) |
+
+Round 1 fixed what the baseline found: a search that forgives how she types (a set's name before or after the
+Pokémon's, a number after it, the name's spaces and dashes, a letter or two wrong, and says what it did: search 30.7 →
+98.9, the held-out searches 6.7 → 93.3); sets paired with TCGplayer by their full code ("LOR:TG" is Lost Origin's Trainer
+Gallery, not Lost Origin), by names said two ways ("SM - Cosmic Eclipse", "McDonald's Promos 2024") and promo sets by
+their week (142 → 169 of the library's 206 sets paired, five that had been paired with their main set now right: sets
+86.7 → 100, no wrong pairing); a name read a letter wrong when the number, total and code agree; Undo for taking her last
+copy of a card out (it had none); the Sets page 58 px wider than a phone where a set has no symbol; dark mode's backup
+reminder (1.06:1) and its "Have" badges; rarity and type colours as words at 4.5:1 in both modes; the pink Wishlist
+badge; a pressed price band's count; and things to tap at 44 px on a phone (the narrowest tabs, the My cards / In the
+shops switch, the key's box, Undo).
+
+What is left, by the evals: the Add page puts the photo reader first, so on a phone the search box, its button and the
+cards found are below the screen (tasks: 3 of 4 steps scrolled to); the card view puts its picture first, so ＋ / − and
+"Trade it" are below it; the trade's verdict is at the top while the cards to tap are at the bottom; "mr mime" (a
+two-letter word first) finds nothing; two readings with a misread code or a promo's number are offered as one choice
+rather than picked; a Japanese reading with no set code finds nothing.
+
+Two faults in the evals themselves turned up while scoring round 1, and both were fixed before its scores were saved:
+the look eval read a scene while prices were still filling in, so "the same page twice" could differ by timing (it now
+waits for a scene's words to stop changing; the old page, re-scored with it, came out the same, 83.08); and the
+add-by-words task could read the Add page before the search had answered (it now waits for the answer; on the old page
+it still fails, as it should). `history.jsonl` keeps every run, the faulty ones too.
+
+See `history.jsonl` for every run.

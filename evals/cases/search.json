@@ -1,0 +1,27 @@
+{
+  "about": "What an 11–13-year-old types into Add › Search, and the card she means. 'want' is one card, or {set, name}: any card of that name in that set (when the query doesn't say which printing). Checked against the card library by evals/verify-cases.mjs. A search scores by where the first right card comes: first 1, in the first 3 0.75, the first 10 0.5, the first page (30) 0.25.",
+  "cases": [
+    { "q": "pikachu 25/165", "want": "sv03.5-025" },
+    { "q": "charizard ex 199/165", "want": "sv03.5-199" },
+    { "q": "199/165", "want": "sv03.5-199" },
+    { "q": "umbreon vmax 215/203", "want": "swsh7-215" },
+    { "q": "charizard base set", "want": "base1-4" },
+    { "q": "base set charizard", "want": "base1-4" },
+    { "q": "pikachu 151", "want": { "set": "sv03.5", "name": "Pikachu" } },
+    { "q": "charizard ex 151", "want": { "set": "sv03.5", "name": "Charizard ex" } },
+    { "q": "mew ex 151", "want": { "set": "sv03.5", "name": "Mew ex" } },
+    { "q": "umbreon vmax evolving skies", "want": { "set": "swsh7", "name": "Umbreon VMAX" } },
+    { "q": "pikachu ex surging sparks", "want": { "set": "sv08", "name": "Pikachu ex" } },
+    { "q": "eevee prismatic evolutions", "want": { "set": "sv08.5", "name": "Eevee" } },
+    { "q": "chandelure twilight masquerade", "want": { "set": "sv06", "name": "Chandelure" } },
+    { "q": "lugia neo genesis", "want": "neo1-9" },
+    { "q": "umbreon mcdonalds 2024", "want": "2024sv-9" },
+    { "q": "mega charizard x", "want": { "set": "me02", "name": "Mega Charizard X ex" } },
+    { "q": "charzard", "want": { "name": "Charizard" }, "why": "a letter left out" },
+    { "q": "pikachoo", "want": { "name": "Pikachu" }, "why": "spelt as it sounds" },
+    { "q": "umbreon v max", "want": { "name": "Umbreon VMAX" }, "why": "VMAX typed with a space" },
+    { "q": "charizard-ex", "want": { "name": "Charizard ex" }, "why": "a hyphen for the space" },
+    { "q": "mewtwo", "want": { "name": "Mewtwo" } },
+    { "q": "Pikachu", "want": { "name": "Pikachu" } }
+  ]
+}
