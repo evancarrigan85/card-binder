@@ -154,6 +154,17 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}
 .rung{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px;border-top:6px solid var(--c)}
 .rung .sym{font:600 26px Fredoka;color:var(--c)}
+.ladder{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} /* all seven in one row on a laptop */
+.ladder .rung{display:flex;flex-direction:column;gap:6px}.ladder .rung p{margin:0}
+.rung .on{font-weight:700;margin-top:2px}
+.inks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.inks li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;font-weight:700;line-height:1.3}
+/* a piece of card, so the symbol is in its own ink in light and dark mode */
+.pr{display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:40px;padding:0 8px;border-radius:6px;background:#fbf9f4;border:1px solid #d8d2c2;color:#1d2327;font:600 24px/1 Fredoka,sans-serif;letter-spacing:1px}
+.pr svg{display:block}
+.ladder .rung .mine{margin-top:auto;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800}
+.panel.pack p{max-width:68ch} /* lines a comfortable length on a wide screen */
+@media(max-width:560px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.ladder .rung:last-child:nth-child(odd){grid-column:1/-1}} /* a phone: two by two, the last one across */
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute)}
@@ -817,21 +828,27 @@ const valueOf = id => { const o = own(id); const p = o && priceOf(o.c, o.v); ret
 
 /* ---------- rarity ---------- */
 const TIERS = {
-  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of every pack. Black circle at the bottom of the card.' },
-  2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack. Black diamond.' },
-  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. Black star; sometimes the picture is shiny (holo).' },
-  4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name: ex, EX, GX, V, VMAX, VSTAR and others.' },
-  5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.' },
-  6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set — the ones collectors hunt for.' },
-  0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from booster packs: given at events or in Happy Meals, or sold in boxes, tins and trainer kits. Some have a PROMO star, some no rarity symbol at all.' },
+  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of the cards in a pack.', on: [['●', 'black']] },
+  2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack.', on: [['◆', 'black']] },
+  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be shiny (holo) or not.', on: [['★', 'black']] },
+  4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name, like ex, GX or V.', on: [['★★', 'black', 'Double Rare: a Pokémon ex']],
+    old: 'Older ones (EX, GX, V, VMAX, VSTAR) have one black ★.' },
+  5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.', on: [['★★', 'silver', 'Ultra Rare'], ['★', 'gold', 'Illustration Rare']] },
+  6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set: the ones collectors hunt for.', on: [['★★', 'gold', 'Special Illustration Rare'], ['★★★', 'gold', 'Hyper Rare']],
+    old: 'In older sets a secret rare is numbered past the set’s total, like 115/102.' },
+  0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from booster packs: given at events or in Happy Meals, or sold in boxes, tins and trainer kits.', on: [['PROMO', 'black', 'A star with PROMO on it'], ['', '', 'Or nothing after the number']] },
   [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'The card library doesn’t say how rare it is yet, usually because its set isn’t in the library yet.' }
 };
+// `on`: what is printed by the number on cards of each level, as Scarlet & Violet (2023) and later sets print it — the
+// symbol, its ink, and its rarity where that isn't the level's own name; `old`: how older sets show it. The inks are drawn
+// on a piece of card, so black stays black in dark mode; silver and gold read at 3:1 on it, as large symbols should.
+const INKS = { black: '#1d2327', silver: '#80898f', gold: '#a67c00' };
 // every rarity the card library uses: [tier, what it looks like / where it comes from]
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
   'Uncommon': [2, 'Black diamond ◆.'],
-  'Rare': [3, 'Black star ★, and the picture isn’t shiny. Found in older sets.'],
-  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture. From Scarlet & Violet (2023) on, every Rare is like this.'],
+  'Rare': [3, 'Black star ★, and the picture isn’t shiny. That makes it an older card: from Scarlet & Violet (2023) on, every Rare has a shiny (holofoil) picture.'],
+  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
   'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
   'No rarity symbol': [0, 'Nothing is printed after the card number. Cards like this don’t come in booster packs: they’re from McDonald’s Happy Meals, trainer kits, starter decks and other promotions.'],
   'Classic Collection': [4, 'Reprints of famous older cards, made for the Celebrations anniversary set (2021).'],
@@ -2295,13 +2312,24 @@ function shopSave(pid) {
 }
 
 V.rarity = () => {
-  const mine = {}; for (const o of Object.values(db.cards)) mine[o.c.rarity] = (mine[o.c.rarity] || 0) + o.q;
+  const mine = {}, lv = {}, all = Object.values(db.cards);
+  for (const o of all) { mine[o.c.rarity] = (mine[o.c.rarity] || 0) + o.q; const k = tierOf(o.c.rarity); lv[k] = (lv[k] || 0) + o.q; }
   const ord = k => k === 0 ? 7 : k;
   const rows = Object.entries(RAR).sort((a, b) => ord(a[1][0]) - ord(b[1][0]));
+  // what is printed by the number, in its own ink on a piece of card, with its words for anyone who can't see the colour
+  const say = (s, k) => { const n = [...s].length; return `${['', 'one', 'two', 'three'][n]} ${k} ${s[0] === '●' ? 'circle' : s[0] === '◆' ? 'diamond' : 'star'}${n > 1 ? 's' : ''}`; };
+  const printed = ([s, k, name]) => `<li>${s === 'PROMO' ? `<span class="pr" role="img" aria-label="a black star with PROMO on it">${PSTAR}</span>`
+    : s ? `<span class="pr" style="color:${INKS[k]}" role="img" aria-label="${say(s, k)}">${s}</span>` : ''}${name ? `<span>${esc(name)}${k === 'silver' || k === 'gold' ? ` <span class="muted">· ${k}</span>` : ''}</span>` : ''}</li>`;
+  // how many of her cards are at each level: a tap opens the binder showing just those (the listener below)
+  const count = k => !all.length ? '' : lv[k] ? `<a class="mine" href="#binder" data-rtier="${k}">In your binder: ${lv[k]}</a>` : '<p class="mine muted">In your binder: none</p>';
   return `<h2>What the rarity symbols mean</h2>
-  <p class="lead">Look at the bottom corner of a card, next to its number. That little symbol tells you how rare it is: how few of them are put into packs. Rarer cards are harder to pull from a pack — but rare doesn’t always mean valuable (see the Value page).</p>
-  <div class="ladder">${[1, 2, 3, 4, 5, 6, 0].map(k => { const t = TIERS[k]; return `<div class="rung" style="--c:${t.c}"><div class="sym">${t.sym}</div><b>${t.name}</b><p class="small muted" style="margin:4px 0 0">${t.what}</p></div>`; }).join('')}</div>
-  <div class="panel"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <p class="lead">Every card has a small symbol printed by its number that shows how rare it is. This binder sorts them into six levels, each with its own colour and mark, as on your cards here.</p>
+  <div class="ladder">${[1, 2, 3, 4, 5, 6, 0].map(k => { const t = TIERS[k];
+    return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
+      <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
+      <p class="small muted">${t.what}</p>${t.old ? `<p class="small muted">${t.old}</p>` : ''}${count(k)}</div>`; }).join('')}</div>
+  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <p class="small">Rarer cards are harder to pull, but rare doesn’t always mean valuable: the <a href="#value">Value</a> page shows what yours sell for.</p>
   <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
   <h3 style="margin-top:26px">Every rarity, explained</h3>
   <p class="muted small">Each card era (Base Set, EX, Diamond &amp; Pearl, Sun &amp; Moon, Sword &amp; Shield, Scarlet &amp; Violet, Mega Evolution…) invented its own special cards, so there are a lot of names. “Mine” counts your cards.</p>
@@ -2309,6 +2337,11 @@ V.rarity = () => {
   ${rows.map(([r, [k, txt]]) => `<tr><td><b>${esc(r)}</b></td><td><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td>${esc(txt)}</td><td>${mine[r] || ''}</td></tr>`).join('')}
   </tbody></table>`;
 };
+// the PROMO star: black, with PROMO across it, printed where the set symbol would be
+const PSTAR = `<svg viewBox="0 0 48 46" width="36" height="34" aria-hidden="true"><path fill="${INKS.black}" d="M24 1 30.5 15.2 46 17 34.5 27.5 37.6 43 24 35.2 10.4 43 13.5 27.5 2 17 17.5 15.2Z"/><text x="24" y="23.5" text-anchor="middle" font-size="8" font-weight="800" font-family="Nunito,sans-serif" fill="#fff">PROMO</text></svg>`;
+// "In your binder" on a level opens the binder showing only that level, as its Rarity filter does (nothing else filtered,
+// so it shows the cards counted); the link itself goes to the binder
+document.addEventListener('click', e => { const a = e.target.closest('a[data-rtier]'); if (!a) return; Object.assign(bf, { tier: a.dataset.rtier, type: '', set: '', q: '', open: true }); binderPage = 0; });
 
 // "2024-05" as "May 2024"; how long ago a date was, in words
 const monthYear = d => { const m = /^(\d{4})[-/](\d\d)/.exec(d || ''); return m ? new Date(Date.UTC(+m[1], m[2] - 1, 15)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : (d || ''); };
@@ -2441,12 +2474,28 @@ async function openCard(id) {
   if (c.src === 't') setCards(c.set.id).then(cs => { if (modalId === id) { remember(cs); modalSet = cs; drawModal(c); } }).catch(() => {});
   if (c.lite || c.via !== 'TCGdex' || c.pd !== today()) enrich(c).then(got => { if (!got) return; if (own(id)) { snapshot(); save(); } if (modalId === id) drawModal(c); });
 }
+// a price in whole dollars (cents under 10), for the cheapest one for sale: a rough guide, not a price to go by
+function wholeMoney(usd) {
+  const k = db.cur.code === 'CAD' ? +db.cur.rate || 1 : 1;
+  return usd * k < 10 ? money(usd) : money(Math.round(usd * k) / k).replace(/[.,]00$/, '');
+}
+// Cardmarket's week against its month, in words: by how many cents for a cheap card (trend() calls that no real change), else by how much in all
+function trendSay(tr) {
+  const d = tr.a7 - tr.a30, cents = Math.round(Math.abs(d) * 100), pct = Math.round(Math.abs(d / tr.a30) * 100);
+  const by = tr.small ? (cents ? `${cents} cent${cents === 1 ? '' : 's'}` : '') : pct ? `about ${pct}%` : '';
+  return (by ? `on average, it sold for ${by} ${d > 0 ? 'more' : 'less'} this week than over the last month.` : 'on average, it sold for the same this week as over the last month.')
+    + (tr.small && cents ? ' For a cheap card that’s normal.' : '');
+}
 function drawModal(c) {
   const setList = modalSet;
   const o = own(c.id); const vs = versions(c);
   const v = (o && o.v) || (modalVer && vs.includes(modalVer) ? modalVer : vs[0]); const pr = priceOf(c, v); const pv = c.p && c.p[v];
   const t = TIERS[tierOf(c.rarity)];
   const tr = trend(c, v);
+  // one price to go by; under it the cheapest one for sale (when it is less), and where the price is from and when
+  const lo = pr && !pr.est && pv && pv.lo != null && pv.lo < pr.usd ? pv.lo : null;
+  const from = !pr ? '' : pr.est ? `An estimate from Cardmarket, a card shop in Europe${c.cmx && c.cmx.d ? ', on ' + esc(longDate(c.cmx.d)) : ''}` : c.pd ? `TCGplayer’s going rate on ${esc(longDate(String(c.pd)))}` : '';
+  const sales = safeUrl(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : '';
   let how = '';
   if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
   else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card.`;
@@ -2467,11 +2516,12 @@ function drawModal(c) {
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${ink(TYPEC[ty])}">${esc(ty)}</span>`).join(' ')}</p>
       <p class="small muted" style="margin:0"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(t.name)}: ${esc(rarWhat(c, t))}</p>
       ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
-      <div style="margin-top:14px"><span class="muted small">Market price${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
-        <span class="small muted">${pv && pv.lo != null ? `Cheapest one for sale: ${money(pv.lo)} · ` : ''}${pr && pr.est ? 'estimated from the European Cardmarket price · ' : ''}${c.pd ? 'TCGplayer price from ' + esc(String(c.pd).replace(/\//g, '-')) + (c.via ? ' via ' + esc(c.via) : '') : ''}${safeUrl(c.url) ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : ''}</span></div>
+      <div style="margin-top:14px"><span class="muted small">What it sells for${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
+        ${lo != null ? `<p class="small" style="margin:2px 0 0">Cheapest for sale now: ${wholeMoney(lo)} (often one in worse condition).</p>` : ''}
+        ${from || sales ? `<p class="small muted" style="margin:2px 0 0">${from}${from && sales ? ' · ' : ''}${sales}</p>` : ''}</div>
       <div class="row" style="margin:14px 0 16px">
         ${o ? `<div class="step"><button data-qty="-1" aria-label="One fewer">−</button><span aria-live="polite">${o.q}</span><button data-qty="1" aria-label="One more">＋</button></div><span class="muted">in my binder</span>`
-             : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my collection</button>`}
+             : `<button class="btn go" data-addm="${esc(c.id)}">＋ Add to my binder</button>`}
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
         <a class="btn ghost" href="#trade" data-close data-ttrade="${o ? 'give' : 'get'}:${esc(c.id)}">⇄ ${o ? 'Trade it' : 'Get it in a trade'}</a>
       </div>
@@ -2484,7 +2534,7 @@ function drawModal(c) {
         ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}
         ${libPic(c) && c.tpPic ? `<dt>Picture</dt><dd>TCGplayer’s, from its list of the cards it sells (the card library doesn’t have one yet)</dd>` : ''}</dl>
       ${c.x && o ? printedHTML(c) : ''}
-      ${tr ? `<p class="note" style="margin-top:12px"><b>${tr.word === 'going up' ? '↗ Going up' : tr.word === 'going down' ? '↘ Going down' : '→ About the same'}</b> in Europe: on Cardmarket it sold for about ${euro(tr.a7)} on average this week and ${euro(tr.a30)} over the last month.${tr.small ? ' For a cheap card a few cents either way is normal, so that isn’t a real change.' : ''}</p>` : ''}
+      ${tr ? `<p class="note" style="margin-top:12px"><b>${tr.word === 'going up' ? '↗ Going up' : tr.word === 'going down' ? '↘ Going down' : '→ About the same'} in Europe:</b> ${trendSay(tr)}</p>` : ''}
     </div></div>
     <button class="x" id="mClose" aria-label="Close">✕</button>
     <div class="shutbar"><button class="btn dark" data-shut>Close</button></div></div></div>`;
