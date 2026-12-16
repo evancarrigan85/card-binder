@@ -1,7 +1,7 @@
 {
- "at": "2026-12-16T14:20:42.410Z",
+ "at": "2026-12-16T22:50:43.513Z",
  "correct": {
-  "score": 97.86,
+  "score": 98.15,
   "wrong": 0,
   "parts": {
    "identify": {
@@ -30,30 +30,16 @@
     ]
    },
    "search": {
-    "score": 0.9886,
+    "score": 1,
     "n": 22,
     "wrong": 0,
-    "misses": [
-     {
-      "id": "Pikachu",
-      "s": 0.75,
-      "at": 2,
-      "n": 230
-     }
-    ]
+    "misses": []
    },
    "holdout": {
-    "score": 0.9333,
+    "score": 1,
     "n": 15,
     "wrong": 0,
-    "misses": [
-     {
-      "id": "mr mime",
-      "s": 0,
-      "at": null,
-      "n": 0
-     }
-    ]
+    "misses": []
    },
    "sets": {
     "score": 1,
@@ -85,37 +71,29 @@
   }
  },
  "tasks": {
-  "score": 93.34,
+  "score": 96.33,
   "done": 9,
   "of": 9,
   "tasks": {
    "add-by-number": {
-    "score": 92.5,
+    "score": 100,
     "ok": true,
     "steps": 4,
     "par": 4,
     "big": 1,
-    "shown": 0.25,
+    "shown": 1,
     "small": [],
-    "scrolled": [
-     "search box",
-     "Search",
-     "Add to collection"
-    ]
+    "scrolled": []
    },
    "add-by-words": {
-    "score": 92.5,
+    "score": 100,
     "ok": true,
     "steps": 4,
     "par": 4,
     "big": 1,
-    "shown": 0.25,
+    "shown": 1,
     "small": [],
-    "scrolled": [
-     "search box",
-     "Search",
-     "Add to collection"
-    ]
+    "scrolled": []
    },
    "total-value": {
     "score": 100,
@@ -128,16 +106,14 @@
     "scrolled": []
    },
    "set-to-finish": {
-    "score": 95,
+    "score": 100,
     "ok": true,
     "steps": 2,
     "par": 2,
     "big": 1,
-    "shown": 0.5,
+    "shown": 1,
     "small": [],
-    "scrolled": [
-     "151"
-    ]
+    "scrolled": []
    },
    "undo": {
     "score": 92,
@@ -153,32 +129,28 @@
     ]
    },
    "trade": {
-    "score": 86.7,
+    "score": 88.3,
     "ok": true,
     "steps": 6,
     "par": 4,
     "big": 1,
-    "shown": 0.33,
+    "shown": 0.5,
     "small": [],
     "scrolled": [
      "chandelure",
-     "Trade it",
      "wishlist Mew ex",
      "scroll to the verdict"
     ]
    },
    "shop-check": {
-    "score": 91.4,
+    "score": 96.7,
     "ok": true,
-    "steps": 7,
+    "steps": 6,
     "par": 5,
     "big": 1,
-    "shown": 0.71,
+    "shown": 1,
     "small": [],
-    "scrolled": [
-     "its price",
-     "scroll to the verdict"
-    ]
+    "scrolled": []
    },
    "rarity": {
     "score": 90,
@@ -203,15 +175,15 @@
     "scrolled": []
    }
   },
-  "binderMs": 419
+  "binderMs": 363
  },
  "look": {
-  "score": 99.03,
+  "score": 99.51,
   "scenes": {
    "desktop-binder": {
     "score": 100,
     "aa": 1,
-    "comfy": 0.778,
+    "comfy": 0.786,
     "contrast": 1,
     "font": 1,
     "minFont": 12,
@@ -220,7 +192,7 @@
     "clipped": 0,
     "grade": 3.8,
     "long": 0,
-    "targets": 27,
+    "targets": 28,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -237,7 +209,7 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 4.9,
+    "grade": 3.8,
     "long": 0,
     "targets": 4,
     "why": {
@@ -247,7 +219,7 @@
     }
    },
    "desktop-add": {
-    "score": 96.8,
+    "score": 100,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
@@ -256,8 +228,8 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 7,
-    "long": 2,
+    "grade": 4.1,
+    "long": 0,
     "targets": 11,
     "why": {
      "lowContrast": [],
@@ -266,7 +238,7 @@
     }
    },
    "desktop-search": {
-    "score": 96.8,
+    "score": 100,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
@@ -275,8 +247,8 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 6.4,
-    "long": 2,
+    "grade": 3.4,
+    "long": 0,
     "targets": 72,
     "why": {
      "lowContrast": [],
@@ -294,9 +266,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 6.5,
+    "grade": 4.6,
     "long": 0,
-    "targets": 29,
+    "targets": 30,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -306,16 +278,16 @@
    "desktop-set": {
     "score": 100,
     "aa": 1,
-    "comfy": 0.998,
+    "comfy": 1,
     "contrast": 1,
     "font": 1,
     "minFont": 12,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 2.6,
+    "grade": 4.6,
     "long": 0,
-    "targets": 455,
+    "targets": 431,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -334,7 +306,7 @@
     "clipped": 0,
     "grade": 5.8,
     "long": 0,
-    "targets": 24,
+    "targets": 25,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -353,7 +325,7 @@
     "clipped": 0,
     "grade": 3.2,
     "long": 1,
-    "targets": 41,
+    "targets": 42,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -370,9 +342,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 3.4,
+    "grade": 3.5,
     "long": 0,
-    "targets": 11,
+    "targets": 9,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -380,18 +352,18 @@
     }
    },
    "desktop-trade": {
-    "score": 99.5,
+    "score": 99.4,
     "aa": 1,
     "comfy": 1,
-    "contrast": 0.984,
-    "font": 0.989,
+    "contrast": 0.98,
+    "font": 0.987,
     "minFont": 10.8333,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
     "grade": 2.6,
     "long": 0,
-    "targets": 36,
+    "targets": 37,
     "why": {
      "lowContrast": [
       "small “0 cards” 1.00",
@@ -404,18 +376,18 @@
     }
    },
    "desktop-rarity": {
-    "score": 97.5,
+    "score": 97.7,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
-    "font": 1,
-    "minFont": 13,
+    "font": 0.999,
+    "minFont": 8,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 5.2,
+    "grade": 4.9,
     "long": 2,
-    "targets": 6,
+    "targets": 13,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -423,9 +395,9 @@
     }
    },
    "phone-binder": {
-    "score": 98.2,
+    "score": 98.3,
     "aa": 1,
-    "comfy": 0.824,
+    "comfy": 0.833,
     "contrast": 1,
     "font": 1,
     "minFont": 12,
@@ -435,7 +407,7 @@
     "grade": 3.8,
     "long": 0,
     "same": true,
-    "targets": 17,
+    "targets": 18,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -457,9 +429,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 4.9,
+    "grade": 3.8,
     "long": 0,
-    "targets": 2,
+    "targets": 5,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -468,7 +440,7 @@
     }
    },
    "phone-add": {
-    "score": 96.8,
+    "score": 100,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
@@ -477,8 +449,8 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 7,
-    "long": 2,
+    "grade": 4.1,
+    "long": 0,
     "targets": 11,
     "why": {
      "lowContrast": [],
@@ -488,7 +460,7 @@
     }
    },
    "phone-search": {
-    "score": 96.8,
+    "score": 100,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
@@ -497,8 +469,8 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 6.4,
-    "long": 2,
+    "grade": 3.4,
+    "long": 0,
     "targets": 72,
     "why": {
      "lowContrast": [],
@@ -517,9 +489,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 6.5,
+    "grade": 4.6,
     "long": 0,
-    "targets": 29,
+    "targets": 30,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -530,23 +502,21 @@
    "phone-set": {
     "score": 100,
     "aa": 1,
-    "comfy": 0.998,
+    "comfy": 1,
     "contrast": 1,
     "font": 1,
     "minFont": 12,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 2.6,
+    "grade": 4.6,
     "long": 0,
-    "targets": 455,
+    "targets": 431,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
      "overlapping": [],
-     "under44": [
-      "summary “How rare is each kind of” 329×25"
-     ]
+     "under44": []
     }
    },
    "phone-value": {
@@ -562,7 +532,7 @@
     "grade": 5.8,
     "long": 0,
     "same": true,
-    "targets": 24,
+    "targets": 25,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -583,7 +553,7 @@
     "grade": 3.2,
     "long": 1,
     "same": true,
-    "targets": 41,
+    "targets": 42,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -601,9 +571,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 3.4,
+    "grade": 3.5,
     "long": 0,
-    "targets": 11,
+    "targets": 9,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -612,18 +582,18 @@
     }
    },
    "phone-trade": {
-    "score": 99.5,
+    "score": 99.4,
     "aa": 1,
     "comfy": 1,
-    "contrast": 0.983,
-    "font": 0.989,
+    "contrast": 0.98,
+    "font": 0.987,
     "minFont": 10.8333,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
     "grade": 2.6,
     "long": 0,
-    "targets": 36,
+    "targets": 37,
     "why": {
      "lowContrast": [
       "small “0 cards” 1.00",
@@ -637,19 +607,19 @@
     }
    },
    "phone-rarity": {
-    "score": 97.5,
+    "score": 97.7,
     "aa": 1,
     "comfy": 1,
     "contrast": 1,
-    "font": 1,
-    "minFont": 13,
+    "font": 0.999,
+    "minFont": 8,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 5.2,
+    "grade": 4.9,
     "long": 2,
     "same": true,
-    "targets": 6,
+    "targets": 13,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -658,9 +628,9 @@
     }
    },
    "phone-dark-binder": {
-    "score": 98.2,
+    "score": 98.3,
     "aa": 1,
-    "comfy": 0.824,
+    "comfy": 0.833,
     "contrast": 1,
     "font": 1,
     "minFont": 12,
@@ -669,7 +639,7 @@
     "clipped": 0,
     "grade": 3.8,
     "long": 0,
-    "targets": 17,
+    "targets": 18,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -691,9 +661,9 @@
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 4.9,
+    "grade": 3.8,
     "long": 0,
-    "targets": 2,
+    "targets": 5,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -704,25 +674,21 @@
    "phone-dark-set": {
     "score": 100,
     "aa": 1,
-    "comfy": 0.998,
-    "contrast": 0.999,
+    "comfy": 1,
+    "contrast": 1,
     "font": 1,
     "minFont": 12,
     "overflow": 0,
     "overlaps": 0,
     "clipped": 0,
-    "grade": 2.6,
+    "grade": 4.6,
     "long": 0,
-    "targets": 455,
+    "targets": 431,
     "why": {
-     "lowContrast": [
-      ".have “you have it!” 2.87"
-     ],
+     "lowContrast": [],
      "smallTargets": [],
      "overlapping": [],
-     "under44": [
-      "summary “How rare is each kind of” 329×25"
-     ]
+     "under44": []
     }
    },
    "phone-dark-value": {
@@ -737,7 +703,7 @@
     "clipped": 0,
     "grade": 5.8,
     "long": 0,
-    "targets": 24,
+    "targets": 25,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -757,7 +723,7 @@
     "clipped": 0,
     "grade": 3.2,
     "long": 1,
-    "targets": 41,
+    "targets": 42,
     "why": {
      "lowContrast": [],
      "smallTargets": [],
@@ -768,121 +734,19 @@
   }
  },
  "share": {
-  "score": 83.62,
+  "score": 98.18,
   "q": {
-   "purpose": 80,
-   "polish": 98.1,
-   "elegance": 68.7,
-   "insight": 90,
-   "taste": 81.3
+   "purpose": 100,
+   "polish": 100,
+   "elegance": 93.8,
+   "insight": 100,
+   "taste": 97.1
   },
   "gaps": [
    {
-    "q": "purpose",
-    "dev": "phone",
-    "what": "the first screen shows what a binder looks like, or offers a look at one, before any typing",
-    "cost": 9.09
-   },
-   {
-    "q": "purpose",
-    "dev": "laptop",
-    "what": "the first screen shows what a binder looks like, or offers a look at one, before any typing",
-    "cost": 9.09
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "the fine print under every screen is short (113 words)",
-    "cost": 5.1
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "the fine print under every screen is short (113 words)",
-    "cost": 5.1
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "the first card: added in 4 steps (fewest 4), 2 of them in view (scrolled to: the search box, a card’s Add)",
-    "cost": 2.78
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "the first card: added in 4 steps (fewest 4), 2 of them in view (scrolled to: the search box, a card’s Add)",
-    "cost": 2.78
-   },
-   {
-    "q": "insight",
-    "dev": "phone",
-    "what": "hers-sets: how much of each set she has is off the screen (at 1174 px)",
-    "cost": 2.5
-   },
-   {
-    "q": "insight",
-    "dev": "phone",
-    "what": "hers-trade: the trade’s verdict, the moment she picks is off the screen (at -2387 px)",
-    "cost": 2.5
-   },
-   {
-    "q": "insight",
-    "dev": "phone",
-    "what": "hers-product: whether the shop’s price is good, as she types it is off the screen (at 939 px)",
-    "cost": 2.5
-   },
-   {
-    "q": "insight",
-    "dev": "laptop",
-    "what": "hers-sets: how much of each set she has is off the screen (at 801 px)",
-    "cost": 2.5
-   },
-   {
-    "q": "polish",
-    "dev": "both",
-    "what": "names typed the plain way find their card (2 of 5; not: mr mime, porygon z, farfetchd)",
-    "cost": 1.22
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "new-add: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-card: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-sets: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
     "q": "elegance",
     "dev": "phone",
     "what": "hers-set: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-product: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "new-add: what it’s for is on the first screen",
-    "cost": 0.98
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "hers-sets: what it’s for is on the first screen",
     "cost": 0.98
    },
    {
@@ -892,376 +756,106 @@
     "cost": 0.98
    },
    {
-    "q": "purpose",
-    "dev": "phone",
-    "what": "new-add, empty, shows how to start on its first screen",
-    "cost": 0.91
-   },
-   {
-    "q": "purpose",
-    "dev": "laptop",
-    "what": "new-add, empty, shows how to start on its first screen",
-    "cost": 0.91
-   },
-   {
     "q": "elegance",
     "dev": "phone",
-    "what": "new-add: few words before what it’s for (236)",
-    "cost": 0.65
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-set: few words before what it’s for (591)",
+    "what": "hers-set: few words before what it’s for (159)",
     "cost": 0.65
    },
    {
     "q": "elegance",
     "dev": "laptop",
-    "what": "new-add: few words before what it’s for (236)",
+    "what": "hers-set: few words before what it’s for (159)",
     "cost": 0.65
    },
    {
     "q": "elegance",
-    "dev": "laptop",
-    "what": "hers-set: few words before what it’s for (591)",
-    "cost": 0.65
-   },
-   {
-    "q": "taste",
     "dev": "phone",
-    "what": "new-home: little fine print (75% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "new-sets: little fine print (61% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "new-value: little fine print (45% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "new-rarity: little fine print (77% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "first-card: little fine print (80% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-binder: little fine print (74% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-rarity: little fine print (77% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-home: little fine print (74% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-sets: little fine print (60% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-value: little fine print (45% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "first-card: little fine print (79% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-binder: little fine print (74% of its letters under 14 px)",
-    "cost": 0.59
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-set: little fine print (44% of its letters under 14 px)",
-    "cost": 0.58
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-set: little fine print (44% of its letters under 14 px)",
-    "cost": 0.57
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-trade: few words before what it’s for (133)",
-    "cost": 0.55
+    "what": "hers-trade: few words before what it’s for (145)",
+    "cost": 0.62
    },
    {
     "q": "elegance",
     "dev": "laptop",
-    "what": "hers-trade: few words before what it’s for (133)",
-    "cost": 0.55
+    "what": "hers-trade: few words before what it’s for (145)",
+    "cost": 0.62
+   },
+   {
+    "q": "taste",
+    "dev": "phone",
+    "what": "hers-set: little fine print (49% of its letters under 14 px)",
+    "cost": 0.59
    },
    {
     "q": "taste",
     "dev": "laptop",
-    "what": "first-card: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.55
+    "what": "hers-set: little fine print (49% of its letters under 14 px)",
+    "cost": 0.59
+   },
+   {
+    "q": "elegance",
+    "dev": "phone",
+    "what": "new-trade: few words before what it’s for (96)",
+    "cost": 0.32
+   },
+   {
+    "q": "elegance",
+    "dev": "laptop",
+    "what": "new-trade: few words before what it’s for (96)",
+    "cost": 0.32
+   },
+   {
+    "q": "taste",
+    "dev": "phone",
+    "what": "hers-set: a small palette for words (6 colours)",
+    "cost": 0.29
+   },
+   {
+    "q": "taste",
+    "dev": "laptop",
+    "what": "hers-set: a small palette for words (6 colours)",
+    "cost": 0.29
    },
    {
     "q": "taste",
     "dev": "laptop",
     "what": "hers-binder: lines a comfortable length (p “No backup yet. Your binder i”: 93 letters a line)",
-    "cost": 0.55
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-product: little fine print (41% of its letters under 14 px)",
-    "cost": 0.51
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-product: little fine print (41% of its letters under 14 px)",
-    "cost": 0.51
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "new-trade: little fine print (40% of its letters under 14 px)",
-    "cost": 0.49
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-trade: little fine print (40% of its letters under 14 px)",
-    "cost": 0.49
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-home: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.48
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-trade: lines a comfortable length (li “These prices are for cards i”: 138 letters a line)",
-    "cost": 0.46
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-product: lines a comfortable length (p “Its going rate on the 1st an”: 104 letters a line)",
-    "cost": 0.44
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-trade: lines a comfortable length (li “These prices are for cards i”: 138 letters a line)",
-    "cost": 0.43
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-sets: little fine print (36% of its letters under 14 px)",
-    "cost": 0.41
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-sets: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.41
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-sets: little fine print (36% of its letters under 14 px)",
-    "cost": 0.41
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-sets: few words before what it’s for (108)",
-    "cost": 0.39
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "hers-sets: few words before what it’s for (108)",
-    "cost": 0.39
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-sets: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.39
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-rarity: lines a comfortable length (p “A booster pack from the newe”: 168 letters a line)",
-    "cost": 0.38
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-rarity: lines a comfortable length (p “A booster pack from the newe”: 168 letters a line)",
-    "cost": 0.38
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "new-add: little fine print (34% of its letters under 14 px)",
-    "cost": 0.37
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-add: little fine print (34% of its letters under 14 px)",
-    "cost": 0.37
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-shop: lines a comfortable length (p “What their packs and boxes g”: 113 letters a line)",
-    "cost": 0.34
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-set: lines a comfortable length (p “Part of the Scarlet & Violet”: 123 letters a line)",
-    "cost": 0.34
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-shop: lines a comfortable length (p “What their packs and boxes g”: 113 letters a line)",
-    "cost": 0.34
-   },
-   {
-    "q": "polish",
-    "dev": "phone",
-    "what": "new-shop: no box’s hint cut off (“What did you see? Try “Phantas…”)",
-    "cost": 0.32
-   },
-   {
-    "q": "polish",
-    "dev": "phone",
-    "what": "hers-shop: no box’s hint cut off (“What did you see? Try “Phantas…”)",
-    "cost": 0.32
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "new-trade: few words before what it’s for (96)",
-    "cost": 0.32
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "new-trade: few words before what it’s for (96)",
-    "cost": 0.32
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-card: few words before what it’s for (95)",
-    "cost": 0.31
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "hers-card: few words before what it’s for (95)",
-    "cost": 0.31
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-value: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.31
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-add: lines a comfortable length (p “Lay up to nine cards face up”: 161 letters a line)",
-    "cost": 0.28
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "new-sets: few words before what it’s for (77)",
     "cost": 0.2
    },
    {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "new-sets: few words before what it’s for (77)",
-    "cost": 0.2
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-product: few words before what it’s for (75)",
-    "cost": 0.19
-   },
-   {
-    "q": "elegance",
-    "dev": "laptop",
-    "what": "hers-product: few words before what it’s for (75)",
-    "cost": 0.19
-   },
-   {
     "q": "taste",
-    "dev": "phone",
-    "what": "hers-trade: little fine print (24% of its letters under 14 px)",
+    "dev": "laptop",
+    "what": "hers-binder: little fine print (23% of its letters under 14 px)",
     "cost": 0.17
    },
    {
     "q": "taste",
-    "dev": "laptop",
-    "what": "hers-value: lines a comfortable length (footer “Card facts, pictures and pri”: 107 letters a line)",
-    "cost": 0.17
+    "dev": "phone",
+    "what": "first-card: a small palette for words (5 colours)",
+    "cost": 0.15
    },
    {
     "q": "taste",
     "dev": "laptop",
-    "what": "hers-trade: little fine print (23% of its letters under 14 px)",
-    "cost": 0.17
+    "what": "first-card: a small palette for words (5 colours)",
+    "cost": 0.15
+   },
+   {
+    "q": "taste",
+    "dev": "laptop",
+    "what": "hers-product: lines a comfortable length (p “About CA$130 less than it se”: 140 letters a line)",
+    "cost": 0.13
    },
    {
     "q": "elegance",
     "dev": "phone",
-    "what": "new-trade, empty, is short (1.85 screens tall)",
-    "cost": 0.16
+    "what": "new-sets: few words before what it’s for (65)",
+    "cost": 0.12
    },
    {
     "q": "elegance",
-    "dev": "phone",
-    "what": "new-add, empty, is short (1.81 screens tall)",
-    "cost": 0.14
+    "dev": "laptop",
+    "what": "new-sets: few words before what it’s for (65)",
+    "cost": 0.12
    },
    {
     "q": "elegance",
@@ -1278,13 +872,7 @@
    {
     "q": "elegance",
     "dev": "phone",
-    "what": "new-value, empty, is short (1.71 screens tall)",
-    "cost": 0.09
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-value: little fine print (20% of its letters under 14 px)",
+    "what": "new-trade, empty, is short (1.7 screens tall)",
     "cost": 0.09
    },
    {
@@ -1302,13 +890,25 @@
    {
     "q": "taste",
     "dev": "laptop",
-    "what": "hers-value: little fine print (20% of its letters under 14 px)",
-    "cost": 0.09
+    "what": "new-shop: lines a comfortable length (li “Opening packs is for fun. Mo”: 96 letters a line)",
+    "cost": 0.08
+   },
+   {
+    "q": "taste",
+    "dev": "laptop",
+    "what": "hers-shop: lines a comfortable length (li “Opening packs is for fun. Mo”: 96 letters a line)",
+    "cost": 0.08
    },
    {
     "q": "elegance",
     "dev": "phone",
     "what": "new-value: few words before what it’s for (57)",
+    "cost": 0.07
+   },
+   {
+    "q": "taste",
+    "dev": "phone",
+    "what": "new-home: plain words (school grade 7.6)",
     "cost": 0.07
    },
    {
@@ -1318,64 +918,28 @@
     "cost": 0.07
    },
    {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "new-rarity: few words before what it’s for (54)",
-    "cost": 0.06
-   },
-   {
-    "q": "elegance",
-    "dev": "phone",
-    "what": "hers-rarity: few words before what it’s for (54)",
-    "cost": 0.06
-   },
-   {
-    "q": "elegance",
+    "q": "taste",
     "dev": "laptop",
-    "what": "new-rarity: few words before what it’s for (54)",
+    "what": "new-home: plain words (school grade 7.6)",
+    "cost": 0.07
+   },
+   {
+    "q": "elegance",
+    "dev": "phone",
+    "what": "hers-sets: few words before what it’s for (54)",
     "cost": 0.06
    },
    {
     "q": "elegance",
     "dev": "laptop",
-    "what": "hers-rarity: few words before what it’s for (54)",
+    "what": "hers-sets: few words before what it’s for (54)",
     "cost": 0.06
    },
    {
-    "q": "taste",
+    "q": "elegance",
     "dev": "phone",
-    "what": "new-shop: little fine print (16% of its letters under 14 px)",
+    "what": "new-value, empty, is short (1.56 screens tall)",
     "cost": 0.03
-   },
-   {
-    "q": "taste",
-    "dev": "phone",
-    "what": "hers-shop: little fine print (16% of its letters under 14 px)",
-    "cost": 0.03
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-rarity: little fine print (17% of its letters under 14 px)",
-    "cost": 0.03
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-rarity: little fine print (16% of its letters under 14 px)",
-    "cost": 0.03
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "new-shop: little fine print (16% of its letters under 14 px)",
-    "cost": 0.02
-   },
-   {
-    "q": "taste",
-    "dev": "laptop",
-    "what": "hers-shop: little fine print (16% of its letters under 14 px)",
-    "cost": 0.02
    },
    {
     "q": "polish",
@@ -1384,9 +948,9 @@
     "cost": 0.01
    },
    {
-    "q": "elegance",
+    "q": "polish",
     "dev": "phone",
-    "what": "hers-binder: few words before what it’s for (46)",
+    "what": "hers-trade: text contrast (WCAG AA) (small “1 card” 1.00)",
     "cost": 0.01
    },
    {
@@ -1399,6 +963,12 @@
     "q": "polish",
     "dev": "laptop",
     "what": "new-trade: text contrast (WCAG AA) (small “0 cards” 1.00)",
+    "cost": 0.01
+   },
+   {
+    "q": "polish",
+    "dev": "laptop",
+    "what": "hers-trade: text contrast (WCAG AA) (small “1 card” 1.00)",
     "cost": 0.01
    },
    {
@@ -1412,27 +982,15 @@
     "dev": "laptop",
     "what": "hers-value: few words before what it’s for (47)",
     "cost": 0.01
-   },
-   {
-    "q": "polish",
-    "dev": "phone",
-    "what": "hers-trade: text contrast (WCAG AA) (small “1 card” 1.00)",
-    "cost": 0
-   },
-   {
-    "q": "polish",
-    "dev": "laptop",
-    "what": "hers-trade: text contrast (WCAG AA) (small “1 card” 1.00)",
-    "cost": 0
    }
   ],
   "checks": 631,
   "names": [
    {
     "q": "mr mime",
-    "s": 0,
-    "at": null,
-    "n": 0
+    "s": 1,
+    "at": 1,
+    "n": 36
    },
    {
     "q": "ho oh",
@@ -1442,18 +1000,80 @@
    },
    {
     "q": "porygon z",
-    "s": 0.75,
-    "at": 2,
+    "s": 1,
+    "at": 1,
     "n": 17
    },
    {
     "q": "farfetchd",
-    "s": 0,
-    "at": null,
-    "n": 0
+    "s": 1,
+    "at": 1,
+    "n": 20
    },
    {
     "q": "type null",
+    "s": 1,
+    "at": 1,
+    "n": 6
+   }
+  ],
+  "held": [
+   {
+    "q": "mime jr",
+    "s": 1,
+    "at": 1,
+    "n": 6
+   },
+   {
+    "q": "jangmo o",
+    "s": 1,
+    "at": 1,
+    "n": 8
+   },
+   {
+    "q": "kommo o",
+    "s": 1,
+    "at": 1,
+    "n": 11
+   },
+   {
+    "q": "chi yu",
+    "s": 1,
+    "at": 1,
+    "n": 9
+   },
+   {
+    "q": "ting lu",
+    "s": 1,
+    "at": 1,
+    "n": 7
+   },
+   {
+    "q": "wo chien",
+    "s": 1,
+    "at": 1,
+    "n": 6
+   },
+   {
+    "q": "chien pao",
+    "s": 1,
+    "at": 1,
+    "n": 10
+   },
+   {
+    "q": "flabebe",
+    "s": 1,
+    "at": 1,
+    "n": 11
+   },
+   {
+    "q": "mr rime",
+    "s": 0.75,
+    "at": 2,
+    "n": 6
+   },
+   {
+    "q": "sirfetchd",
     "s": 1,
     "at": 1,
     "n": 6
@@ -1463,73 +1083,67 @@
    "phone": {
     "ok": true,
     "steps": 4,
-    "scrolled": [
-     "the search box",
-     "a card’s Add"
-    ]
+    "scrolled": []
    },
    "laptop": {
     "ok": true,
     "steps": 4,
-    "scrolled": [
-     "the search box",
-     "a card’s Add"
-    ]
+    "scrolled": []
    }
   },
   "screens": {
    "phone-new-home": {
-    "look": 100,
+    "look": 97,
     "screens": 1,
-    "before": 32,
+    "before": 34,
     "main": true
    },
    "phone-new-add": {
-    "look": 96.8,
-    "screens": 1.81,
-    "before": 236,
-    "main": false
+    "look": 100,
+    "screens": 1.08,
+    "before": 27,
+    "main": true
    },
    "phone-new-sets": {
     "look": 100,
-    "screens": 1.04,
-    "before": 77,
+    "screens": 1,
+    "before": 65,
     "main": true
    },
    "phone-new-value": {
     "look": 100,
-    "screens": 1.71,
+    "screens": 1.56,
     "before": 57,
     "main": true
    },
    "phone-new-shop": {
     "look": 98.7,
-    "screens": 5.84,
+    "screens": 5.69,
     "before": 59,
     "main": true
    },
    "phone-new-trade": {
-    "look": 99.3,
-    "screens": 1.85,
+    "look": 99,
+    "screens": 1.7,
     "before": 96,
     "main": true
    },
    "phone-new-rarity": {
-    "look": 97.5,
-    "screens": 9.35,
-    "before": 54,
+    "look": 97.7,
+    "screens": 10.29,
+    "before": 40,
     "main": true
    },
    "phone-first-card": {
-    "look": 99.1,
-    "screens": 1.46,
-    "before": 24,
+    "look": 99.2,
+    "screens": 1.31,
+    "before": 23,
     "main": true
    },
    "phone-hers-binder": {
-    "look": 98.2,
-    "screens": 1.74,
-    "before": 46,
+    "look": 98.3,
+    "screens": 1.58,
+    "before": 45,
     "main": true,
     "answers": [
      "what the binder is worth: in view"
@@ -1537,9 +1151,9 @@
    },
    "phone-hers-card": {
     "look": 100,
-    "screens": 1.74,
-    "before": 95,
-    "main": false,
+    "screens": 1.58,
+    "before": 40,
+    "main": true,
     "answers": [
      "what the card is worth: in view",
      "how rare it is, in words: in view"
@@ -1547,17 +1161,17 @@
    },
    "phone-hers-sets": {
     "look": 100,
-    "screens": 4.3,
-    "before": 108,
-    "main": false,
+    "screens": 4.49,
+    "before": 54,
+    "main": true,
     "answers": [
-     "how much of each set she has: off screen"
+     "how much of each set she has: in view"
     ]
    },
    "phone-hers-set": {
     "look": 100,
-    "screens": 52.32,
-    "before": 591,
+    "screens": 47.92,
+    "before": 159,
     "main": false,
     "answers": [
      "how many are missing: in view",
@@ -1566,7 +1180,7 @@
    },
    "phone-hers-value": {
     "look": 100,
-    "screens": 5.25,
+    "screens": 5.04,
     "before": 47,
     "main": true,
     "answers": [
@@ -1575,17 +1189,17 @@
     ]
    },
    "phone-hers-trade": {
-    "look": 98.5,
-    "screens": 5.13,
-    "before": 133,
+    "look": 98.6,
+    "screens": 5.14,
+    "before": 145,
     "main": true,
     "answers": [
-     "the trade’s verdict, the moment she picks: off screen"
+     "the trade’s verdict, the moment she picks: in view"
     ]
    },
    "phone-hers-shop": {
     "look": 98.7,
-    "screens": 5.84,
+    "screens": 5.69,
     "before": 59,
     "main": true,
     "answers": [
@@ -1594,73 +1208,73 @@
    },
    "phone-hers-product": {
     "look": 100,
-    "screens": 2.39,
-    "before": 75,
-    "main": false,
+    "screens": 2.1,
+    "before": 34,
+    "main": true,
     "answers": [
-     "whether the shop’s price is good, as she types it: off screen"
+     "whether the shop’s price is good, as she types it: in view"
     ]
    },
    "phone-hers-rarity": {
-    "look": 97.5,
-    "screens": 9.66,
-    "before": 54,
+    "look": 97.7,
+    "screens": 10.86,
+    "before": 40,
     "main": true,
     "answers": [
      "what each rarity symbol means: in view"
     ]
    },
    "laptop-new-home": {
-    "look": 100,
+    "look": 97,
     "screens": 1,
-    "before": 32,
+    "before": 34,
     "main": true
    },
    "laptop-new-add": {
-    "look": 96.8,
-    "screens": 1.37,
-    "before": 236,
-    "main": false
+    "look": 100,
+    "screens": 1,
+    "before": 27,
+    "main": true
    },
    "laptop-new-sets": {
     "look": 100,
     "screens": 1,
-    "before": 77,
+    "before": 65,
     "main": true
    },
    "laptop-new-value": {
     "look": 100,
-    "screens": 1.25,
+    "screens": 1.27,
     "before": 57,
     "main": true
    },
    "laptop-new-shop": {
     "look": 98.7,
-    "screens": 2.93,
+    "screens": 3,
     "before": 59,
     "main": true
    },
    "laptop-new-trade": {
-    "look": 99.3,
-    "screens": 1.34,
+    "look": 99,
+    "screens": 1.47,
     "before": 96,
     "main": true
    },
    "laptop-new-rarity": {
-    "look": 97.5,
-    "screens": 4.33,
-    "before": 54,
+    "look": 97.7,
+    "screens": 4.56,
+    "before": 40,
     "main": true
    },
    "laptop-first-card": {
     "look": 100,
-    "screens": 1.73,
+    "screens": 1.74,
     "before": 25,
     "main": true
    },
    "laptop-hers-binder": {
     "look": 100,
-    "screens": 1.94,
+    "screens": 1.95,
     "before": 47,
     "main": true,
     "answers": [
@@ -1669,8 +1283,8 @@
    },
    "laptop-hers-card": {
     "look": 100,
-    "screens": 1.94,
-    "before": 95,
+    "screens": 1.95,
+    "before": 40,
     "main": true,
     "answers": [
      "what the card is worth: in view",
@@ -1679,17 +1293,17 @@
    },
    "laptop-hers-sets": {
     "look": 100,
-    "screens": 2.08,
-    "before": 108,
-    "main": false,
+    "screens": 2.2,
+    "before": 54,
+    "main": true,
     "answers": [
-     "how much of each set she has: off screen"
+     "how much of each set she has: in view"
     ]
    },
    "laptop-hers-set": {
     "look": 100,
-    "screens": 16.89,
-    "before": 591,
+    "screens": 14.99,
+    "before": 159,
     "main": false,
     "answers": [
      "how many are missing: in view",
@@ -1698,7 +1312,7 @@
    },
    "laptop-hers-value": {
     "look": 100,
-    "screens": 3.48,
+    "screens": 3.43,
     "before": 47,
     "main": true,
     "answers": [
@@ -1708,8 +1322,8 @@
    },
    "laptop-hers-trade": {
     "look": 99.5,
-    "screens": 2.95,
-    "before": 133,
+    "screens": 3.21,
+    "before": 145,
     "main": true,
     "answers": [
      "the trade’s verdict, the moment she picks: in view"
@@ -1717,7 +1331,7 @@
    },
    "laptop-hers-shop": {
     "look": 98.7,
-    "screens": 2.93,
+    "screens": 3,
     "before": 59,
     "main": true,
     "answers": [
@@ -1726,17 +1340,17 @@
    },
    "laptop-hers-product": {
     "look": 100,
-    "screens": 1.86,
-    "before": 75,
+    "screens": 1.85,
+    "before": 34,
     "main": true,
     "answers": [
      "whether the shop’s price is good, as she types it: in view"
     ]
    },
    "laptop-hers-rarity": {
-    "look": 97.5,
-    "screens": 4.33,
-    "before": 54,
+    "look": 97.7,
+    "screens": 4.62,
+    "before": 40,
     "main": true,
     "answers": [
      "what each rarity symbol means: in view"
@@ -1744,5 +1358,9 @@
    }
   }
  },
- "total": 97.14
+ "checks": {
+  "passed": 479,
+  "failed": 0
+ },
+ "total": 98.17
 }

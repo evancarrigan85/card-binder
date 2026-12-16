@@ -82,10 +82,11 @@ whether she likes it: the photographs are the real test, and every round looks t
 
 ## History
 
-| Run | Total | Look | Correctness | Tasks |
-|---|---|---|---|---|
-| Baseline: the page as on main, 16 Dec 2026 | 83.08 | 97.14 | 77.82 (1 wrong) | 71.83 (7 of 9) |
-| Round 1, 16 Dec 2026 | 97.14 | 99.03 | 97.86 (0 wrong) | 93.34 (9 of 9) |
+| Run | Total | Look | Correctness | Tasks | Ready to share |
+|---|---|---|---|---|---|
+| Baseline: the page as on main, 16 Dec 2026 | 83.08 | 97.14 | 77.82 (1 wrong) | 71.83 (7 of 9) | |
+| Round 1, 16 Dec 2026 | 97.14 | 99.03 | 97.86 (0 wrong) | 93.34 (9 of 9) | 83.62 |
+| Round 2 (ready to share), 16 Dec 2026 | 98.17 | 99.51 | 98.15 (0 wrong) | 96.33 (9 of 9) | 98.18 |
 
 Round 1 fixed what the baseline found: a search that forgives how she types (a set's name before or after the
 Pokémon's, a number after it, the name's spaces and dashes, a letter or two wrong, and says what it did: search 30.7 →
@@ -98,16 +99,32 @@ reminder (1.06:1) and its "Have" badges; rarity and type colours as words at 4.5
 badge; a pressed price band's count; and things to tap at 44 px on a phone (the narrowest tabs, the My cards / In the
 shops switch, the key's box, Undo).
 
-What is left, by the evals: the Add page puts the photo reader first, so on a phone the search box, its button and the
-cards found are below the screen (tasks: 3 of 4 steps scrolled to); the card view puts its picture first, so ＋ / − and
-"Trade it" are below it; the trade's verdict is at the top while the cards to tap are at the bottom; "mr mime" (a
-two-letter word first) finds nothing; two readings with a misread code or a promo's number are offered as one choice
-rather than picked; a Japanese reading with no set code finds nothing.
+The ready-to-share eval was added after round 1 and scored it at 83.62 (purpose 80, polish 98.1, elegance 68.7,
+insight 90, taste 81.3). Round 2 climbed it to 98.18 (purpose 100, polish 100, elegance 93.8, insight 100, taste 97.1):
+the empty binder says what it is for, shows three cards and offers a sample binder to look around; Add puts the search
+first; a card gives one price to go by, the cheapest for sale and the trend in words, with ＋ / − and "Trade it" before
+its facts; a set's value, shops and rarity panels are folded under a one-line headline, so her cards come first; the
+trade says "About even", "a bit more" or, in amber, "Not fair to your friend" / "Not fair to you", with how to even it
+out and a grown-up for a big trade; Value shows what share of the binder her top card is, a typical card, and that rare
+is not the same as valuable from her own cards; the rarity guide shows the mark printed on her cards in its real ink and
+counts hers, one tap from the binder; the Sets list leads with the sets she has most cards from; charts and bars share
+one data colour that reads in dark mode; the words say "binder" and name buttons as they read. Ten names never tried
+while the search was changed are held out and reported, not counted: 8 of 10 came first, "flabebe" found nothing (the é
+was dropped, not read as e; now fixed, 9 of 10) and "mr rime" lists the V card before the plain one (left as found).
+
+What is left, by the evals: a set's page still has about 160 words (its About and the counts) before her cards, and half
+its letters are fine print; the trade has about 145 words before the cards to tap (96 on a new trade); two readings
+with a misread code or a promo's number are offered as one choice rather than picked; a Japanese reading with no set
+code finds nothing. Not done on purpose: the currency and backup settings stay on the Value page, the sticky Close bar
+stays (an easy close was asked for), and the four button styles were not merged into fewer.
 
 Two faults in the evals themselves turned up while scoring round 1, and both were fixed before its scores were saved:
 the look eval read a scene while prices were still filling in, so "the same page twice" could differ by timing (it now
 waits for a scene's words to stop changing; the old page, re-scored with it, came out the same, 83.08); and the
 add-by-words task could read the Add page before the search had answered (it now waits for the answer; on the old page
-it still fails, as it should). `history.jsonl` keeps every run, the faulty ones too.
+it still fails, as it should). `history.jsonl` keeps every run, the faulty ones too. In round 2 one more turned up: the look and share
+evals counted a fold's summary inside a closed fold as on the screen, and so as on top of what lay where it would be; a
+fold's contents now count as hidden unless they are its own summary. Round 2's run was saved from a whole run that found
+nothing worse; it had been run without `--update`, so its history line was marked saved afterwards, as `--update` would have.
 
 See `history.jsonl` for every run.

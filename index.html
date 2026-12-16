@@ -2323,7 +2323,7 @@ V.rarity = () => {
   // how many of her cards are at each level: a tap opens the binder showing just those (the listener below)
   const count = k => !all.length ? '' : lv[k] ? `<a class="mine" href="#binder" data-rtier="${k}">In your binder: ${lv[k]}</a>` : '<p class="mine muted">In your binder: none</p>';
   return `<h2>What the rarity symbols mean</h2>
-  <p class="lead">Every card has a small symbol printed by its number that shows how rare it is. This binder sorts them into six levels, each with its own colour and mark, as on your cards here.</p>
+  <p class="lead">Every card has a small symbol printed by its number that shows how rare it is. This binder sorts them into six levels, plus promos, each with its own colour and mark, as on your cards here.</p>
   <div class="ladder">${[1, 2, 3, 4, 5, 6, 0].map(k => { const t = TIERS[k];
     return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
       <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
