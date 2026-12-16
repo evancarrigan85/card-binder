@@ -150,7 +150,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 /* a piece of card, so the symbol is in its own ink in light and dark mode */
 .pr{display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:40px;padding:0 8px;border-radius:6px;background:#fbf9f4;border:1px solid #d8d2c2;color:#1d2327;font:600 24px/1 Fredoka,sans-serif;letter-spacing:1px}
 .pr svg{display:block}
-.rung .mine{margin-top:auto;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800}
+.ladder .rung .mine{margin-top:auto;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800}
+.panel.pack p{max-width:68ch} /* lines a comfortable length on a wide screen */
 @media(max-width:560px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.ladder .rung:last-child:nth-child(odd){grid-column:1/-1}} /* a phone: two by two, the last one across */
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -2261,7 +2262,7 @@ V.rarity = () => {
     return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
       <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
       <p class="small muted">${t.what}</p>${t.old ? `<p class="small muted">${t.old}</p>` : ''}${count(k)}</div>`; }).join('')}</div>
-  <div class="panel"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
   <p class="small">Rarer cards are harder to pull, but rare doesn’t always mean valuable: the <a href="#value">Value</a> page shows what yours sell for.</p>
   <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
   <h3 style="margin-top:26px">Every rarity, explained</h3>
