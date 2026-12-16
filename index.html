@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Card Binder</title>
-<meta name="description" content="Log a Pokémon card collection, see what each rarity means, what the cards are worth and how close each set is to complete.">
+<meta name="description" content="Keep your Pokémon cards in a binder: see what each rarity means, what the cards are worth and how close each set is to complete.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +18,8 @@
  --cover:light-dark(#0e5a63,#0b3c42);--cover2:light-dark(#0a464d,#072b30);
  --bg:light-dark(#f4f1ea,#121619);--page:light-dark(#fffdf8,#1b2125);--ink:light-dark(#1d2327,#eef1f2);
  --mute:light-dark(#5d676d,#a3adb2);--line:light-dark(#e3ddd0,#2c353a);--sleeve:light-dark(#ece7dc,#232b30);
- --sun:#ffc93c;--sunInk:#3b2a00;--good:light-dark(#1d7f4e,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+ --sun:#ffc93c;--sunInk:#3b2a00;--good:light-dark(#1d7f4e,#5fd39a);--bad:light-dark(#b3261e,#ff8a80);
+ --data:light-dark(#0e5a63,#5ec2cc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -67,6 +68,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}
 .filters>summary{display:none}.filters[open]>summary{color:var(--mute)}
 @media(max-width:820px){.filters>summary{display:flex;align-items:center;min-height:44px;font-weight:800;cursor:pointer;margin-bottom:8px}}
+.filters>summary{list-style:none}.filters>summary::-webkit-details-marker{display:none}.filters>summary::before{content:'▸';display:inline-block;width:1.1em;color:var(--mute)}.filters[open]>summary::before{content:'▾'}
 .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
 @media(max-width:820px){.binder{grid-template-columns:1fr;padding:8px}.leaf:first-child,.leaf:last-child{border-radius:12px;border-right:0}.leaf+.leaf{display:none}}
 /* grids of cards */
@@ -122,7 +124,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .bars{display:grid;gap:8px;margin-top:12px}
 .bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar .t{height:18px;background:var(--sleeve);border-radius:9px;overflow:hidden}
-.bar .t i{display:block;height:100%;border-radius:9px;background:var(--cover)}
+.bar .t i{display:block;height:100%;border-radius:9px;background:var(--data)}
 .bar .v{font-weight:800;white-space:nowrap;text-align:right}
 .top10{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .top10 li button{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:4px;text-align:left;border-radius:10px}
@@ -132,10 +134,20 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .fig{position:relative;height:200px;margin-top:10px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
 /* sets */
 .setlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
-.setcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;text-decoration:none;background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px}
-.setcard>img,.setcard>span:first-child{width:28px;height:28px;object-fit:contain;grid-row:span 2}
-.prog{grid-column:1/-1;height:12px;background:var(--sleeve);border-radius:6px;overflow:hidden;margin-top:6px}
+.setcard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px 0;align-items:center;text-decoration:none;background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px}
+.setcard>img,.setcard>span:first-child{width:28px;height:28px;object-fit:contain;grid-row:span 2;margin-right:12px}
+.setcard>span:first-child:empty{width:0;margin:0} /* no symbol, or one that didn't load: no gap where it would be */
+.setcard .sn{grid-column:1/-1;margin-top:8px;align-self:end} /* her count and the bar line up along a row of sets */
+.setcard .pb{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:4px}
+.prog{flex:1 1 auto;height:12px;background:var(--sleeve);border-radius:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--good);border-radius:6px}
+/* her secret cards, past the end of the bar: a little gold card each */
+.sx{display:flex;gap:3px;flex:none}.sx i{width:9px;height:13px;border-radius:2px;background:var(--sun);box-shadow:inset 0 0 0 1.5px light-dark(#a87400,#ffc93c)}
+.sx b{background:var(--sun);color:var(--sunInk);border-radius:7px;font-size:12px;line-height:1;padding:1px 6px}
+.setsort{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+/* the product page: the photo and its words clear of the panel under them; on a phone what's inside starts at the edge */
+.prod{grid-template-rows:auto 1fr;margin-bottom:16px}div.prod{row-gap:8px}.prod>img,.prod>.alt{grid-row:span 2}.prod>p{grid-column:2;margin:0}
+@media(max-width:500px){.prod>img,.prod>.alt{grid-row:auto}.prod>p{grid-column:1/-1}}
 .sethead{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:16px}
 .sethead img.logo{max-height:70px;max-width:220px;object-fit:contain}
 /* rarity guide */
@@ -172,13 +184,14 @@ th{font-size:13px;color:var(--mute)}
 .web .src a{color:inherit}
 .ck{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
 .ck li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px;background:var(--page)}
-.ck li.on{border-color:#2e8b57;background:color-mix(in srgb,#2e8b57 8%,var(--page))}
+.ck li.on{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,var(--page))}
 .ck .n{font-variant-numeric:tabular-nums;color:var(--mute);min-width:3.2em;font-size:13px}
 .ck b{flex:1;min-width:0}
-.ck .ok{color:#2e8b57;font-weight:800;font-size:13px}
+.ck .ok{color:var(--good);font-weight:800;font-size:13px}
 .ck .btn{min-height:36px;padding:6px 10px;font-size:14px}
-.have{color:#8a5300;font-weight:700}.cutok{color:var(--good);font-weight:700}.nw{white-space:nowrap}
+.have{color:light-dark(#8a5300,#ffc56b);font-weight:700}.cutok{color:var(--good);font-weight:700}.nw{white-space:nowrap}
 .snap{border-top:6px solid var(--sun);margin:26px 0 8px}.keyd>summary{min-height:44px;display:flex;align-items:center;font-weight:700}
+.keyd>summary{list-style:none}.keyd>summary::-webkit-details-marker{display:none}.keyd>summary::before{content:'▸';display:inline-block;width:1.1em;color:var(--mute)}.keyd[open]>summary::before{content:'▾'}
 .snaphead{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .snaphead>div:first-child{flex:1 1 320px}
 .btn.big{min-height:52px;padding:12px 20px;font-size:17px}
@@ -205,7 +218,7 @@ body:has(.addbar) .toast{bottom:96px}
 .toast{position:fixed;left:12px;right:12px;bottom:20px;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:30;display:flex;align-items:center;gap:14px}
 .toast .undo{flex:none;background:var(--sun);color:var(--sunInk);border:0;border-radius:10px;padding:6px 16px;min-height:44px;font-weight:800}
 .empty{text-align:center;padding:40px 16px}
-.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--cover);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--data);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
 /* is it a fair trade: a seesaw that tips to the side worth more */
 .tsay{text-align:center;margin-bottom:16px}.tsay h3{margin:2px 0 4px}.tsay p{margin:0 auto;max-width:560px}
@@ -236,9 +249,10 @@ body:has(.addbar) .toast{bottom:96px}
 .srow img,.srow .alt{width:56px;height:56px;object-fit:contain;border-radius:6px;background:#fff}.srow .alt{font-size:0;padding:0;overflow:hidden}
 .srow b{display:block;overflow-wrap:anywhere}.srow .small{display:block}
 .sv{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;white-space:nowrap}.sv .linkb{padding:4px 0;min-height:32px;font-weight:600}
-.spark{width:64px;height:20px;color:var(--cover);margin-top:2px}
+.spark{width:64px;height:20px;color:var(--data);margin-top:2px}
 details.fold>summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;list-style:none;padding:2px 0}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h3{margin:0}details.fold>summary h3::before{content:'▸';display:inline-block;width:1.1em;color:var(--mute)}details.fold[open]>summary h3::before{content:'▾'}details.fold>summary .gist{font-weight:600;color:var(--mute)}details.fold[open]>summary .gist{display:none}details.fold[open]>summary{margin-bottom:8px}
 details.more{margin-top:8px}details.more>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+details.more>summary{list-style:none}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:'▸';display:inline-block;width:1.1em;flex:none;color:var(--mute)}details.more[open]>summary::before{content:'▾'}
 .newsets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}.newsets h4{margin:0}
 .prod{display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:start}.prod img,.prod .alt{width:160px;height:160px;object-fit:contain;background:#fff;border-radius:12px}
 @media(max-width:500px){.prod{grid-template-columns:96px minmax(0,1fr);gap:12px}.prod img,.prod .alt{width:96px;height:96px}.prod h2{font-size:22px}}
@@ -249,6 +263,7 @@ details.more{margin-top:8px}details.more>summary{cursor:pointer;font-weight:800;
 @media(prefers-reduced-motion:reduce){.spin{animation:none}.beam{transition:none}}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:14px;color:var(--mute)}footer p{margin:0 0 4px;max-width:72ch}
 footer summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-weight:700}
+footer summary{list-style:none}footer summary::-webkit-details-marker{display:none}footer summary::before{content:'▸';display:inline-block;width:1.1em;flex:none}footer details[open]>summary::before{content:'▾'}
 /* the first screen, and the sample binder's bar */
 .hello{text-align:center;padding:26px 18px 22px}.hello h2{margin:4px 0}.hello .lead{margin:6px auto 18px}.hello .row{justify-content:center}.hello .small{margin:14px auto 0}
 /* prose a comfortable length to read on a wide screen (about 70 letters a line) */
@@ -1005,7 +1020,7 @@ V.binder = () => {
   const qty = all.reduce((s, o) => s + o.q, 0), bkn = sinceBackup();
   const due = backupDue() ? `<div class="panel bkdue"><p class="small" style="margin:0">${db.bk ? `<b>${bkn} cards since your last backup.</b>` : '<b>No backup yet.</b>'} Your binder is saved only in this browser, so save a backup file now and then.</p><button class="btn" id="export">⬇ Save a backup</button></div>` : '';
   return `${due}<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${money(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
-  <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>▸ Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'set') ? ' (on)' : ''}</summary><div class="tools">
+  <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'set') ? ' (on)' : ''}</summary><div class="tools">
     <label class="f">Order<select id="bSort">${ORDERS.map(([k, n]) => `<option value="${k}" ${bf.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="f">Type<select id="bType"><option value="">All types</option>${types.map(t => `<option ${bf.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <label class="f">Set<select id="bSet"><option value="">All sets</option>${sets.map(s => `<option value="${esc(s.id)}" ${bf.set === s.id ? 'selected' : ''}>${esc(setTitle(s))}</option>`).join('')}</select></label>
@@ -1113,7 +1128,7 @@ function tileHTML(c, mode) {
   return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tb" data-card="${esc(c.id)}">${pic(c)}
     <div class="cap"><b>${esc(cardName(c))}</b>${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
     ${o ? `<span class="own">Have ×${o.q}</span>` : w ? `<span class="wish">Wishlist</span>` : ''}
-    <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(cardName(c))} (${esc(setTitle(c.set))} ${esc(c.no)}) to my collection">${o ? '＋ Add another' : '＋ Add to collection'}</button></div>`;
+    <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(cardName(c))} (${esc(setTitle(c.set))} ${esc(c.no)}) to my binder">${o ? '＋ Add another' : '＋ Add to my binder'}</button></div>`;
 }
 
 /* ---------- add by photo ----------
@@ -1578,7 +1593,7 @@ function photoAddAll() {
   snapshot(); save();
   const room = !got.length || savePics(); if (!room) { for (const id of got) delete pics[id]; savePics(); }
   ph.jobs = ph.jobs.filter(j => j.status === 'reading' || j.status === 'matching');
-  render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your collection${!got.length ? '' : room ? `, ${got.length} with a picture from your photo` : '. There’s no room on this device for their pictures'}`, undo);
+  render(); toast(`Added ${n} card${n === 1 ? '' : 's'} to your binder${!got.length ? '' : room ? `, ${got.length} with a picture from your photo` : '. There’s no room on this device for their pictures'}`, undo);
   // a set the library doesn't have is looked up on the web once
   for (const sid of new Set(picked.filter(it => it.card.x || isJa(it.card.id)).map(it => it.card.set.id))) if (!db.info[sid]) askFor(sid);
 }
@@ -1586,7 +1601,7 @@ function photoPanel() {
   const key = getKey();
   const setup = `<form id="pkForm" class="keyset"><label class="f">Photo reader key (a Claude API key)<input type="password" id="pkey" autocomplete="off" placeholder="sk-ant-…" ${key ? `value="${'•'.repeat(12)}"` : ''}></label>
       <div class="row"><button class="btn dark" type="submit">Save key</button>${key ? '<button class="btn ghost" type="button" id="pkDel">Remove key</button>' : ''}</div>
-      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when she asks, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read. This app doesn’t keep the photo: only, for a card the card library has no picture of, that card cut out of it as its picture, on this device.</p></form>`;
+      <p class="small muted">Make a key in the Claude Console (platform.claude.com, API keys) and give it a small monthly spending limit. Reading one photo costs a few US cents. The same key lets Claude look up, on the web, a set the card library doesn’t have (about 10–30 cents, once per set) and, when asked, the story of one it has. The key is kept only in this browser on this device and is sent only to Anthropic, so anyone using this device could find it. Each photo is sent to Anthropic’s Claude to be read. The photo isn’t kept. If the card library has no picture of a card, that card is cut from your photo and kept on this device.</p></form>`;
   return `<section class="panel snap" aria-labelledby="snapT">
     <div class="snaphead"><div><h3 id="snapT">Or add them by photo</h3><p class="small muted" style="margin:4px 0 0">Lay up to nine cards face up in good light, or open a binder page, and take one photo. Every card it can read comes up below to check, then add them all at once.</p></div>
     ${key ? `<div class="row"><label class="btn go big" for="snap">${CAM} Take a photo</label>
@@ -1602,8 +1617,8 @@ function xNote(j) {
   const xc = j.cards.filter(it => it.card && it.card.x); if (!xc.length) return '';
   const codes = [...new Set(xc.map(it => it.card.set.code).filter(Boolean))];
   const n = xc.length, one = n === 1, cut = xc.every(it => cutShown(it) || mine(it.card.id));
-  if (xc.every(it => it.card.tp)) return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, with ${one ? 'its picture and price' : 'their pictures and prices'} from TCGplayer’s list of the cards it sells. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
-  return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${cut ? (one ? 'a price' : 'prices') : one ? 'a picture or price' : 'pictures or prices'}${cut ? `, and ${one ? 'its picture is' : 'their pictures are'} from your photo` : ''}. When the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
+  if (xc.every(it => it.card.tp)) return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, with ${one ? 'its picture and price' : 'their pictures and prices'} from TCGplayer’s list of the cards it sells. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
+  return `<p class="note small" style="margin:10px 0 0"><b>${n} card${one ? '' : 's'} here ${one ? 'is' : 'are'} from ${codes.length ? 'set ' + codes.map(esc).join(', ') : 'a set'}, which the card library doesn’t have yet.</b> ${one ? 'It’s' : 'They’re'} added as printed, without ${cut ? (one ? 'a price' : 'prices') : one ? 'a picture or price' : 'pictures or prices'}${cut ? `, and ${one ? 'its picture is' : 'their pictures are'} from your photo` : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card${one ? '' : 's'}.</p>`;
 }
 function cutLine(j, it, key) {
   const c = it.card; if (!needPic(c) || (mine(c.id) && it.saved !== c.id) || !j.src) return '';
@@ -1643,7 +1658,7 @@ function photoReview() {
   return `<div class="review">${ph.jobs.map(j => `<div class="job"><div class="jobhead">${j.thumb ? `<img src="${esc(j.thumb)}" alt="" class="jt">` : '<span class="jt"></span>'}
       <span><b>Photo ${j.id}</b><br><span class="small muted">${j.status === 'reading' ? '<span class="spin"></span> Reading the cards…' : j.status === 'matching' ? `<span class="spin"></span> Found ${j.cards.length} card${j.cards.length === 1 ? '' : 's'}, looking them up…` : j.status === 'error' ? `<span style="color:var(--bad)">${esc(j.err)}</span>` : `${j.cards.length} card${j.cards.length === 1 ? '' : 's'} found`}${j.note ? ' · ' + esc(j.note) : ''}</span></span></div>
       ${xNote(j)}${j.cards.length ? `<ul class="pks">${j.cards.map((it, i) => row(j, it, i)).join('')}</ul>` : j.status === 'done' ? '<p class="small muted">No cards found in this photo. Lay them flat, face up, in good light.</p>' : ''}</div>`).join('')}
-    <div class="addbar"><button class="btn go big" id="phAdd" ${picked ? '' : 'disabled'}>${busy && !picked ? '<span class="spin"></span> Still reading…' : `Add ${picked} card${picked === 1 ? '' : 's'} to my collection`}</button><button class="btn ghost" id="phClear">Clear</button></div></div>`;
+    <div class="addbar"><button class="btn go big" id="phAdd" ${picked ? '' : 'disabled'}>${busy && !picked ? '<span class="spin"></span> Still reading…' : `Add ${picked} card${picked === 1 ? '' : 's'} to my binder`}</button><button class="btn ghost" id="phClear">Clear</button></div></div>`;
 }
 
 V.add = () => {
@@ -1680,15 +1695,28 @@ function setProgress(s) {
   const sec = new Set(mine.filter(o => secret(o.c)).map(o => o.c.no)).size;
   return { main, sec, pt: s.pt || s.t || 0, t: s.t || s.pt || 0 };
 }
+// one of her sets: how many of her cards are from it, then how far through it she is, on a bar with her secret cards
+// (numbered past the end) as gold marks past its end
+function setCard(s, n) {
+  const p = setProgress(s), pc = p.pt ? Math.min(100, p.main / p.pt * 100) : 0;
+  const where = s.id.startsWith('x-') ? (webName(s.id) ? 'found on the web · ' : '') + (s.tpn ? 'from TCGplayer’s list' : 'not in the card library yet')
+    : isJa(s.id) ? `Japanese set ${esc(s.code)}${s.date ? ' · ' + esc(monthYear(s.date)) : ''}` : `${esc(s.series)} · ${esc(monthYear(s.date))}`;
+  return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(setTitle(s))}</b><span class="muted small">${where}</span>
+    <span class="sn"><b>${n} card${n === 1 ? '' : 's'}</b>${p.pt ? ` <span class="muted">· ${p.main} of ${p.pt}${p.sec ? `, plus ${p.sec} secret` : ''}</span>` : ''}</span>
+    ${p.pt ? `<span class="pb"><span class="prog"><i style="width:${p.main ? `max(6px,${pc}%)` : 0}"></i></span>${p.sec ? `<span class="sx" aria-hidden="true">${p.sec > 5 ? `<b>+${p.sec}</b>` : '<i></i>'.repeat(p.sec)}</span>` : ''}</span>` : ''}</a>`;
+}
 V.sets = () => {
-  const mineSets = [...new Map(Object.values(db.cards).map(o => [o.c.set.id, o.c.set])).values()]
-    .map(s => Object.assign({}, s, setMap.get(s.id) || {})).sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
+  const all = Object.values(db.cards), n = new Map();
+  for (const o of all) n.set(o.c.set.id, (n.get(o.c.set.id) || 0) + 1);
+  // the sets she has most cards from first; between two the same, the newer
+  const mineSets = [...new Map(all.map(o => [o.c.set.id, o.c.set])).values()]
+    .map(s => Object.assign({}, s, setMap.get(s.id) || {})).sort((a, b) => n.get(b.id) - n.get(a.id) || setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
   const wish = Object.values(db.wish);
   const wishTotal = wish.reduce((s, c) => s + ((priceOf(c) || {}).usd || 0), 0);
   return `<h2>Sets</h2>
   <p class="lead">Each card belongs to a set: the little symbol near the bottom shows which. You finish a set when you have every number up to the one after the slash (the <b>102</b> in 58/102). Cards numbered past it are <b>secret rares</b>.</p>
-  <h3>Sets I collect</h3>
-  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => { const p = setProgress(s); return `<a class="setcard" href="#set-${esc(s.id)}">${safeUrl(s.sym) ? `<img src="${esc(s.sym)}" alt="" data-ph="">` : '<span></span>'}<b>${esc(setTitle(s))}</b><span class="muted small">${p.main} of ${p.pt}${p.sec ? ` + ${p.sec} secret` : ''} · ${s.id.startsWith('x-') ? (webName(s.id) ? 'found on the web · ' : '') + (s.tpn ? 'from TCGplayer’s list' : 'not in the card library yet') : isJa(s.id) ? `Japanese set ${esc(s.code)}${s.date ? ' · ' + esc(monthYear(s.date)) : ''}` : `${esc(s.series)} · ${esc(monthYear(s.date))}`}</span><span class="prog"><i style="width:${p.pt ? Math.min(100, p.main / p.pt * 100) : 0}%"></i></span></a>`; }).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
+  <div class="setsort"><h3>Sets I collect</h3>${mineSets.length > 1 ? '<span class="small muted">the ones I have most cards from first</span>' : ''}</div>
+  ${mineSets.length ? `<div class="setlist">${mineSets.map(s => setCard(s, n.get(s.id))).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
   ${wish.length ? `<div class="panel" style="margin-top:28px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
@@ -1726,14 +1754,14 @@ V.set = (id) => {
       <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
       ${about}
       ${valuePanel(cs, id)}${shopPanel(Object.assign({}, xs, { id }))}
-      <p class="note">The card library doesn’t have this set yet. The cards, pictures and prices here are from <b>TCGplayer’s list</b> of the cards it sells${tl.s.made ? `, as it was on ${esc(longDate(tl.s.made))}` : ''}. Your cards from it were added as they’re printed. Once the library adds the set, <b>Refresh prices</b> on the Value page swaps in the real cards.</p>
+      <p class="note">The card library doesn’t have this set yet. The cards, pictures and prices here are from <b>TCGplayer’s list</b> of the cards it sells${tl.s.made ? `, as it was on ${esc(longDate(tl.s.made))}` : ''}. Your cards from it were added as they’re printed. Once the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real cards.</p>
       <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
       <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
     }
     return head + `${known && info.name ? `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''}</p>` : ''}
     ${about}
     ${tl === undefined ? '<p><span class="spin"></span> Looking for the set in TCGplayer’s list…</p>' : ''}
-    <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Refresh prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
+    <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Check today’s prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
     <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
   }
   if (setView.id !== id) {
@@ -2126,7 +2154,7 @@ function shopPanel(s) {
     ${list(main.length ? main : rows)}
     ${main.length && rest.length ? `<details class="more"><summary>${rest.length} more: blisters, tins, collections and others</summary>${list(rest)}</details>` : ''}
     ${low && low.packs > 1 ? `<p class="small">The cheapest packs of this set right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
-    <p class="row" style="margin-top:10px"><a class="btn" href="#shop">🏷 Check a shop’s price</a><span class="small muted">TCGplayer’s list of ${esc(longDate(tg.made || ''))}</span></p>`);
+    <p class="row" style="margin-top:10px"><a class="btn" href="#shop">Check a shop’s price</a><span class="small muted">TCGplayer’s list of ${esc(longDate(tg.made || ''))}</span></p>`);
 }
 
 // the shop page: find a sealed product, or one of hers, and see its going rate
@@ -2134,10 +2162,18 @@ function shopVerdict(r, cur) {
   const p = parseFloat(String(cur || '').replace(/[^0-9.]/g, '')); if (!(p > 0)) return null;
   const usd = fromCur(p), per = r.packs ? ` That’s ${money(usd / r.packs)} a pack.` : '';
   if (r.m == null) return { k: 'wait', h: 'No going rate yet', p: `It hasn’t sold on TCGplayer lately, so there’s nothing to compare with.${r.lo != null ? ` The lowest anyone is asking for it there now is ${money(r.lo)}.` : ''}${per}` };
-  const x = usd / r.m;
-  if (x <= 0.85) return { k: 'good', h: 'A good price', p: `It sells for about ${money(r.m)} online, so this is less than its going rate.${per} A good price only matters if it’s something you want, though.` };
-  if (x <= 1.1) return { k: 'even', h: 'About the going rate', p: `That’s close to what it sells for online (${money(r.m)}).${per}` };
-  return { k: 'high', h: 'More than its going rate', p: `It sells for about ${money(r.m)} online, before shipping.${per} You might find it for less somewhere else.` };
+  const x = usd / r.m, gap = shopGap(usd - r.m, r.m, x > 1.1 ? ', before shipping' : '');
+  if (x <= 0.85) return { k: 'good', h: 'A good price', p: `${gap}${per} A good price only matters if it’s something you want, though.` };
+  if (x <= 1.1) return { k: 'even', h: 'About the going rate', p: `${gap}${per}` };
+  return { k: 'high', h: 'More than its going rate', p: `${gap}${per} You might find it for less somewhere else.` };
+}
+// how far a shop's price is from the going rate, in her money, rounded the way a person would say it:
+// “About CA$130 less than it sells for online (CA$211.51).”
+function shopGap(d, m, after) {
+  const a = Math.abs(inCur(d)), at = `${money(m)}${after}`, cents = Math.round(a * 100);
+  if (!cents) return `Just what it sells for online (${at}).`;
+  const say = cents < 100 ? `${cents} cent${cents === 1 ? '' : 's'}` : curSym() + (a >= 100 ? Math.round(a / 10) * 10 : Math.round(a)).toLocaleString();
+  return `About ${say} ${d < 0 ? 'less' : 'more'} than it sells for online (${at}).`;
 }
 const sealedIdx = () => { const d = tpHave('sealed.json'); return d === undefined ? undefined : d ? d.rows : null; };
 const setsIdx = () => { const d = tpHave('sets.json'); return d === undefined ? undefined : d ? new Map(d.sets.map(([id, lang, code, name, date]) => [id, { id, lang, code, name, date }])) : null; };
@@ -2148,7 +2184,9 @@ function shopFind(rows, sets, q) {
   return rows.filter(r => { const t = norm(r[2] + ' ' + ((sets.get(r[0]) || {}).name || '')); return words.every(w => t.includes(w)); });
 }
 V.shop = (arg) => {
-  const nav = `<div class="seg vnav" role="group" aria-label="Value"><a href="#value">My cards</a><a href="#shop" aria-current="page">In the shops</a></div>`;
+  // a product's own page has one way back to the shops; the shops have the Value tab's two views
+  const nav = arg ? `<p><a href="#shop" class="btn ghost" id="shBack">◀ In the shops</a></p>`
+    : `<div class="seg vnav" role="group" aria-label="Value"><a href="#value">My cards</a><a href="#shop" aria-current="page">In the shops</a></div>`;
   const rows = sealedIdx(), sets = setsIdx();
   if (rows === undefined || sets === undefined) return nav + `<p><span class="spin"></span> Getting TCGplayer’s list…</p>`;
   if (!rows || !sets) return nav + `<p class="note">TCGplayer’s list can’t be read here${location.protocol === 'file:' ? ' (a page opened from the disk can’t read the files beside it)' : ''}. Check the internet and try again.</p>`;
@@ -2181,20 +2219,20 @@ V.shop = (arg) => {
     <li>Spending a lot? Show a grown-up first.</li></ul></div>`;
 };
 function shopProduct(pid, rows, sets) {
-  const ix = rows.find(r => r[1] === pid), back = `<p><a href="#shop" class="btn ghost">◀ In the shops</a></p>`;
-  if (!ix) return back + `<p class="note">That isn’t in TCGplayer’s list any more.</p>`;
+  const ix = rows.find(r => r[1] === pid);
+  if (!ix) return `<p class="note">That isn’t in TCGplayer’s list any more.</p>`;
   const s = sets.get(ix[0]) || { name: '' }, f = tpHave(ix[0] + '.json'), h = tpHave('h/' + ix[0] + '.json');
-  if (f === undefined) return back + `<p><span class="spin"></span> Opening it…</p>`;
+  if (f === undefined) return `<p><span class="spin"></span> Opening it…</p>`;
   const all = sealedRows(f), r = all.find(x => x.pid === pid) || { name: ix[2], pid, packs: ix[3], m: ix[4], lo: null, kind: kindOf(ix[2]) };
   const pp = perPack(r), low = cheapest(all), mv = moved(h, pid, s.date), v = h && h.p && h.p[pid], made = (tpHave('sets.json') || {}).made || '';
   const typed = shop.price[pid] || '', say = shopVerdict(r, typed);
-  return back + `<div class="prod"><img src="${esc(tpImg(pid, true))}" alt="${esc(r.name)}" data-ph="">
-    <div><h2>${esc(r.name)}</h2><p class="muted" style="margin:4px 0">${esc(tpBare(s.name))}${s.lang === 'ja' ? ' (Japanese)' : ''}${s.date ? ` · the set came out ${esc(longDate(s.date))}` : ''}</p>
-    <p>${r.packs ? `<b>${r.packs} booster pack${r.packs === 1 ? '' : 's'}</b> inside.` : 'TCGplayer doesn’t say how many booster packs are inside.'}</p></div></div>
+  return `<div class="prod"><img src="${esc(tpImg(pid, true))}" alt="${esc(r.name)}" data-ph="">
+    <div><h2>${esc(r.name)}</h2><p class="muted" style="margin:4px 0">${esc(tpBare(s.name))}${s.lang === 'ja' ? ' (Japanese)' : ''}${s.date ? ` · the set came out ${esc(longDate(s.date))}` : ''}</p></div>
+    <p>${r.packs ? `<b>${r.packs} booster pack${r.packs === 1 ? '' : 's'}</b> inside.` : 'TCGplayer doesn’t say how many booster packs are inside.'}</p></div>
   <div class="panel check" style="margin-bottom:16px"><h3>Seen it in a shop?</h3>
     <label class="f">Its price in the shop (${curSym()})<input type="text" id="shPrice" inputmode="decimal" value="${esc(typed)}" placeholder="49.99" style="max-width:160px"></label>
     ${say ? `<div class="tsay shv ${say.k}" role="status"><h3>${esc(say.h)}</h3><p>${esc(say.p)}</p></div>
-      <div class="row"><label class="f" style="flex:1 1 180px">Which shop? (if you like)<input type="text" id="shWhere" value="${esc(shop.where)}" maxlength="40" autocomplete="off"></label><button class="btn" id="shSave" style="align-self:flex-end">＋ Save this price</button></div>` : '<p class="small muted" style="margin:8px 0 0">Type the price on its sticker to see how it compares with what one sells for.</p>'}</div>
+      <div class="row"><label class="f" style="flex:1 1 180px;max-width:320px">Which shop? (if you like)<input type="text" id="shWhere" value="${esc(shop.where)}" maxlength="40" autocomplete="off"></label><button class="btn" id="shSave" style="align-self:flex-end">＋ Save this price</button></div>` : '<p class="small muted" style="margin:8px 0 0">Type the price on its sticker to see how it compares with what one sells for.</p>'}</div>
   <div class="kpis"><div class="kpi hero"><span class="muted">Going rate</span><b>${r.m != null ? money(r.m) : '—'}</b><span class="muted">${r.m != null ? 'what one sold for lately on TCGplayer' : 'none sold on TCGplayer lately'}</span></div>
     ${pp != null ? `<div class="kpi"><span class="muted">A pack inside costs</span><b>${money(pp)}</b><span class="muted">${low && low.pid !== pid ? `cheapest of this set: ${money(perPack(low))} in the ${esc(shortName(low.name, s.name))}` : r.packs > 1 ? 'the cheapest packs of this set right now' : 'at its going rate'}</span></div>` : ''}
     ${r.lo != null ? `<div class="kpi"><span class="muted">Cheapest asked now</span><b>${money(r.lo)}</b><span class="muted">the lowest price a seller wants, before shipping</span></div>` : ''}</div>
@@ -2213,9 +2251,9 @@ function drawLines() {
       const X = t => pad.l + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (W - pad.l - pad.r), Y = v => H - pad.b - v / vmax * (H - pad.t - pad.b);
       let path = '', on = false; data.v.forEach((v, i) => { if (v == null) { on = false; return; } path += (on ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1); on = true; });
       const li = data.v.length - 1 - [...data.v].reverse().findIndex(x => x != null), lv = data.v[li], fi = data.v.findIndex(x => x != null);
-      s.innerHTML = `<path d="${path}" fill="none" stroke="var(--cover)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      s.innerHTML = `<path d="${path}" fill="none" stroke="var(--data)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
         ${data.mark ? `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(data.mark)}" y2="${Y(data.mark)}" stroke="var(--sunInk)" stroke-width="2" stroke-dasharray="6 5"/>` : ''}
-        <circle cx="${X(xs[li])}" cy="${Y(lv)}" r="5" fill="var(--cover)"/>
+        <circle cx="${X(xs[li])}" cy="${Y(lv)}" r="5" fill="var(--data)"/>
         <text x="${pad.l}" y="${H - 4}" font-size="12" fill="var(--mute)">${esc(monthYear(data.d[fi]))}</text><text x="${W - pad.r}" y="${H - 4}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(monthYear(data.d[li]))}</text>
         <text x="${Math.min(X(xs[li]), W - 8)}" y="${Math.max(14, Y(lv) - 10)}" font-size="13" font-weight="800" fill="var(--ink)" text-anchor="end">${esc(money(lv))}</text>`;
     };

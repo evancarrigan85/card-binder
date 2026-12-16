@@ -114,7 +114,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: name search finds cards`, await page.locator('.grid > .tile').count() >= 10);
     ok(`${label}: no cards from the Pocket phone game`, await page.locator('.grid [data-card^="A1"], .grid [data-card^="A2"], .grid [data-card^="A3"], .grid [data-card^="P-A"], .grid [data-card^="B1"], .grid [data-card^="B2"]').count() === 0);
     const quick = page.locator('[data-quick]');
-    ok(`${label}: every result has a labelled add button`, /Add to collection/.test(await quick.first().textContent()) && await quick.first().isVisible());
+    ok(`${label}: every result has a labelled add button`, /Add to my binder/.test(await quick.first().textContent()) && await quick.first().isVisible());
     for (let i = 0; i < 4; i++) await quick.nth(i).click();
     ok(`${label}: quick add counts in the tab`, (await page.textContent('#nCards')) === '4');
     ok(`${label}: the browser is asked to keep her binder once, after her first card`, await page.evaluate(() => window.__keep) === 1);
@@ -269,6 +269,27 @@ const srv = http.createServer((q, r) => {
       await up.goto(base + '#sets'); await up.waitForSelector('.setcard'); await up.waitForTimeout(1500);
       const sw = await up.evaluate(() => [document.documentElement.scrollWidth - document.documentElement.clientWidth, Math.min(...[...document.querySelectorAll('.setcard > b')].map(b => b.getBoundingClientRect().width))]);
       ok(`${label}: the sets she collects fit the screen, each name with room to show (${sw})`, sw[0] <= 1 && sw[1] > 40);
+      // a set with no symbol, and one whose symbol doesn't load: no empty space where the symbol would be
+      await up.evaluate(() => { const i = document.querySelector('.setcard > img'); if (i) i.src = location.origin + '/no-such-symbol.png'; });
+      await up.waitForFunction(() => !document.querySelector('.setcard > img'), null, { timeout: 10000 }).catch(() => {});
+      const gaps = await up.$$eval('.setcard', l => l.map(a => Math.round(a.querySelector(':scope > b').getBoundingClientRect().left - a.getBoundingClientRect().left)));
+      ok(`${label}: a set without its symbol has no empty space where it would be (${gaps})`, gaps.length === 2 && gaps.every(g => g <= 16) && await up.locator('.setcard > img').count() === 0);
+      const pf = (await up.textContent('.setcard:has-text("Phantasmal Flames")')).replace(/\s+/g, ' ');
+      ok(`${label}: a set leads with how many of her cards are from it, and her secret card is a gold mark past the bar’s end (${pf})`,
+        /1 card · 0 of 94, plus 1 secret/.test(pf) && await up.locator('.setcard:has-text("Phantasmal Flames") .pb .sx i').count() === 1
+        && await up.evaluate(() => { const a = document.querySelector('.setcard:has(.sx) .prog').getBoundingClientRect(), b = document.querySelector('.setcard .sx i').getBoundingClientRect(); return b.left >= a.right && Math.abs((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) <= 2; }));
+      const dk = await up.evaluate(() => { const c = x => (x.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const L = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const ratio = (a, b) => { const x = L(c(a)), y = L(c(b)); return +((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)).toFixed(2); };
+        const d = document.createElement('div'); d.className = 'panel';
+        d.innerHTML = '<span class="have">you have it!</span><ul class="ck"><li class="on"><span class="ok">✓ have it</span></li></ul><svg class="spark"></svg><div class="bar"><span class="t"><i></i></span></div>';
+        document.querySelector('main').appendChild(d); const bg = getComputedStyle(d).backgroundColor, cs = q => getComputedStyle(d.querySelector(q));
+        const r = { have: ratio(cs('.have').color, bg), ok: ratio(cs('.ck .ok').color, getComputedStyle(d.querySelector('.ck li')).backgroundColor), spark: ratio(cs('.spark').color, bg), bar: ratio(cs('.bar .t i').backgroundColor, bg) };
+        d.remove(); return r; });
+      ok(`${label}: in dark mode “you have it!”, a ticked card, a sparkline and a bar read against the page (${JSON.stringify(dk)})`, dk.have >= 4.5 && dk.ok >= 4.5 && dk.spark >= 3 && dk.bar >= 3);
+      // folds whose summary is a flex box keep a turning arrow, as the set page's folds have
+      const arrows = await up.evaluate(() => { const s = document.querySelector('footer summary'), b = getComputedStyle(s, '::before').content; s.parentElement.open = true; const a = getComputedStyle(s, '::before').content; s.parentElement.open = false; return [b, a]; });
+      ok(`${label}: the footer’s fold has an arrow that turns when it opens (${arrows})`, arrows[0] === '"▸"' && arrows[1] === '"▾"');
       ok(`${label}: no script errors in undo and the set list ${uerrs.join(' | ')}`, uerrs.length === 0);
       await uctx.close();
     }
@@ -381,7 +402,9 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: the card's set link opens its set`, /#set-sv06$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
       await hp.goBack(); await hp.waitForSelector('.leaf .sec');
       ok(`${label}: and Back from the set comes straight back to the binder`, /#binder$/.test(hp.url()) && !(await hp.locator('#modal .sheet').count()));
-      if (label === 'phone') await hp.click('details.filters summary');
+      if (label === 'phone') { const fa = await hp.$eval('details.filters > summary', s => [s.textContent.trim(), getComputedStyle(s, '::before').content]); await hp.click('details.filters summary');
+        ok(`${label}: the filters’ fold has a turning arrow (${fa} → ${await hp.$eval('details.filters > summary', s => getComputedStyle(s, '::before').content)})`, /^Sort and filter/.test(fa[0]) && fa[1] === '"▸"'
+          && await hp.$eval('details.filters > summary', s => getComputedStyle(s, '::before').content) === '"▾"'); }
       await hp.selectOption('#bSort', 'rare'); await hp.waitForSelector('.leaf .sec >> text=Uncommon');
       const byr = await secs();
       ok(`${label}: rarest first: Rare, Uncommon, Common, then Promo, her McDonald’s cards among them (${byr.join(' / ')})`, label === 'desktop'
@@ -403,7 +426,7 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: one tap adds a missing one, with its picture and price, kept as printed so the library can take it over later`, !!mim && mim.q === 1 && mim.c.x && mim.c.tp === 730420 && mim.v === 'holofoil' && mim.c.p.holofoil.m > 0
         && mim.c.g.number === '005/015' && mim.c.g.set_code === 'M26' && await hp.locator('.grid > .tile').count() === 9);
       await hp.click('.seg [data-show="all"]'); await hp.screenshot({ path: `${out}/${label}-tcgplayer-set.png`, fullPage: true });
-      await hp.click('[data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym');
+      await hp.click('.grid [data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym'); // the grid's: a card in a folded panel above it may match too
       const tsh = (await hp.textContent('.sheet')).replace(/\s+/g, ' ');
       ok(`${label}: its card view shows TCGplayer’s picture and price, and says where they are from`, /tcgplayer-cdn\.tcgplayer\.com\/product\/730423_in_1000x1000\.jpg/.test(await hp.getAttribute('.sheet img.big', 'src') || '')
         && /its picture and price are from TCGplayer’s list of the cards it sells/.test(tsh) && /Picture ?TCGplayer’s, from its list/.test(tsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(tsh)
@@ -424,7 +447,10 @@ const srv = http.createServer((q, r) => {
       await closeCard(hp);
       await hp.goto(base + '#sets'); await hp.waitForSelector('.setcard');
       const m26 = (await hp.textContent('.setcard:has-text("McDonald\'s Promos 2026")')).replace(/\s+/g, ' ');
-      ok(`${label}: the Sets list says where a set the library lacks is from (${m26})`, /6 of 15 · from TCGplayer’s list/.test(m26) /* her five and the Mimikyu added above */ && !/card library/.test(m26));
+      ok(`${label}: the Sets list says where a set the library lacks is from (${m26})`, /from TCGplayer’s list ?6 cards · 6 of 15/.test(m26) /* her five and the Mimikyu added above */ && !/card library/.test(m26));
+      const sorder = await hp.$$eval('.setcard > b', l => l.map(b => b.textContent.trim()));
+      ok(`${label}: her sets come with the most of her cards first, the newer first between two the same (${sorder.join(' / ')})`,
+        JSON.stringify(sorder) === JSON.stringify(["McDonald's Promos 2026", "McDonald's Collection 2024", 'Lost Origin', 'Twilight Masquerade']) && /most cards from first/.test(await hp.textContent('.setsort')));
       await hp.goto(base + '#value'); await hp.waitForSelector('#refresh');
       const vt = (await hp.textContent('#main')).replace(/\s+/g, ' ');
       ok(`${label}: the Value page names its days in words, and no card or type is “not known yet”`, /Prices from \d{1,2} \w+ \d{4}/.test(vt) && !/not known yet|Not in the card library/i.test(vt));
@@ -529,15 +555,27 @@ const srv = http.createServer((q, r) => {
       await sp.click('a[href="#shop-654136"]'); await shows(sp, '#shPrice', `${label}-etb`);
       const m = go(654136), etb = async () => (await sp.textContent('main')).replace(/\s+/g, ' ');
       const et = await etb();
+      ok(`${label}: a product’s page has one way back to the shops, and says “In the shops” once (${(et.match(/In the shops/g) || []).length})`,
+        await sp.locator('main .vnav').count() === 0 && await sp.locator('main a#shBack[href="#shop"]').count() === 1 && (et.match(/In the shops/g) || []).length === 1);
+      const lay = await sp.evaluate(() => { const R = q => (document.querySelector(q) || document.querySelector('.prod')).getBoundingClientRect(), pr = R('.prod'), im = R('.prod > img'), ck = R('.panel.check'), pk = R('.prod > p'), h = R('.prod h2');
+        return { gap: Math.round(ck.top - Math.max(pr.bottom, im.bottom)), packs: Math.round(pk.left), edge: Math.round(innerWidth <= 500 ? ck.left : h.left) }; });
+      ok(`${label}: its photo is clear of the panel under it, and what’s inside lines up on the left (${JSON.stringify(lay)})`, lay.gap >= 12 && Math.abs(lay.packs - lay.edge) <= 1);
       ok(`${label}: an Elite Trainer Box says how many packs are inside, its going rate, and what a pack in it costs (${usd(m)}, ${usd(m / 9)} a pack)`, /9 booster packs inside/.test(et)
         && et.includes('Going rate' + usd(m)) && et.includes('A pack inside costs' + usd(m / 9)) && /cheapest of this set: US\$[\d.,]+ in the /.test(et));
       const pts = await sp.$eval('svg[data-line] path', p => (p.getAttribute('d').match(/[ML]/g) || []).length).catch(() => 0);
       ok(`${label}: and a chart of what it has sold for, from before it came out (${pts} points of ${PH.d.length} days)`, pts >= PH.d.length - 3 && /After the set came out it was US\$[\d.,]+ \(November 2025\)/.test(et));
       const verdict = async n => { await sp.fill('#shPrice', String(n)); await sp.waitForTimeout(150); return (await sp.textContent('.shv h3')).trim(); };
-      const good = await verdict((m * 0.5).toFixed(2)), even = await verdict(m.toFixed(2)), high = await verdict((m * 2).toFixed(2));
+      const say = async () => (await sp.textContent('.shv p')).trim(), whole = n => 'US$' + (n >= 100 ? Math.round(n / 10) * 10 : Math.round(n)).toLocaleString('en-US');
+      const good = await verdict((m * 0.5).toFixed(2)), lo = await say(), even = await verdict(m.toFixed(2)), high = await verdict((m * 2).toFixed(2)), hi = await say();
+      ok(`${label}: the verdict starts with how far the shop’s price is from the going rate (${lo} / ${hi})`,
+        lo.startsWith(`About ${whole(m - +(m * 0.5).toFixed(2))} less than it sells for online (${usd(m)}). That’s ${usd(+(m * 0.5).toFixed(2) / 9)} a pack.`)
+        && hi.startsWith(`About ${whole(+(m * 2).toFixed(2) - m)} more than it sells for online (${usd(m)}, before shipping).`));
+      if (label === 'desktop') ok(`${label}: the shop’s name box is no wider than a name needs`, await sp.$eval('label:has(#shWhere)', l => l.getBoundingClientRect().width) <= 320);
       ok(`${label}: a shop’s price of half the going rate is a good price, the going rate is about it, and twice it is more (${good} / ${even} / ${high})`,
         good === 'A good price' && even === 'About the going rate' && high === 'More than its going rate' && /a pack/.test(await sp.textContent('.shv')) && await sp.locator('svg[data-line] line').count() === 1);
       await verdict((m * 0.5).toFixed(2)); await sp.fill('#shWhere', 'the corner shop'); await sp.click('#shSave');
+      await sp.click('#shBack');
+      ok(`${label}: and “◀ In the shops” goes back to them`, (await sp.evaluate(() => location.hash)) === '#shop' && await shows(sp, '.vnav a[href="#shop"][aria-current="page"]', `${label}-back`));
       await sp.goto(base + '#shop'); await sp.reload(); await shows(sp, '.seen', `${label}-seen`);
       const seen = (await sp.textContent('.srow.seen')).replace(/\s+/g, ' ');
       ok(`${label}: a saved price is kept under “Prices I’ve seen”, with the shop, and what it goes for now (${seen})`, /Phantasmal Flames Elite Trainer Box/.test(seen) && /at the corner shop/.test(seen)
@@ -572,6 +610,7 @@ const srv = http.createServer((q, r) => {
       if (!await sp.locator('details.shops[open]').count()) await sp.click('details.shops > summary');
       await shows(sp, '.shops .srow', `${label}-shops`);
       ok(`${label}: folded, the shops said what a pack sells for`, /a booster pack sells for about US\$\d/.test(await sp.textContent('details.shops > summary')));
+      ok(`${label}: “more: blisters, tins…” has an arrow, as the other folds do`, await sp.$eval('details.more > summary', s => getComputedStyle(s, '::before').content).catch(() => '') === '"▸"');
       const st = (await sp.textContent('.shops')).replace(/\s+/g, ' ');
       ok(`${label}: and what its packs and boxes go for: a pack ${usd(go(654144))}, a box ${usd(go(654137))} for 36 packs (${usd(go(654137) / 36)} a pack)`,
         st.includes(usd(go(654144))) && st.includes(`36 booster packs · ${usd(go(654137) / 36)} a pack`) && st.includes(usd(go(654160))) && /6 booster packs/.test(st)
@@ -624,7 +663,7 @@ const srv = http.createServer((q, r) => {
       await closeCard(jp);
       await jp.reload(); await jp.goto(base + '#sets'); await jp.waitForSelector('.setcard');
       const jsets = (await jp.textContent('.setlist')).replace(/\s+/g, ' ');
-      ok(`${label}: the Sets tab lists it as a Japanese set, and the old guess at its set is gone (${jsets})`, /インフェルノX \(Japanese\) ?0 of 80 \+ 1 secret · Japanese set M2 · September 2025/.test(jsets)
+      ok(`${label}: the Sets tab lists it as a Japanese set, and the old guess at its set is gone (${jsets})`, /インフェルノX \(Japanese\) ?Japanese set M2 · September 2025 ?1 card · 0 of 80, plus 1 secret/.test(jsets) && await jp.locator('.setcard .sx i').count() === 1 /* her secret card, a gold mark past the bar's end */
         && await jp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return !d.info['x-m2-80'] && Object.keys(d.cards).join() === 'ja-M2-084'; }));
       await jp.goto(base + '#set-ja-M2'); await jp.waitForSelector('.grid .tile', { timeout: 90000 });
       await jp.waitForFunction(() => !/Counting the rarities/.test(document.querySelector('main').textContent), null, { timeout: 120000 }).catch(() => {});
@@ -706,7 +745,9 @@ const srv = http.createServer((q, r) => {
     const perrs = []; pg.on('pageerror', e => perrs.push(e.message)); pg.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && perrs.push(m.text()));
     await pg.goto(base + '#add');
     ok(`${label}: photo reader asks a grown-up to set it up first`, await pg.locator('text=A grown-up sets this up once').isVisible() && (await pg.locator('label[for=snap]').count()) === 0);
-    await pg.click('summary:has-text("Set up the photo reader")');
+    const kd = async () => pg.$eval('.keyd > summary', s => getComputedStyle(s, '::before').content);
+    const kd0 = await kd(); await pg.click('summary:has-text("Set up the photo reader")');
+    ok(`${label}: “Set up the photo reader” has an arrow that turns when it opens (${kd0} ${await kd()})`, kd0 === '"▸"' && await kd() === '"▾"');
     await pg.fill('#pkey', 'hello'); await pg.click('#pkForm button[type=submit]');
     ok(`${label}: a key that isn't a key is refused`, /doesn’t look like/.test(await pg.textContent('.toast')));
     const KEY = 'sk-ant-test-0123456789abcdef';
@@ -751,7 +792,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: it is ticked to add as printed, and the list says why once`, await pg.locator('.pk.on [data-card="x-m26-15-13-eevee"]').count() === 1 && /1 card here is from set M26, which the card library doesn’t have yet\. It’s added as printed, without a price, and its picture is from your photo/.test(rev.replace(/\s+/g, ' ')));
     if (!/1 card here is from set M26/.test(rev)) console.log('     review list:', rev.replace(/\s+/g, ' ').slice(0, 900));
     ok(`${label}: retake advice is shown`, await pg.locator('text=/some glare/').isVisible());
-    ok(`${label}: one button adds the cards it is sure of`, /^Add 4 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    ok(`${label}: one button adds the cards it is sure of`, /^Add 4 cards to my binder$/.test((await pg.textContent('#phAdd')).trim()));
     // a picture for every card the library has no picture of, cut from her photo where Claude marked it
     const rs = ((((b.output_config || {}).format || {}).schema || { properties: { cards: { items: { required: [] } } } }).properties.cards.items);
     ok(`${label}: the reader is told the photo's size and asked where each card is and which way it faces`,
@@ -774,9 +815,9 @@ const srv = http.createServer((q, r) => {
       && await pg.locator('.pk:has([data-card="swsh11-090"]) [data-phfix]').count() === 0);
     await pg.screenshot({ path: `${out}/${label}-photo.png`, fullPage: true });
     await pg.locator('[data-pho]').first().click();
-    ok(`${label}: picking a choice adds it to the list`, /^Add 5 cards to my collection$/.test((await pg.textContent('#phAdd')).trim()));
+    ok(`${label}: picking a choice adds it to the list`, /^Add 5 cards to my binder$/.test((await pg.textContent('#phAdd')).trim()));
     await pg.click('#phAdd');
-    ok(`${label}: all added at once, Eevee with its picture`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards to your collection, 1 with a picture from your photo/.test(await pg.textContent('.toast'))
+    ok(`${label}: all added at once, Eevee with its picture`, (await pg.textContent('#nCards')) === '5' && /Added 5 cards to your binder, 1 with a picture from your photo/.test(await pg.textContent('.toast'))
       && await pg.evaluate(u => JSON.parse(localStorage.getItem('cardbinder.pics') || '{}')['x-m26-15-13-eevee'] === u, cutSrc));
     ok(`${label}: added with the version read from the photo`, await pg.evaluate(() => JSON.parse(localStorage.getItem('cardbinder.v1')).cards['sv06-038'].v === 'reverseHolofoil'));
     ok(`${label}: the photo itself is not kept on the device, only Eevee's card-sized cut`, await pg.evaluate(() => { let n = 0, jpeg = false;
@@ -899,7 +940,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: (the planted card is there)`, await pg.evaluate(() => !!JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-twm-167-38-chandelure']));
     await pg.click('#refresh');
     const rt = await (await pg.waitForSelector('.toast >> text=/Prices checked|Could not/', { timeout: 120000 })).textContent();
-    ok(`${label}: Refresh prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
+    ok(`${label}: Check today’s prices swaps in the real card (${rt})`, /1 added as printed was found in the card library\. 1 is from sets the library doesn’t have yet$/.test(rt)
       && await pg.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return !c['x-twm-167-38-chandelure'] && c['sv06-038'].q === 2 && !!c['x-m26-15-13-eevee']; }));
     ok(`${label}: her picture of a swapped card goes with it, and the library's own picture still shows`, await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('cardbinder.pics')); return !p['x-twm-167-38-chandelure'] && /^data:image/.test(p['sv06-038'] || '') && /^data:image/.test(p['x-m26-15-13-eevee'] || ''); })
       && await toPocket(pg, base, '.pocket[data-card="sv06-038"]') === 1 && /assets\.tcgdex\.net/.test(await pg.getAttribute('.pocket[data-card="sv06-038"] img', 'src') || ''));
