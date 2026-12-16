@@ -453,6 +453,9 @@ const srv = http.createServer((q, r) => {
       const terrs = []; tp.on('pageerror', e => terrs.push(e.message)); tp.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && terrs.push(m.text()));
       await tp.goto(base + '#trade'); await tp.waitForSelector('.tsay');
       const say = async () => (await tp.textContent('.tsay h3')).trim(), beam = () => tp.$eval('.beam', n => n.style.transform);
+      // the colour the verdict is written in, and what a colour of the page's comes to
+      const verdictInk = () => tp.$eval('.tsay h3', h => getComputedStyle(h).color);
+      const hue = css => tp.evaluate(c => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; }, css);
       const mineDb = () => tp.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return { cards: Object.fromEntries(Object.entries(d.cards).map(([k, o]) => [k, o.q])), wish: Object.keys(d.wish).sort() }; });
       ok(`${label}: Trade is a tab, and fits beside the others`, await tp.getAttribute('.tabs a[data-tab="trade"]', 'aria-current') === 'page' && await tp.$eval('.tabs', n => n.scrollWidth <= n.clientWidth + 1));
       ok(`${label}: the trade page starts by asking for both sides, with nothing to swap yet`, await say() === 'Pick the cards for each side' && await tp.locator('#tDo').count() === 0);
@@ -461,19 +464,29 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: she can give only as many as she has`, await tp.isDisabled('[data-tgive="sv06-038"]') && /all in the trade/.test(await tp.textContent('[data-tgive="sv06-038"]'))
         && /2 × US\$0\.50/.test(await tp.textContent('.tside >> nth=0')) && await say() === 'Now pick what you’d get');
       await tp.click('[data-tget="sv03.5-151"]');
-      ok(`${label}: US$1.00 for US$0.90 is about even, and the seesaw tips a little to her side (${await beam()})`, await say() === 'About even: a fair trade' && /within US\$0\.10/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(-1.1deg)'
-        && await tp.locator('#tDo').count() === 1);
+      ok(`${label}: US$1.00 for US$0.90 is about even, in green, the seesaw tips a little to her side, and “We swapped” is the yellow button (${await beam()})`, await say() === 'About even: a fair trade' && /within US\$0\.10/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(-1.1deg)'
+        && await verdictInk() === await hue('var(--good)') && await tp.locator('#tDo.go').count() === 1);
       if (label === 'phone') { // far down the page, picking cards, the verdict follows her; a tap on it goes back up to the seesaw
         await tp.evaluate(() => scrollTo(0, document.body.scrollHeight)); await tp.waitForTimeout(400);
         const bar = await tp.locator('#tBar:not(.off)').isVisible() && /About even/.test(await tp.textContent('#tBar'));
         await tp.click('#tBar'); await tp.waitForTimeout(1200);
         const up = await tp.evaluate(() => { const r = document.querySelector('.tsay').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; });
         ok(`${label}: scrolled down, the verdict follows her in a bar at the bottom, and a tap on it goes up to the seesaw, where the bar goes`, bar && up && await tp.locator('#tBar.off').count() === 1); }
+      await tp.click('[data-tget="sv03.5-151"]'); await tp.click('[data-tget="sv03.5-151"]');
+      ok(`${label}: US$1.00 for three Mew ex at US$0.90 leans a little her way: it says so, with how to even it out, not in green, and “We swapped” is no longer the yellow button (${await beam()})`,
+        await say() === 'You’d get a bit more: about US$1.70' && /from your side would make it even/.test(await tp.textContent('.tsay')) && !/grown-up/.test(await tp.textContent('.tsay'))
+        && await verdictInk() !== await hue('var(--good)') && await verdictInk() !== await hue('light-dark(#a3471b,#ffab7a)')
+        && await tp.locator('#tDo').count() === 1 && await tp.locator('#tDo.go').count() === 0);
+      await tp.click('[data-tdrop="get:sv03.5-151"]'); await tp.click('[data-tdrop="get:sv03.5-151"]');
       await tp.click('[data-tdrop="get:sv03.5-151"]'); await tp.click('[data-tget="sv03.5-199"]');
-      ok(`${label}: getting a US$30 card for US$1 says she’d get more, asks if it’s fair for her friend, and to show a grown-up (${await beam()})`, await say() === 'You’d get about US$29.00 more'
-        && /fair for your friend/.test(await tp.textContent('.tsay')) && /show a grown-up/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(10deg)');
+      const amber = async () => await verdictInk() === await hue('light-dark(#a3471b,#ffab7a)') && await tp.$eval('#tBar > b', b => getComputedStyle(b).color) === await hue('light-dark(#a3471b,#ffab7a)');
+      ok(`${label}: getting a US$30 card for US$1 says plainly it isn’t fair to her friend, in amber, how to make it fair, to show a grown-up, and “We swapped” still works but isn’t the yellow button (${await beam()})`,
+        await say() === 'Not fair to your friend: you’d get about US$29.00 more' && /Not fair to your friend/.test(await tp.textContent('#tBar')) && await amber()
+        && /pick a cheaper card of theirs, or add cards from your side worth about US\$29\.00/.test(await tp.textContent('.tsay')) && /show a grown-up/.test(await tp.textContent('.tsay'))
+        && !/\$20/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(10deg)' && await tp.locator('#tDo').count() === 1 && await tp.locator('#tDo.go').count() === 0 && await tp.isEnabled('#tDo'));
       await tp.click('[data-tdrop="get:sv03.5-199"]'); await tp.click('[data-tgive="sv04-200"]'); await tp.click('[data-tget="sv03.5-151"]');
-      ok(`${label}: giving US$13.50 for US$0.90 says she’d give more`, await say() === 'You’d give about US$12.60 more' && !/grown-up/.test(await tp.textContent('.tsay')) && /^rotate\(-/.test(await beam()));
+      ok(`${label}: giving US$13.50 for US$0.90 says plainly it isn’t fair to her, in amber`, await say() === 'Not fair to you: you’d give about US$12.60 more' && await amber()
+        && /Ask your friend to add cards worth about US\$12\.60/.test(await tp.textContent('.tsay')) && !/grown-up/.test(await tp.textContent('.tsay')) && /^rotate\(-/.test(await beam()) && await tp.locator('#tDo.go').count() === 0);
       await tp.click('[data-tget="sv03.5-001"]');
       ok(`${label}: a card with no price yet means it can’t tell`, await say() === 'Can’t tell yet' && /1 card here has no price yet/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(0deg)');
       await tp.click('[data-tdrop="get:sv03.5-001"]'); await tp.click('[data-tdrop="give:sv04-200"]');
@@ -500,6 +513,21 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: “Trade it” on a card of hers puts it on her side of a trade`, (await tp.evaluate(() => location.hash)) === '#trade' && await tp.locator('#modal .sheet').count() === 0 && /Paras/.test(await tp.textContent('.tside >> nth=0')));
       await tp.goBack(); await tp.waitForSelector('.leaf');
       ok(`${label}: and Back goes to the binder`, (await tp.evaluate(() => location.hash)) === '#binder' && await tp.locator('#modal .sheet').count() === 0);
+      // the Value page, on a binder whose rarest card is also its most valuable: rare is not the same as valuable is shown
+      // with a less rare card of hers that sells for far more than a rarer one, and the tiles say something new
+      const rar = (o, rarity) => (o.c.rarity = rarity, o);
+      const VB = Object.assign({}, TR, { wish: {}, cards: { 'sv06-038': TR.cards['sv06-038'], 'swsh11-004': TR.cards['swsh11-004'],
+        'sv04-200': rar(pc('sv04-200', 'Charizard', '200', 'Paradox Rift', 182, 12.5, 1, 'holofoil'), 'Rare Holo'), 'sv03.5-151': rar(pc('sv03.5-151', 'Mew ex', '151', '151', 165, 0.9, 1, 'holofoil'), 'Double Rare'),
+        'sv03.5-199': rar(pc('sv03.5-199', 'Charizard ex', '199', '151', 165, 30, 1, 'holofoil'), 'Special Illustration Rare') } });
+      await tp.waitForLoadState('networkidle'); await tp.waitForTimeout(500);
+      await tp.evaluate(o => localStorage.setItem('cardbinder.v1', o), JSON.stringify(VB)); await tp.reload(); await tp.goto(base + '#value'); await tp.waitForSelector('.kpi.hero');
+      const vk = (await tp.textContent('.kpis')).replace(/\s+/g, ' '), rv = (await tp.textContent('#rareVal').catch(() => '')).replace(/\s+/g, ' ');
+      ok(`${label}: the Value page shows rare isn’t valuable with her own cards, when her rarest is also her most valuable (${rv})`, rv === 'Your Charizard is only a Rare, but it sells for US$12.50. Your rarer Mew ex (Double Rare) sells for just US$0.90.'
+        && !/Your rarest card is/.test(await tp.textContent('#main')) && (await tp.textContent('main h2')).trim() === 'What my binder is worth');
+      ok(`${label}: its tiles say what share her top card is and what a typical card sells for, each number level with its neighbours (${vk})`, /My top card is ?67% ?of what my binder is worth/.test(vk)
+        && /A typical card ?US\$0\.70 ?half of my cards sell for less/.test(vk) && !/different|every card has a price/.test(vk)
+        && await tp.$$eval('.kpi', l => { const rows = {}; for (const k of l) { const t = Math.round(k.getBoundingClientRect().top); (rows[t] = rows[t] || []).push(k.querySelector('b').getBoundingClientRect().top); }
+          return Object.values(rows).every(r => r.every(v => Math.abs(v - r[0]) <= 1)); }));
       ok(`${label}: no script errors in a trade ${terrs.join(' | ')}`, terrs.length === 0);
       await tctx.close();
     }

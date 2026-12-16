@@ -210,8 +210,8 @@ body:has(.addbar) .toast{bottom:96px}
 /* is it a fair trade: a seesaw that tips to the side worth more */
 .tsay{text-align:center;margin-bottom:16px}.tsay h3{margin:2px 0 4px}.tsay p{margin:0 auto;max-width:560px}
 .tbar{position:sticky;bottom:10px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:14px;padding:10px 14px;border:0;border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.2);font:inherit;text-align:center;cursor:pointer}
-.tbar.off{visibility:hidden}.tbar>b{font-size:17px}.tbar.even>b,.tbar.up>b{color:var(--good)}.tbar.down>b{color:light-dark(#a3471b,#ffab7a)}body:has(.tbar:not(.off)) .toast{bottom:100px}
-.tsay.even h3,.tsay.up h3{color:var(--good)}.tsay.down h3{color:light-dark(#a3471b,#ffab7a)}
+.tbar.off{visibility:hidden}.tbar>b{font-size:17px}.tbar.even>b{color:var(--good)}.tbar.unfair>b{color:light-dark(#a3471b,#ffab7a)}body:has(.tbar:not(.off)) .toast{bottom:100px}
+.tsay.even h3{color:var(--good)}.tsay.unfair h3{color:light-dark(#a3471b,#ffab7a)}
 .scale{position:relative;height:122px;max-width:460px;margin:0 auto 4px}
 .beam{position:absolute;left:3%;right:3%;top:70px;height:8px;border-radius:4px;background:var(--mute);transition:transform .6s ease}
 .pan{position:absolute;bottom:12px;width:47%;display:flex;flex-direction:column;align-items:center;line-height:1.2;font-weight:700;font-size:13px}
@@ -1810,24 +1810,41 @@ V.value = () => {
   const each = []; for (const o of priced) for (let i = 0; i < o.q; i++) each.push(priceOf(o.c, o.v).usd);
   each.sort((a, b) => a - b);
   const median = each.length ? (each.length % 2 ? each[(each.length - 1) / 2] : (each[each.length / 2 - 1] + each[each.length / 2]) / 2) : null;
-  const rarest = all.slice().sort(ORDER.rare)[0];
+  // how much of what the binder is worth one card holds: said when it is a quarter or more, once five of her cards have a
+  // price (with fewer, one card is always a big share). Otherwise, how few of her cards hold half of what it is worth.
+  const topShare = best && total ? priceOf(best.c, best.v).usd / total : 0;
+  let half = 0; for (let i = each.length - 1, s = 0; i >= 0 && s < total / 2; i--) { s += each[i]; half++; }
+  const shareTile = each.length < 5 || !total ? '' : topShare >= 0.25
+    ? `<div class="kpi"><span class="muted">My top card is</span><b>${Math.round(topShare * 100)}%</b><span class="muted">of what my binder is worth</span></div>`
+    : `<div class="kpi"><span class="muted">Half the value is in</span><b>${half} card${half === 1 ? '' : 's'}</b><span class="muted">my top ${half} of ${qty} cards</span></div>`;
+  // rare is not the same as valuable, shown with her own cards: her most valuable card that sells for well over a rarer
+  // card of hers (twice as much and a dollar more, so a few cents' wobble is no proof), and the rarest of those, then the
+  // cheapest. Promos and cards whose rarity isn't known aren't on the ladder of rarities, so they are left out. With no
+  // such pair in her binder, the line is left out.
+  const ladder = all.map(o => ({ o, t: tierOf(o.c.rarity), p: priceOf(o.c, o.v) })).filter(x => x.t >= 1 && x.p);
+  let lo = null, hi = null;
+  for (const a of ladder.slice().sort((x, y) => y.p.usd - x.p.usd)) {
+    hi = ladder.filter(x => x.t > a.t && x.p.usd * 2 <= a.p.usd && a.p.usd - x.p.usd >= 1).sort((x, y) => y.t - x.t || x.p.usd - y.p.usd)[0];
+    if (hi) { lo = a; break; }
+  }
+  const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
   const oldest = all.slice().sort(bySetNo)[0];
   const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
   return `<div class="seg vnav" role="group" aria-label="Value"><a href="#value" aria-current="page">My cards</a><a href="#shop">In the shops</a></div>
-  <h2>What my collection is worth</h2>
+  <h2>What my binder is worth</h2>
   <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
   ${all.length ? `<div class="kpis">
-    <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'every card has a price'}</span></div>
-    <div class="kpi"><span class="muted">Cards</span><b>${qty}</b><span class="muted">${all.length} different</span></div>
+    <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'added up at the going rate'}</span></div>
     <div class="kpi"><span class="muted">Most valuable</span><b>${best ? money(priceOf(best.c, best.v).usd) : '—'}</b><span class="muted">${best ? esc(best.c.name) : ''}</span></div>
-    <div class="kpi"><span class="muted">Half my cards are worth less than</span><b>${median == null ? '—' : money(median)}</b><span class="muted">most cards are worth a little; a few are worth a lot</span></div>
+    ${shareTile}
+    <div class="kpi"><span class="muted">A typical card</span><b>${median == null ? '—' : money(median)}</b><span class="muted">half of my cards sell for less</span></div>
   </div>
   <div class="row"><button class="btn dark" id="refresh">↻ Check today’s prices</button><span class="muted small">${dates.length ? `Prices from ${esc(longDate(dates[0]))}${dates[0] !== dates[dates.length - 1] ? ' to ' + esc(longDate(dates[dates.length - 1])) : ''}` : ''}</span></div>
-  ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My collection’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
+  ${db.hist.length > 1 ? `<div class="panel" style="margin-top:16px"><h3>My binder’s value over time</h3><p class="muted small" style="margin:4px 0 0">One point each time prices were checked. It rises when you add cards and when prices go up.</p><div class="fig" id="histFig"><svg role="img" aria-label="Value over time"></svg></div></div>` : ''}
   <div class="cols">
     <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(rarText(o.c))} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
-      <p class="small">${rarest ? `Your rarest card is <b>${esc(rarest.c.name)}</b> (${esc(rarText(rarest.c))}).` : ''} ${best ? `Your most valuable is <b>${esc(best.c.name)}</b> (${esc(rarText(best.c))}).` : ''} ${best && rarest && best.c.id !== rarest.c.id ? 'They are different cards!' : ''}</p>
+      ${lo ? `<p class="small" id="rareVal">Your <b>${esc(cardName(lo.o.c))}</b> is ${esc(lo.t <= 3 ? 'only ' + an(TIERS[lo.t].name) : an(rarText(lo.o.c)))}, but it sells for <b>${money(lo.p.usd, lo.p.est)}</b>. Your rarer <b>${esc(cardName(hi.o.c))}</b> (${esc(rarText(hi.o.c))}) sells for just <b>${money(hi.p.usd, hi.p.est)}</b>.</p>` : ''}
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
       ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
@@ -1888,16 +1905,26 @@ function tAdd(side, id) {
   return true;
 }
 function tDrop(side, id) { const m = trade[side]; if (!m) return; if (m[id] > 1) m[id]--; else { delete m[id]; if (side === 'get') delete trade.gv[id]; } }
-// How the two sides compare. Within a dollar, or a tenth of the bigger side, is about even: prices move that much from
-// week to week, and a card that isn't in great condition sells for less anyway.
+// How the two sides compare: the screen asks whether it is a fair trade, and the heading answers. The limits are in US
+// dollars, as the prices come, whatever money she shows them in.
+// - About even (green): within a dollar, or a tenth of the bigger side. Prices move that much from week to week, and a
+//   card that isn't in great condition sells for less anyway.
+// - A bit more (plain): within three dollars, or a quarter of the bigger side. The smaller side is still three quarters
+//   of the bigger one: one small card evens it out, and a friend may happily give that much for a card she really wants.
+//   Three dollars and no more, so a pile of cheap cards for one good one is not called a small lean.
+// - Beyond that it is not fair to one of them, and the heading says so plainly (amber), whichever side gains.
+// Twenty US dollars or more on either side is a big trade for a child, so it asks her to show a grown-up.
 function tSay(g, t) {
   if (!g.n || !t.n) return { k: 'wait', h: !g.n && !t.n ? 'Pick the cards for each side' : !g.n ? 'Now pick what you’d give' : 'Now pick what you’d get', p: 'Each side is added up at the prices on this page.' };
   const none = g.none + t.none;
   if (none) return { k: 'wait', h: 'Can’t tell yet', p: `${none} card${none === 1 ? ' here has' : 's here have'} no price yet, so the two sides can’t be compared. Tap “See it” on a card to look it up, or leave it out.` };
-  const big = Math.max(g.usd, t.usd), d = t.usd - g.usd, grown = big >= 20 ? ' This trade is worth more than $20: show a grown-up before you swap.' : '';
-  if (Math.abs(d) <= Math.max(1, big * 0.1)) return { k: 'even', h: 'About even: a fair trade', p: `The two sides are within ${money(Math.abs(d))} of each other. If you both like what you’re getting, that’s a good swap.${grown}` };
-  if (d > 0) return { k: 'up', h: `You’d get about ${money(d)} more`, p: `Good for you, but is it fair for your friend? The best trades are ones you’re both happy with.${grown}` };
-  return { k: 'down', h: `You’d give about ${money(-d)} more`, p: `That can still be a good trade if you really want their card. Just know before you swap.${grown}` };
+  const big = Math.max(g.usd, t.usd), d = t.usd - g.usd, gap = money(Math.abs(d)), grown = big >= 20 ? ' This is a big trade: show a grown-up before you swap.' : '';
+  if (Math.abs(d) <= Math.max(1, big * 0.1)) return { k: 'even', h: 'About even: a fair trade', p: `The two sides are within ${gap} of each other. If you both like what you’re getting, that’s a good swap.${grown}` };
+  if (Math.abs(d) <= Math.max(3, big * 0.25)) return d > 0
+    ? { k: 'lean', h: `You’d get a bit more: about ${gap}`, p: `Close, but your friend gives a little more. A card worth about ${gap} from your side would make it even.${grown}` }
+    : { k: 'lean', h: `You’d give a bit more: about ${gap}`, p: `Close. If you really want their card, that can still be a good swap. Or your friend could add a small card to make it even.${grown}` };
+  if (d > 0) return { k: 'unfair', h: `Not fair to your friend: you’d get about ${gap} more`, p: `To make it fair, pick a cheaper card of theirs, or add cards from your side worth about ${gap}. The best trades are ones you’re both happy with.${grown}` };
+  return { k: 'unfair', h: `Not fair to you: you’d give about ${gap} more`, p: `Ask your friend to add cards worth about ${gap}, or give a cheaper card instead. Only swap like this if you really want theirs.${grown}` };
 }
 let tN = 0;
 async function tSearch() {
@@ -1942,7 +1969,7 @@ V.trade = () => {
   <div class="panel tsay ${say.k}" aria-live="polite">
     <div class="scale" role="img" aria-label="${esc(`You give ${money(g.usd)}, you get ${money(t.usd)}`)}"><div class="beam" style="transform:rotate(${deg}deg)"><span class="pan">You give<b>${money(g.usd, g.est)}</b><small>${g.n} card${g.n === 1 ? '' : 's'}</small></span><span class="pan">You get<b>${money(t.usd, t.est)}</b><small>${t.n} card${t.n === 1 ? '' : 's'}</small></span></div><span class="post"></span></div>
     <h3 data-verdict>${esc(say.h)}</h3><p class="small">${esc(say.p)}</p>
-    ${gl.length || tl.length ? `<div class="row" style="justify-content:center;margin-top:12px">${gl.length && tl.length ? '<button class="btn go" id="tDo">✓ We swapped</button>' : ''}<button class="btn ghost" id="tClear">Start again</button></div>
+    ${gl.length || tl.length ? `<div class="row" style="justify-content:center;margin-top:12px">${gl.length && tl.length ? `<button class="btn${say.k === 'even' ? ' go' : ''}" id="tDo">✓ We swapped</button>` : ''}<button class="btn ghost" id="tClear">Start again</button></div>
       ${gl.length && tl.length ? '<p class="small muted" style="margin-top:8px">“We swapped” takes your cards out of your binder and puts theirs in. You can undo it.</p>' : ''}` : ''}
   </div>
   <div class="cols" style="margin-top:0">
