@@ -5,28 +5,35 @@
 A Pokémon card collection binder for a young collector. Search for a card by name or by the number printed on it
 (`58/102`), tap the one that matches, and it goes into the binder, shown nine to a page like a real binder.
 
+- **A first look:** an empty binder says in one sentence what it is for, shows three cards, and gives one first step,
+  **Add your first card**. **Look around a sample binder** fills it with 21 cards and a wishlist (`sample.json`, made by
+  `node tools/sample.mjs` from the evals' frozen binder) so every screen can be tried; a bar on every screen says it is a
+  sample, and **Start my own binder** takes the sample cards out again (with Undo). Her own cards are never mixed in.
 - **My binder:** the cards, filed like a real binder: by set, oldest set first, each set its own section (its symbol,
   its name and how many of it she has) starting on a new row, and in each set by the number printed on the card. Or
   rarest first, in a section per rarity; or by value, name or the order she added them. Her choice is remembered.
 - **A card up close:** tap any card for its picture, rarity, set, price and trend. The ✕ stays in the corner however far
   down she scrolls; on a phone the card comes up from the bottom with a **Close** bar, and tapping the dark strip above
   it, Esc, or the phone's Back (or swipe back) closes it too, without leaving the binder.
-- **Add cards:** take one photo of up to nine cards, check what it found, and add them all with one tap; or search every
-  card ever printed, with pictures, and tap **＋ Add to collection**. Every add can be undone from the message that follows.
+- **Add cards:** search every card ever printed, with pictures, and tap **＋ Add to collection**; names typed the plain
+  way find their card first ("mr mime", "farfetchd", "porygon z"). Or, below the search, take one photo of up to nine
+  cards, check what it found, and add them all with one tap. Every add can be undone from the message that follows.
 - **Sets:** how much of each set you have, what's missing, what finishing it would cost, and a wishlist.
 - **Value:** total value, top ten, value by rarity, type and set, value over time, US or Canadian dollars.
 - **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has), a friend's on the other
   (found by name or number, or from her wishlist, in the version they have), each side added up, and a seesaw that tips
   to the side worth more. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
   week, and condition matters more). Getting more asks whether it's fair for her friend; a trade worth $20 or more says
-  to show a grown-up first. **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
-- **Where the value is in a set:** on every set's page, its cards in price bands (under $1, $1–5, $5–20, $20–100,
+  to show a grown-up first. On a phone, while she picks cards further down, a bar at the bottom keeps the verdict in view
+  (a tap goes back up to the seesaw). **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
+- **Where the value is in a set:** on every set's page (folded under its headline, "half of what it's worth is in just 6
+  cards", so her cards come first; opened once, it stays open), its cards in price bands (under $1, $1–5, $5–20, $20–100,
   $100 and up), how few cards hold half of what the whole set is worth, the typical price of each rarity, and the cards
   in each band, so she can see which ones are worth looking out for: not only the $300 chase cards, the $5–20 ones too.
 - **In the shops:** every booster pack, bundle, Elite Trainer Box, booster box and tin TCGplayer lists, with its
   **going rate** (what one sold for lately), how many packs are inside and so **what a pack costs** in it, and how its
   price has moved since the set came out (TCGplayer's prices every two weeks back to February 2024). Each set's page
-  has its own; the Value tab's **In the shops** finds any of them ("Phantasmal Flames ETB"). She types the price on a
+  has its own (folded under what a booster pack sells for); the Value tab's **In the shops** finds any of them ("Phantasmal Flames ETB"). She types the price on a
   shop's shelf and it says whether that's a good price, about the going rate or more, and what a pack costs at that
   price; **Save** keeps it in **Prices I've seen**, next to what it goes for now.
 
@@ -97,8 +104,8 @@ with no rarity, because nothing is printed after their number; they are filed as
 (until December 2026 they counted as Rares by mistake). A rarity name the library starts using later is filed by its
 words, and one with no clue in it is "not known yet".
 
-**About each set.** Every set page says what the set is, from the card library's own facts: its series and the years
-the series ran, when it came out and how long ago, how to spot its cards (its symbol, and from Scarlet & Violet on the
+**About each set.** Every set page says what the set is, from the card library's own facts: when it came out (its heading
+gives the date, the panel how long ago), its series and the years the series ran, how to spot its cards (its symbol, and from Scarlet & Violet on the
 letters printed on the card), how many secret cards it has, and its three most valuable cards right now. With the photo
 reader's key, **Tell me more about this set** asks Claude to read up on it on the web (web search and web fetch, at most
 five searches): what it is themed around and what collectors look for in it. A set the library doesn't have — this

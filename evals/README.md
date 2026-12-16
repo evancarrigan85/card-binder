@@ -8,15 +8,15 @@ research behind them (what other card apps do, what this one lacks, how apps lik
 ```
 npm run eval                      # score the page against evals/baseline.json; changes nothing
 npm run eval -- --update          # …and save the scores as the new baseline: refused if anything got worse
-npm run eval -- --only correct    # one eval (look, correct, tasks); --part search / --task undo / --scene phone-set narrow it
+npm run eval -- --only correct    # one eval (look, correct, tasks, share); --part search / --task undo / --scene phone-set narrow it
 npm run eval-cases                # check every case's answer against the card library and TCGplayer's list
 ```
 
-Behind a proxy, Node needs `NODE_USE_ENV_PROXY=1`. A whole run takes about six minutes and needs the internet (the card
+Behind a proxy, Node needs `NODE_USE_ENV_PROXY=1`. A whole run takes about thirteen minutes and needs the internet (the card
 library). It prints each score, the total, and what got **better** or **WORSE** than the baseline; screenshots of every
 scene and task go to `evals/shots/` (not kept in git), the full result to `evals/last.json`.
 
-## The three evals
+## The four evals
 
 **Correctness** (`correct.mjs`, 40% of the total): does the page find the right card, and pair it with the right prices?
 
@@ -43,6 +43,25 @@ over everything shown: things to tap at least 24 px or spaced (WCAG 2.2 AA) and,
 (3:1 large; text over a picture is left out); letters 12 px or more; nothing wider than the screen, no two targets on
 top of each other, no text cut off; the school grade of its sentences (Flesch–Kincaid, grade 7 or under for her age);
 and the same page twice from fresh says the same thing. Each scene 0–100.
+
+**Ready to share** (`share.mjs`, reported beside the total, not in it): is the binder ready to show to someone who has
+never seen it? Evan, 16 Dec 2026: *"ready to share with people … needs to have a purpose and needs polish and elegance
+and insight and good taste throughout."* A newcomer opens it cold on a phone (390×844) and a laptop (1280×800): every
+screen of an empty binder; then a first card, added the way the first screen suggests; then a binder like hers (the
+fixture), each screen used for what it is for (a card picked for a trade, a price typed on a box). Every screen is
+photographed as it first looks, once its words and the pictures on it have come in (`shots/share/index.html` puts them
+side by side), and measured the same way each time. Five scores, 0–100, and the share score is their mean:
+
+| Quality | What it checks |
+|---|---|
+| purpose | The first screen says what the binder does (of three things: rarity, value, sets), shows a binder or offers a look at one, says it is free and fan-made and that the cards stay on this device, and gives one first step. Every screen opens with a heading and a sentence on what it is for; an empty one shows how to start. |
+| polish | On every screen: nothing wider than the screen, nothing to tap on top of something else, no text or box hint cut off, no broken pictures, no machine words, no spinner left turning, targets and contrast at WCAG AA. And five names typed the plain way find their card ("mr mime" → Mr. Mime). |
+| elegance | What a screen is for (its main control) is on its first screen, with few words before it; an empty screen is short; the first card takes few steps, each in view; the fine print under every screen is short. |
+| insight | Each screen of a full binder gives its answer where the eye already is: what the binder is worth, what's missing in a set and what finishing it costs, the trade's verdict the moment she picks, a shop price's verdict the moment she types it. |
+| taste | Restraint: a small type scale and palette, lines of a comfortable length (90 letters at most), little fine print (under 14 px), plain words. |
+
+"What stands in the way" lists every check that fell short, costliest first. It measures a newcomer's first look, not
+whether she likes it: the photographs are the real test, and every round looks through them by eye.
 
 **Total** = 0.35 look + 0.40 correctness + 0.25 tasks. `--checks <log>` adds the page's own checks' count from a log of
 `node test/check.cjs` to the record.

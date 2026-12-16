@@ -32,7 +32,7 @@ export const RUNS = [...SCENES.map(s => ({ ...s, dev: 'desktop' })), ...SCENES.m
 const SAME = new Set(['binder', 'value', 'rarity', 'shop']);
 
 // (in the page) every shown thing to tap and every shown piece of text, with what is behind it
-function measure() {
+export function measure() {
   const W = document.documentElement.clientWidth, rgba = c => { const v = (c.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
   const shown = e => { const d = e.closest('details:not([open])'); if (d && !e.closest('summary')) return false;
     for (let x = e; x && x !== document; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return e.getClientRects().length > 0; };
@@ -73,7 +73,8 @@ function measure() {
       // a link inside a sentence is exempt (WCAG 2.5.8's inline exception)
       const inline = e.tagName === 'A' && s.display === 'inline' && e.parentElement && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
       if (inline) continue;
-      out.targets.push({ x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, fw: r0.width, fh: r0.height, at: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' “' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24) + '”', inside: [] }); } }
+      let fl = false; for (let x = e; x && x !== document.body; x = x.parentElement) if (/^(sticky|fixed)$/.test(getComputedStyle(x).position)) { fl = true; break; }
+      out.targets.push({ fl, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, fw: r0.width, fh: r0.height, at: e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' “' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24) + '”', inside: [] }); } }
   // targets inside others (a button within a link) are one thing to tap
   out.targets = out.targets.filter((t, i) => !out.targets.some((u, j) => j !== i && u.x <= t.x + 0.5 && u.y <= t.y + 0.5 && u.x + u.w >= t.x + t.w - 0.5 && u.y + u.h >= t.y + t.h - 0.5 && (u.w * u.h > t.w * t.h || j < i)));
   for (const e of root.querySelectorAll(root === document.body ? 'main p, main li, main .lead' : 'p, li')) {
@@ -95,7 +96,8 @@ export function scoreScene(m, dev) {
   const aaOk = T.map((t, i) => (t.fw >= 24 && t.fh >= 24) || T.every((u, j) => { if (j === i) return true; const [cx, cy] = ctr(t);
     const dx = Math.max(u.x - cx, 0, cx - (u.x + u.w)), dy = Math.max(u.y - cy, 0, cy - (u.y + u.h)); return Math.hypot(dx, dy) >= 12; }));
   const aa = T.length ? aaOk.filter(Boolean).length / T.length : 1, comfy = T.length ? T.filter(t => t.fw >= 44 - 0.5 && t.fh >= 44 - 0.5).length / T.length : 1;
-  let overlaps = 0; const ov = []; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j];
+  // a bar that stays put while the page scrolls under it (the tabs) passes over things; that is not one on top of another
+  let overlaps = 0; const ov = []; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (!!a.fl !== !!b.fl) continue;
     if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 4 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 4) { overlaps++; if (ov.length < 4) ov.push(a.at + ' / ' + b.at); } }
   const judged = m.text.filter(t => t.ratio != null), chars = judged.reduce((a, t) => a + t.n, 0) || 1;
   const contrast = judged.reduce((a, t) => a + (t.ratio >= (t.large ? 3 : 4.5) ? t.n : 0), 0) / chars;
@@ -114,7 +116,7 @@ export function scoreScene(m, dev) {
 async function shoot(browser, base, db, run, file) {
   const p = await open(browser, base, run.dev, db);
   await p.goto(base + '#' + run.hash); await p.waitForSelector(run.wait, { timeout: 90000 });
-  if (run.settle) await p.waitForSelector(run.settle, { timeout: 90000 }).catch(() => {});
+  if (run.settle) await p.waitForSelector(run.settle, { state: 'attached', timeout: 90000 }).catch(() => {});
   await p.waitForTimeout(1500); if (run.then) await run.then(p);
   await p.evaluate(() => document.fonts && document.fonts.ready);
   // measured once settled: prices and pictures fill in after a page opens, so its words stop changing for two seconds

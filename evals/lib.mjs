@@ -10,6 +10,7 @@ export const DEVICES = {
   desktop: { viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
   'phone-dark': { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: 'dark' },
+  laptop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 export const serve = () => new Promise(res => { const s = http.createServer((q, r) => {

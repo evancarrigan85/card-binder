@@ -92,8 +92,22 @@ const srv = http.createServer((q, r) => {
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && errs.push(m.text()));
     await page.goto(base);
-    ok(`${label}: empty binder invites a first card`, await page.locator('text=Your binder is empty').isVisible());
+    ok(`${label}: the first screen says what the binder is for, with one first step and a sample binder to look around`, await page.locator('text=A binder for your Pokémon cards').isVisible()
+      && await page.locator('main .btn.go').count() === 1 && await page.locator('#sample').isVisible());
+    // the sample binder: everything to look at before typing a card, never mixed with her own
+    await page.click('#sample'); await page.waitForSelector('.pocket[data-card]', { timeout: 30000 });
+    const held = () => page.evaluate(() => { const d = JSON.parse(localStorage.getItem('cardbinder.v1')); return { n: Object.keys(d.cards).length, w: Object.keys(d.wish).length, s: !!d.sample, at: location.hash }; });
+    const sm = await held(), smBar = await page.locator('.samplebar').isVisible(), smBk = await page.locator('.bkdue').count();
+    await page.click('a[data-tab=value]'); await page.waitForSelector('.kpi.hero');
+    ok(`${label}: “Look around a sample binder” fills it with sample cards (${sm.n}, ${sm.w} wished for), says so on every screen, and asks for no backup or to be kept`, sm.n >= 15 && sm.w >= 1 && sm.s && smBar && smBk === 0
+      && await page.locator('.samplebar').isVisible() && /\$[\d,]+\.\d\d/.test(await page.textContent('.kpi.hero')) && await page.evaluate(() => window.__keep) === 0);
+    await page.click('#unsample'); const gone = await held();
+    await page.click('.toast .undo'); const back = await held();
+    await page.click('#unsample'); const empty = await held();
+    ok(`${label}: “Start my own binder” takes the sample out and goes to Add, and Undo puts it back (${JSON.stringify([gone, back])})`, gone.n === 0 && gone.w === 0 && !gone.s && gone.at === '#add'
+      && back.n === sm.n && back.s && empty.n === 0 && !empty.s);
     await page.click('a[data-tab=add]');
+    ok(`${label}: on Add the search comes first, on the first screen, and the photo reader after it`, await page.evaluate(() => { const a = document.querySelector('#sQ').getBoundingClientRect(), b = document.querySelector('#snapT').getBoundingClientRect(); return a.bottom <= innerHeight && a.top < b.top; }));
     await page.fill('#sQ', 'Pikachu');
     await page.click('#sForm button[type=submit]');
     await page.waitForSelector('.grid .tile', { timeout: 60000 });
@@ -167,7 +181,7 @@ const srv = http.createServer((q, r) => {
     await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
     ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
     const ab = await page.textContent('.about');
-    ok(`${label}: the set page says what the set is`, /Part of the Base series/.test(ab) && /came out on 9 January 1999, about \d+ years ago/.test(ab) && !/the letters/.test(ab));
+    ok(`${label}: the set page says what the set is`, /It came out about \d+ years ago, (one of \d+ sets in|part of) the Base series/.test(ab) && !/the letters/.test(ab) && !/9 January 1999/.test(ab));
     ok(`${label}: and its most valuable cards right now`, await page.locator('.about .mv button').count() === 3 && /TCGplayer market price/.test(ab));
     ok(`${label}: without the photo reader's key nothing offers to ask Claude`, await page.locator('[data-ask]').count() === 0);
     ok(`${label}: the rarity panel stays open while they come in`, await page.locator('details.rarb[open] .bar').count() >= 3 && /Rare Holo/.test(await page.textContent('details.rarb')));
@@ -182,7 +196,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a set with secret cards says how many`, /226 cards \(167 numbered \+ 59 secret\)/.test(await page.textContent('.sethead p')));
     await page.waitForSelector('.about >> text=the letters TWM', { timeout: 60000 });
     const ab6 = await page.textContent('.about');
-    ok(`${label}: a newer set says how to spot its cards`, /look for this symbol\s+and the letters TWM/.test(ab6) && await page.locator('.about img.sym').count() === 1 && /plus 59 secret cards numbered past 167 \(like 168\/167\)/.test(ab6));
+    ok(`${label}: a newer set says how to spot its cards`, /look for this symbol\s+and the letters TWM/.test(ab6) && await page.locator('.about img.sym').count() === 1 && /Its 59 secret cards are numbered past 167, like 168\/167\./.test(ab6));
     await page.goto(base + '#set-swsh11tg');
     await page.waitForSelector('[data-card="swsh11tg-TG05"]', { timeout: 60000 });
     const tg = page.locator('[data-card="swsh11tg-TG05"] img'); await tg.scrollIntoViewIfNeeded();
@@ -215,6 +229,10 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a search can name the set and get a letter wrong (${JSON.stringify(fz).slice(0, 300)})`, fz.bs[0] && fz.bs[0].id === 'base1-4' && fz.sb[0] && fz.sb[0].id === 'base1-4'
       && fz.p151[0] && fz.p151[0].set === 'sv03.5' && fz.p151[0].name === 'Pikachu' && fz.typo.length && fz.typo.every(c => c.name === 'Charizard')
       && fz.sp.length && fz.sp.every(c => c.name === 'Umbreon VMAX') && fz.none.length === 0);
+    // names typed without their dots, dashes and apostrophes, the card called exactly that first
+    const nz = await page.evaluate(async () => { const f = async q => (await window.cardBinder.findCards(q)).slice(0, 3).map(c => c.name);
+      return { mime: await f('mr mime'), far: await f('farfetchd'), pz: await f('porygon z') }; });
+    ok(`${label}: “mr mime”, “farfetchd” and “porygon z” find Mr. Mime, Farfetch’d and Porygon-Z first (${JSON.stringify(nz)})`, nz.mime[0] === 'Mr. Mime' && /^Farfetch['’]d$/.test(nz.far[0] || '') && nz.pz[0] === 'Porygon-Z');
     // a set and the group TCGplayer sells it as, where the codes or the names differ; a Trainer Gallery is not its main set
     const tgp = await page.evaluate(async () => { const r = {}; for (const id of ['swsh11tg', 'swsh11', 'sm12', 'swshp', '2024sv', 'sv03.5']) { const g = await window.cardBinder.tgFor(id); r[id] = g && g.id; } return r; });
     ok(`${label}: sets pair with TCGplayer’s groups by full code, alternate names and promo dates (${JSON.stringify(tgp)})`,
@@ -445,6 +463,12 @@ const srv = http.createServer((q, r) => {
       await tp.click('[data-tget="sv03.5-151"]');
       ok(`${label}: US$1.00 for US$0.90 is about even, and the seesaw tips a little to her side (${await beam()})`, await say() === 'About even: a fair trade' && /within US\$0\.10/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(-1.1deg)'
         && await tp.locator('#tDo').count() === 1);
+      if (label === 'phone') { // far down the page, picking cards, the verdict follows her; a tap on it goes back up to the seesaw
+        await tp.evaluate(() => scrollTo(0, document.body.scrollHeight)); await tp.waitForTimeout(400);
+        const bar = await tp.locator('#tBar:not(.off)').isVisible() && /About even/.test(await tp.textContent('#tBar'));
+        await tp.click('#tBar'); await tp.waitForTimeout(1200);
+        const up = await tp.evaluate(() => { const r = document.querySelector('.tsay').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; });
+        ok(`${label}: scrolled down, the verdict follows her in a bar at the bottom, and a tap on it goes up to the seesaw, where the bar goes`, bar && up && await tp.locator('#tBar.off').count() === 1); }
       await tp.click('[data-tdrop="get:sv03.5-151"]'); await tp.click('[data-tget="sv03.5-199"]');
       ok(`${label}: getting a US$30 card for US$1 says she’d get more, asks if it’s fair for her friend, and to show a grown-up (${await beam()})`, await say() === 'You’d get about US$29.00 more'
         && /fair for your friend/.test(await tp.textContent('.tsay')) && /show a grown-up/.test(await tp.textContent('.tsay')) && await beam() === 'rotate(10deg)');
@@ -530,7 +554,13 @@ const srv = http.createServer((q, r) => {
       if (label === 'phone') ok(`${label}: the shop pages fit the screen (${await wide()}px)`, await wide() <= 1);
       // a set's page: where its value is, and its packs and boxes
       await sp.goto(base + '#set-me02'); await sp.reload();
+      // they start folded, each with its headline showing, so the set's cards come first; opened, they stay open
+      await sp.waitForSelector('details.worth > summary', { timeout: 60000 });
+      ok(`${label}: on a set’s page where its value is and its packs and boxes are folded, so her cards come first`, await sp.locator('details.worth:not([open])').count() === 1
+        && await sp.locator('details.shops:not([open])').count() <= 1 && await sp.locator('.grid .tile').first().isVisible());
+      await sp.click('details.worth > summary');
       const priced = await shows(sp, '.worth .spread', `${label}-worth`, 180000);
+      ok(`${label}: folded, it said its headline`, /half of what it’s worth is in just \d+ cards?|cards sell for under/.test(await sp.textContent('details.worth > summary')));
       const wt = priced ? (await sp.textContent('.worth')).replace(/\s+/g, ' ') : '', n = +((wt.match(/Of the (\d+) cards here with a price/) || [])[1] || 0);
       const bandSum = priced ? (await sp.$$eval('.bandl b', l => l.map(b => +b.textContent))).reduce((a, b) => a + b, 0) : -1;
       ok(`${label}: a set’s page says where its value is: its ${n} priced cards in price bands, and what each rarity typically sells for`, n >= 100 && bandSum === n
@@ -538,7 +568,10 @@ const srv = http.createServer((q, r) => {
       if (priced) await sp.click('[data-band="me02:4"]').catch(() => {});
       const big = priced ? await sp.$$eval('.worth .mv button', l => l.map(b => +((b.textContent.match(/US\$([\d,]+\.\d\d)/) || [])[1] || '0').replace(/,/g, ''))) : [];
       ok(`${label}: and the cards worth looking out for in a band she picks (${big.length} at US$100 and up)`, big.length >= 1 && big.every(v => v >= 100));
+      await sp.waitForSelector('details.shops > summary', { timeout: 60000 });
+      if (!await sp.locator('details.shops[open]').count()) await sp.click('details.shops > summary');
       await shows(sp, '.shops .srow', `${label}-shops`);
+      ok(`${label}: folded, the shops said what a pack sells for`, /a booster pack sells for about US\$\d/.test(await sp.textContent('details.shops > summary')));
       const st = (await sp.textContent('.shops')).replace(/\s+/g, ' ');
       ok(`${label}: and what its packs and boxes go for: a pack ${usd(go(654144))}, a box ${usd(go(654137))} for 36 packs (${usd(go(654137) / 36)} a pack)`,
         st.includes(usd(go(654144))) && st.includes(`36 booster packs · ${usd(go(654137) / 36)} a pack`) && st.includes(usd(go(654160))) && /6 booster packs/.test(st)
@@ -673,6 +706,7 @@ const srv = http.createServer((q, r) => {
     const perrs = []; pg.on('pageerror', e => perrs.push(e.message)); pg.on('console', m => m.type() === 'error' && !/Failed to load resource|blocked by CORS policy/.test(m.text()) && perrs.push(m.text()));
     await pg.goto(base + '#add');
     ok(`${label}: photo reader asks a grown-up to set it up first`, await pg.locator('text=A grown-up sets this up once').isVisible() && (await pg.locator('label[for=snap]').count()) === 0);
+    await pg.click('summary:has-text("Set up the photo reader")');
     await pg.fill('#pkey', 'hello'); await pg.click('#pkForm button[type=submit]');
     ok(`${label}: a key that isn't a key is refused`, /doesn’t look like/.test(await pg.textContent('.toast')));
     const KEY = 'sk-ant-test-0123456789abcdef';
