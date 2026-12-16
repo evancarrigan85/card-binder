@@ -106,6 +106,9 @@ const srv = http.createServer((q, r) => {
     await page.click('#unsample'); const empty = await held();
     ok(`${label}: “Start my own binder” takes the sample out and goes to Add, and Undo puts it back (${JSON.stringify([gone, back])})`, gone.n === 0 && gone.w === 0 && !gone.s && gone.at === '#add'
       && back.n === sm.n && back.s && empty.n === 0 && !empty.s);
+    await page.click('a[data-tab=rarity]'); await page.waitForSelector('.ladder .rung');
+    ok(`${label}: with nothing in the binder, the rarity guide’s levels say nothing about her cards`, await page.locator('.ladder .rung').count() === 7 && await page.locator('.ladder .mine').count() === 0);
+    await page.click('a[data-tab=add]'); await page.waitForSelector('#sQ');
     await page.click('a[data-tab=add]');
     ok(`${label}: on Add the search comes first, on the first screen, and the photo reader after it`, await page.evaluate(() => { const a = document.querySelector('#sQ').getBoundingClientRect(), b = document.querySelector('#snapT').getBoundingClientRect(); return a.bottom <= innerHeight && a.top < b.top; }));
     await page.fill('#sQ', 'Pikachu');
@@ -130,6 +133,12 @@ const srv = http.createServer((q, r) => {
     await page.waitForSelector('.sheet');
     await page.waitForSelector('.sheet >> text=/one of \\d+/', { timeout: 60000 });
     ok(`${label}: card view says how rare it is in its set`, /one of 16 Rare Holo cards in Base Set, out of 102/.test(await page.textContent('.sheet')));
+    await page.waitForSelector('.sheet >> text=/going rate on/', { timeout: 60000 }).catch(() => {});
+    const csh = (await page.textContent('.sheet')).replace(/\s+/g, ' ');
+    ok(`${label}: card view gives one price to go by, the cheapest one for sale as often in worse condition, and the day in words (${(csh.match(/What it sells for.{0,170}/) || [''])[0]})`,
+      await page.locator('.sheet .price').count() === 1 && /What it sells for/.test(csh) && /Cheapest for sale now: (US|CA)\$[\d,]+(\.\d\d)? \(often one in worse condition\)/.test(csh)
+      && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ 20\d\d/.test(csh) && !/via TCGdex|Market price|Cheapest one for sale/.test(csh) && /＋ Add to my binder/.test(await page.textContent('[data-addm="base1-4"]')));
+    ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a shiny \(holofoil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });
@@ -140,7 +149,10 @@ const srv = http.createServer((q, r) => {
     await page.click('[data-card="sv06-038"]');
     await page.waitForSelector('.sheet >> text=/in Europe/', { timeout: 60000 });
     ok(`${label}: card view shows the Cardmarket trend`, /(Going up|Going down|About the same) in Europe/.test(await page.textContent('.sheet')));
-    ok(`${label}: card view takes TCGdex's newer price`, /TCGplayer price from 20\d\d-\d\d-\d\d via TCGdex/.test(await page.textContent('.sheet')));
+    const ctr = ((await page.textContent('.sheet .note:has-text("in Europe")')) || '').replace(/\s+/g, ' ').trim();
+    ok(`${label}: and says in words by how much, without a third currency (${ctr})`, !/€/.test(ctr)
+      && /in Europe: on average, it sold for ((about \d+%|\d+ cents?) (more|less) this week than|the same this week as) over the last month\./.test(ctr));
+    ok(`${label}: card view takes TCGdex's newer price, and says whose it is and from which day, in words`, /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ 20\d\d/.test(await page.textContent('.sheet')) && !/via TCGdex/.test(await page.textContent('.sheet')));
     await page.click('[data-ver="reverseHolofoil"]');
     ok(`${label}: choosing reverse holo changes the price shown`, /Reverse holo/.test(await page.textContent('.sheet .price + span, .sheet')));
     await page.screenshot({ path: `${out}/${label}-trend.png` });
@@ -212,6 +224,38 @@ const srv = http.createServer((q, r) => {
     // against the screen's own width: a phone widens innerWidth to fit what sticks out, so measuring by it can't see it
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(`${label}: nothing wider than the screen (${wide}px)`, wide <= 1);
+    // each level: its mark and name, what is printed by the number on its cards in their own ink, and how many of hers are at it
+    const lad = await page.evaluate(() => {
+      const L = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ratio = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      // her cards at each level, from the table of every rarity (its level, and how many are hers), and each rarity's level
+      const by = {}, lv = {}; for (const tr of document.querySelectorAll('tbody tr')) { const l = tr.children[1].textContent.trim().replace(/^\S+\s+/, ''); lv[tr.children[0].textContent.trim()] = l; by[l] = (by[l] || 0) + (+tr.children[3].textContent || 0); }
+      const rare = Object.fromEntries([...document.querySelectorAll('tbody tr')].filter(tr => ['Rare', 'Rare Holo'].includes(tr.children[0].textContent.trim())).map(tr => [tr.children[0].textContent.trim(), tr.children[2].textContent]));
+      const row = document.querySelector('.ladder').getBoundingClientRect();
+      return { lv, rare, row: Math.round(row.width), rungs: [...document.querySelectorAll('.ladder .rung')].map(r => { const b = r.getBoundingClientRect(), name = r.querySelector('b').textContent;
+        return { name, top: Math.round(b.top), w: Math.round(b.width), mine: ((r.querySelector('.mine') || {}).textContent || '').trim(), want: by[name] || 0,
+          inks: [...r.querySelectorAll('.pr')].map(p => { const s = getComputedStyle(p); return { say: p.getAttribute('aria-label'), sym: p.textContent.trim(), ratio: +ratio(s.color, s.backgroundColor).toFixed(2), px: parseFloat(s.fontSize) }; }) }; }) };
+    });
+    const INKS_WANT = { Common: ['one black circle'], Uncommon: ['one black diamond'], Rare: ['one black star'], 'Special rare': ['two black stars'], 'Ultra rare': ['two silver stars', 'one gold star'],
+      'Chase card': ['two gold stars', 'three gold stars'], Promo: ['a black star with PROMO on it'] };
+    ok(`${label}: the rarity guide shows what is printed on each level’s cards, in black, silver or gold, at 3:1 as large symbols (${lad.rungs.map(r => r.name + ': ' + r.inks.map(i => `${i.say} ${i.ratio}`).join(', ')).join('; ')})`,
+      lad.rungs.length === 7 && lad.rungs.every(r => JSON.stringify(r.inks.map(i => i.say)) === JSON.stringify(INKS_WANT[r.name]) && r.inks.every(i => i.ratio >= 3 && i.px >= 24 && !/✦/.test(i.sym)))
+      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Special rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
+      && /Or nothing after the number/.test(await page.textContent('.rung:has-text("Promo")')));
+    ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is shiny (${JSON.stringify(lad.rare)})`,
+      /older card: from Scarlet & Violet \(2023\) on, every Rare has a shiny \(holofoil\) picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a shiny (holofoil) picture.');
+    ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
+      ? lad.rungs.every(r => r.top === lad.rungs[0].top) : lad.rungs[0].top === lad.rungs[1].top && lad.rungs[2].top > lad.rungs[0].top && Math.abs(lad.rungs[6].w - lad.row) <= 1);
+    ok(`${label}: each level says how many of her cards are at it (${lad.rungs.map(r => `${r.name} ${r.mine}`).join(', ')})`,
+      lad.rungs.some(r => r.want > 0) && lad.rungs.every(r => r.mine === (r.want ? `In your binder: ${r.want}` : 'In your binder: none')));
+    // and a level's count opens the binder showing just those cards, its Rarity filter set to say so
+    const pick = lad.rungs.find(r => r.want > 0), pk = page.locator('.ladder .rung').nth(lad.rungs.indexOf(pick)).locator('a.mine');
+    const tier = await pk.getAttribute('data-rtier'); await pk.click(); await page.waitForSelector('#bTier');
+    const shown = await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards; return { hash: location.hash, tier: document.querySelector('#bTier').value,
+      rar: [...document.querySelectorAll('.pocket[data-card]')].map(x => c[x.dataset.card] && c[x.dataset.card].c.rarity) }; });
+    ok(`${label}: and a level’s “In your binder” opens the binder with just its cards (${pick.name}: ${JSON.stringify(shown)})`, shown.hash === '#binder' && shown.tier === tier && await page.locator('#bTier').isVisible()
+      && shown.rar.length > 0 && shown.rar.length <= pick.want && shown.rar.every(r => lad.lv[r] === pick.name));
+    await page.selectOption('#bTier', '');
     // the library has no pictures of the Mega Evolution promos, but knows each one's TCGplayer product: its picture is TCGplayer's
     await page.goto(base + '#set-mep');
     const mep = await page.waitForSelector('[data-card="mep-001"] img[src="https://tcgplayer-cdn.tcgplayer.com/product/654594_400w.jpg"]', { timeout: 90000 }).then(() => true, () => false);
@@ -406,7 +450,7 @@ const srv = http.createServer((q, r) => {
       await hp.click('[data-card="x-m26-15-8-tyranitar"]'); await hp.waitForSelector('#xSym');
       const tsh = (await hp.textContent('.sheet')).replace(/\s+/g, ' ');
       ok(`${label}: its card view shows TCGplayer’s picture and price, and says where they are from`, /tcgplayer-cdn\.tcgplayer\.com\/product\/730423_in_1000x1000\.jpg/.test(await hp.getAttribute('.sheet img.big', 'src') || '')
-        && /its picture and price are from TCGplayer’s list of the cards it sells/.test(tsh) && /Picture ?TCGplayer’s, from its list/.test(tsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(tsh)
+        && /its picture and price are from TCGplayer’s list of the cards it sells/.test(tsh) && /Picture ?TCGplayer’s, from its list/.test(tsh) && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ \d{4}/.test(tsh) && !/via tcgcsv/.test(tsh)
         && /US\$\d+\.\d\d/.test(await hp.textContent('.sheet .price')) && await hp.locator('label[for=myPic]').count() === 0);
       await hp.screenshot({ path: `${out}/${label}-tcgplayer-card.png` });
       const ty = () => hp.evaluate(() => { const c = JSON.parse(localStorage.getItem('cardbinder.v1')).cards['x-m26-15-8-tyranitar'].c; return [c.rarity, c.sup, c.types.join(), c.g.symBy, c.g.typeBy].join('|'); });
@@ -618,7 +662,7 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: the card view shows the picture, card-shaped, clear of the title (${shape.ratio.toFixed(2)}, ${shape.w}px wide)`, Math.abs(shape.ratio - 88 / 63) < 0.05 && shape.clear && shape.w > 300);
       const jsh = (await jp.textContent('.sheet')).replace(/\s+/g, ' ');
       ok(`${label}: its card view says it is printed in Japanese, names the Pokémon in English, and where its picture and price are from`, /Printed in ?Japanese · the Pokémon is Dewgong/.test(jsh)
-        && /Picture ?TCGplayer’s, from its list/.test(jsh) && /TCGplayer price from \d{4}-\d\d-\d\d via tcgcsv\.com/.test(jsh) && !/estimated from the European Cardmarket price/.test(jsh)
+        && /Picture ?TCGplayer’s, from its list/.test(jsh) && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ \d{4}/.test(jsh) && !/via tcgcsv|An estimate from Cardmarket/.test(jsh)
         && /Secret rare/.test(jsh) && /Set ?インフェルノX \(Japanese\) \(2025\)/.test(jsh));
       await jp.screenshot({ path: `${out}/${label}-japanese-card.png` });
       await closeCard(jp);
