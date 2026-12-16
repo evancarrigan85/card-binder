@@ -107,7 +107,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 .step span{min-width:2.2em;text-align:center;font-weight:800}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{border:2px solid var(--line);background:none;border-radius:20px;padding:6px 12px;min-height:44px;font-weight:700}
-.seg button[aria-pressed=true]{background:var(--cover);border-color:var(--cover);color:#fff}.seg button[aria-pressed=true] .muted{color:inherit}
+.seg button[aria-pressed=true]{background:var(--cover);border-color:var(--data);color:#fff}.seg button[aria-pressed=true] .muted{color:inherit}
 .note{background:var(--sleeve);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
 @media(max-width:700px){.scrim{align-items:flex-end;padding:52px 0 0}.sheetw{border-radius:20px 20px 0 0;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px)}
   .sheet{grid-template-columns:1fr;padding:16px}.sheet .big{max-width:240px;margin:0 auto;display:block}
@@ -250,7 +250,7 @@ body:has(.addbar) .toast{bottom:96px}
 .spare{display:inline-block;background:var(--good);color:light-dark(#fff,#0d2318);border-radius:10px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px}
 .tside h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .vnav{margin:0 0 14px}.vnav a{border:2px solid var(--line);border-radius:20px;padding:6px 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none;color:inherit}
-.vnav a[aria-current=page]{background:var(--cover);border-color:var(--cover);color:#fff}
+.vnav a[aria-current=page]{background:var(--cover);border-color:var(--data);color:#fff}
 .spread{display:flex;height:22px;border-radius:11px;overflow:hidden;gap:2px;margin:10px 0}.spread i{display:block;min-width:5px}
 .bandl{list-style:none;padding:0;margin:6px 0 12px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.bandl i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .worth h4,.shops h4{margin:18px 0 6px}
@@ -1919,8 +1919,8 @@ function drawHist() {
     const pts = h.map((p, i) => [X(xs[i]), Y(p.v)]);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
     const last = h[h.length - 1];
-    s.innerHTML = `<path d="${line} L${pts[pts.length - 1][0]},${H - pad.b} L${pts[0][0]},${H - pad.b}Z" fill="var(--cover)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--cover)" stroke-width="3" stroke-linejoin="round"/>
-      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--cover)"/>`).join('')}
+    s.innerHTML = `<path d="${line} L${pts[pts.length - 1][0]},${H - pad.b} L${pts[0][0]},${H - pad.b}Z" fill="var(--data)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--data)" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--data)"/>`).join('')}
       <text x="${pad.l}" y="${H - 4}" font-size="12" fill="var(--mute)">${esc(h[0].d)}</text><text x="${W - pad.r}" y="${H - 4}" font-size="12" fill="var(--mute)" text-anchor="end">${esc(last.d)}</text>
       <text x="${Math.min(pts[pts.length - 1][0], W - 8)}" y="${Math.max(14, pts[pts.length - 1][1] - 10)}" font-size="13" font-weight="800" fill="var(--ink)" text-anchor="end">${esc(money(last.v))}</text>`;
   };
