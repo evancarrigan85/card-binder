@@ -408,10 +408,11 @@ async function gql(query) {
 async function pool(items, n, fn) {
   let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
-// names compared without spaces, dots or capitals. A name in Japanese letters keeps them (it has no a–z to keep).
+// names compared without spaces, dots, capitals or accents ("flabebe" is Flabébé). A name in Japanese letters keeps
+// them (it has no a–z to keep).
 const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff66-\uff9f]/;
 const norm = s => { const t = String(s || '').toLowerCase().replace(/&/g, 'and');
-  return CJK.test(t) ? t.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '') : t.replace(/[^a-z0-9]/g, ''); };
+  return CJK.test(t) ? t.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '') : t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
 const numKey = n => { const s = String(n || '').toUpperCase(); return /^\d+$/.test(s) ? String(+s) : s.replace(/^([A-Z]+)0*(\d)/, '$1$2'); };
 // card numbers in a set: letters first ("TG05", "SV001", "RC1" after plain ones), then the number as a number, then the rest
 const noKey = no => { const m = String(no || '').toUpperCase().match(/^([A-Z]*)\s*0*(\d+)(.*)$/); return m ? [m[1], +m[2], m[3]] : [String(no || '').toUpperCase(), 0, '']; };

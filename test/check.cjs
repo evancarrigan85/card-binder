@@ -231,8 +231,8 @@ const srv = http.createServer((q, r) => {
       && fz.sp.length && fz.sp.every(c => c.name === 'Umbreon VMAX') && fz.none.length === 0);
     // names typed without their dots, dashes and apostrophes, the card called exactly that first
     const nz = await page.evaluate(async () => { const f = async q => (await window.cardBinder.findCards(q)).slice(0, 3).map(c => c.name);
-      return { mime: await f('mr mime'), far: await f('farfetchd'), pz: await f('porygon z') }; });
-    ok(`${label}: “mr mime”, “farfetchd” and “porygon z” find Mr. Mime, Farfetch’d and Porygon-Z first (${JSON.stringify(nz)})`, nz.mime[0] === 'Mr. Mime' && /^Farfetch['’]d$/.test(nz.far[0] || '') && nz.pz[0] === 'Porygon-Z');
+      return { mime: await f('mr mime'), far: await f('farfetchd'), pz: await f('porygon z'), fl: await f('flabebe') }; });
+    ok(`${label}: “mr mime”, “farfetchd”, “porygon z” and “flabebe” find Mr. Mime, Farfetch’d, Porygon-Z and Flabébé first (${JSON.stringify(nz)})`, nz.mime[0] === 'Mr. Mime' && /^Farfetch['’]d$/.test(nz.far[0] || '') && nz.pz[0] === 'Porygon-Z' && nz.fl[0] === 'Flabébé');
     // a set and the group TCGplayer sells it as, where the codes or the names differ; a Trainer Gallery is not its main set
     const tgp = await page.evaluate(async () => { const r = {}; for (const id of ['swsh11tg', 'swsh11', 'sm12', 'swshp', '2024sv', 'sv03.5']) { const g = await window.cardBinder.tgFor(id); r[id] = g && g.id; } return r; });
     ok(`${label}: sets pair with TCGplayer’s groups by full code, alternate names and promo dates (${JSON.stringify(tgp)})`,
