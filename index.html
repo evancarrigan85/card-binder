@@ -2657,8 +2657,12 @@ function importBackup(file) {
 function route() { const h = location.hash.slice(1) || 'binder'; return h.startsWith('set-') ? ['set', h.slice(4)] : /^shop-\d+$/.test(h) ? ['shop', h.slice(5)] : [V[h] ? h : 'binder']; }
 function badge() { $('#nCards').textContent = Object.values(db.cards).reduce((s, o) => s + o.q, 0); }
 // render(true) is a redraw nobody asked for (prices coming in): it leaves an open card alone and waits while she is
-// typing in, or choosing from, a field it would replace.
+// typing in, or choosing from, a field it would replace, and while a finger or the mouse is down, so the button being
+// pressed isn't swapped for a new one before it is let go (the press would be lost). A press held past 3 s stops counting.
 let lt = 0; const later = () => { if (!lt) lt = setTimeout(() => { lt = 0; render(true); }, 400); };
+let downAt = 0; addEventListener('pointerdown', () => { downAt = performance.now(); }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { const d = downAt; setTimeout(() => { if (downAt === d) downAt = 0; }); }, true);
+const pressing = () => downAt > 0 && performance.now() - downAt < 3000;
 /* ---------- the sample binder ----------
    Someone new can look around a binder before adding a card of their own: the first screen offers one (sample.json, made
    by tools/sample.mjs and fetched only when asked). Its cards are noted in db.sample and a bar on every screen says it's a
@@ -2686,7 +2690,7 @@ function endSample() {
 }
 function render(bg) {
   const a = document.activeElement;
-  if (bg && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(a.id)) { later(); return; }
+  if (bg && (pressing() || a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(a.id))) { later(); return; }
   const [view, arg] = route();
   const tab = view === 'set' ? 'sets' : view === 'shop' ? 'value' : view;
   document.querySelectorAll('.tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -2828,7 +2832,8 @@ window.cardBinder = Object.freeze({ matchGuess, tpMatch: async (g, tps) => { con
     for (let i = 0; i < 600; i++) { const v = tgFor(s); if (v !== undefined) return v ? { id: v.id, name: v.name } : null; await new Promise(r => setTimeout(r, 100)); } },
   card: async id => slimT(await api('/cards/' + encodeURIComponent(id)), true) });
 render();
-loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
+// the set list arriving is a redraw nobody asked for: it waits while she types (a key half typed was wiped)
+loadSets().then(() => { const v = route()[0]; if (v === 'sets' || v === 'add' || v === 'set') render(true); moveOld().catch(() => {}); refindJa().catch(() => {}).then(() => tpMine()).catch(() => {}); }).catch(() => {});
 }
 </script>
 </body>

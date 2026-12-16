@@ -760,6 +760,27 @@ const srv = http.createServer((q, r) => {
       await jctx.close();
     }
 
+    /* ---- a redraw nobody asked for never takes what she is typing or the button she is pressing. The set list arriving
+       redrew the Add page at once: a photo-reader key half typed was wiped, and "Save key" lost about one press in two.
+       Here the set list is held back until the key is typed and the button is held down, then let through. ---- */
+    {
+      const rctx = await browser.newContext(opts); let letGo; const held = new Promise(r => { letGo = r; }); let setsDone = null;
+      await rctx.route('**/api.tcgdex.net/**', async route => {
+        if (/\{ sets \{/.test(route.request().postData() || '')) { await held; setsDone = Date.now(); } route.continue(); });
+      const rp = await rctx.newPage(); await rp.goto(base + '#add');
+      await rp.click('summary:has-text("Set up the photo reader")');
+      await rp.fill('#pkey', 'sk-ant-test-0123456789abcdef');
+      const sv = rp.locator('#pkForm button[type=submit]'); await sv.scrollIntoViewIfNeeded(); const bx = await sv.boundingBox();
+      await rp.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await rp.mouse.down();
+      letGo(); await rp.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('cardbinder.sets3') || 'null'); } catch (e) { return false; } }, null, { timeout: 60000 });
+      await rp.waitForTimeout(900); // the page would redraw now, if it were going to
+      const kept = await rp.$eval('#pkey', i => i.value).catch(() => '');
+      await rp.mouse.up(); await rp.waitForTimeout(300);
+      ok(`${label}: the set list arriving while the key is typed and "Save key" is held down keeps both (${kept ? 'typed key kept' : 'typed key wiped'}, ${setsDone ? 'set list came' : 'set list never came'})`,
+        !!setsDone && kept === 'sk-ant-test-0123456789abcdef' && await rp.evaluate(() => localStorage.getItem('cardbinder.photokey') === 'sk-ant-test-0123456789abcdef') && await rp.locator('label[for=snap]').isVisible());
+      await rctx.close();
+    }
+
     /* ---- add by photo. Claude itself is NOT called here: api.anthropic.com is answered by a stand-in below, so these
        checks prove the request the page sends and what it does with an answer, not how well the real model reads. ---- */
     const pctx = await browser.newContext(opts);
