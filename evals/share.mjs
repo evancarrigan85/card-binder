@@ -66,7 +66,9 @@ const HERS = [
 // long the page is, and the type, colours, line lengths, hints and pictures of everything shown
 function survey() {
   const VH = innerHeight, VW = innerWidth, root = document.querySelector('#modal .scrim') || document.body;
-  const shown = e => { if (e.closest('details:not([open])') && !e.closest('summary')) return false;
+  // inside a closed fold only that fold's own summary shows (a summary of a fold inside it is hidden too)
+  const folded = e => { for (let d = e.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) { const s = d.querySelector(':scope > summary'); if (!s || !s.contains(e)) return true; } return false; };
+  const shown = e => { if (folded(e)) return false;
     for (let x = e; x && x !== document; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return e.getClientRects().length > 0; };
   const inView = r => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < VH && r.right > 0 && r.left < VW;
   const main = document.querySelector('[data-share-main]');

@@ -34,7 +34,9 @@ const SAME = new Set(['binder', 'value', 'rarity', 'shop']);
 // (in the page) every shown thing to tap and every shown piece of text, with what is behind it
 export function measure() {
   const W = document.documentElement.clientWidth, rgba = c => { const v = (c.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; };
-  const shown = e => { const d = e.closest('details:not([open])'); if (d && !e.closest('summary')) return false;
+  // inside a closed fold only that fold's own summary shows (a summary of a fold inside it is hidden too)
+  const folded = e => { for (let d = e.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) { const s = d.querySelector(':scope > summary'); if (!s || !s.contains(e)) return true; } return false; };
+  const shown = e => { if (folded(e)) return false;
     for (let x = e; x && x !== document; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return e.getClientRects().length > 0; };
   // the part of a box its scrolling or clipping boxes let show (a strip that scrolls sideways hides the rest)
   const clip = (e, r) => { let { left: l, top: t, right: rt, bottom: b } = r;
