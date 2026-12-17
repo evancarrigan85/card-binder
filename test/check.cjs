@@ -277,6 +277,12 @@ const srv = http.createServer((q, r) => {
     const nz = await page.evaluate(async () => { const f = async q => (await window.cardBinder.findCards(q)).slice(0, 3).map(c => c.name);
       return { mime: await f('mr mime'), far: await f('farfetchd'), pz: await f('porygon z'), fl: await f('flabebe') }; });
     ok(`${label}: “mr mime”, “farfetchd”, “porygon z” and “flabebe” find Mr. Mime, Farfetch’d, Porygon-Z and Flabébé first (${JSON.stringify(nz)})`, nz.mime[0] === 'Mr. Mime' && /^Farfetch['’]d$/.test(nz.far[0] || '') && nz.pz[0] === 'Porygon-Z' && nz.fl[0] === 'Flabébé');
+    // a dash typed as a space or left out (“ho oh”, “hooh”: Ho-Oh, not only a card written “Ho Oh”), and when no card is called
+    // just what she typed, the nearest name first (“mr rime”: Galarian Mr. Rime before Galarian Mr. Rime V)
+    const dz = await page.evaluate(async () => { const f = async q => (await window.cardBinder.findCards(q)).map(c => c.name);
+      return { sp: await f('ho oh'), joined: await f('hooh'), rime: (await f('mr rime')).slice(0, 3) }; });
+    ok(`${label}: “ho oh” and “hooh” find the Ho-Oh cards, and “mr rime” the plain card first (${dz.sp.length} and ${dz.joined.length} cards; ${JSON.stringify(dz.rime)})`,
+      dz.sp.filter(n => n === 'Ho-Oh').length >= 20 && dz.joined.filter(n => n === 'Ho-Oh').length >= 20 && dz.rime[0] === 'Galarian Mr. Rime');
     // a set and the group TCGplayer sells it as, where the codes or the names differ; a Trainer Gallery is not its main set
     const tgp = await page.evaluate(async () => { const r = {}; for (const id of ['swsh11tg', 'swsh11', 'sm12', 'swshp', '2024sv', 'sv03.5']) { const g = await window.cardBinder.tgFor(id); r[id] = g && g.id; } return r; });
     ok(`${label}: sets pair with TCGplayer’s groups by full code, alternate names and promo dates (${JSON.stringify(tgp)})`,

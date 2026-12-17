@@ -1068,7 +1068,12 @@ async function findCards(raw, setId) {
   if (setId) list = await setCards(setId);
   else if (no) list = await cardsWhere('localId', /^\d+[a-z]?$/i.test(no) ? no.replace(/^0+(?=\d)/, '') : no.toUpperCase());
   else list = await cardsWhere('name', name);
-  const hit = list.filter(c => (!k || numKey(c.no) === k) && (!total || +c.set.pt === total) && (!nn || norm(c.name).includes(nn)));
+  let hit = list.filter(c => (!k || numKey(c.no) === k) && (!total || +c.set.pt === total) && (!nn || norm(c.name).includes(nn)));
+  // a name with a space may be one with a dash: “ho oh” finds the cards called Ho-Oh too, not only a card written “Ho Oh”
+  if (!setId && !no && hit.length && /\s/.test(name.trim()) && !CJK.test(name)) {
+    const have = new Set(hit.map(c => c.id));
+    hit = hit.concat((await cardsWhere('name', name.trim().replace(/\s+/g, '-')).catch(() => [])).filter(c => !have.has(c.id) && norm(c.name).includes(nn)));
+  }
   if (hit.length || no || !nn || CJK.test(name)) return remember(exactFirst(hit, nn));
   const r = await kindly(name, setId ? list : null);
   return Object.assign(remember(r.list), { how: r.how });
@@ -1083,6 +1088,9 @@ const NAMEW = new Set(['ex', 'gx', 'v', 'vmax', 'vstar', 'mega', 'tera', 'break'
 const near = n => n.length <= 4 ? 0 : n.length <= 7 ? 1 : 2; // how many letters may be wrong in a name this long
 // newest first, but a card called exactly what she typed before the ones that only hold it (“Porygon-Z” before “Team Rocket’s Porygon-Z”)
 const exactFirst = (l, nn) => !nn ? sortNew(l) : sortNew(l).sort((a, b) => (norm(b.name) === nn) - (norm(a.name) === nn));
+// when no card is called just what she typed, the nearest names first: fewest letters beyond it (“mr rime”: Galarian Mr. Rime
+// before Galarian Mr. Rime V), then newest
+const closest = (l, nn) => sortNew(l).sort((a, b) => (norm(a.name).length - nn.length) - (norm(b.name).length - nn.length));
 // cards of a list whose name holds what she typed; failing that, the names nearest it
 function named(l, q) {
   const n = norm(q), a = l.filter(c => norm(c.name).includes(n)); if (a.length) return { l: a };
@@ -1113,10 +1121,16 @@ async function kindly(name, inSet) {
   // its longest word and its first; then the names a letter or two away (asked for by a piece of the first word)
   const first = ws[0] || '', longest = ws.filter(w => w.length >= 3).sort((a, b) => b.length - a.length)[0] || '';
   for (const w of [...new Set([longest, first])].filter(w => w.length >= 3 && w !== nn)) {
-    const l = (await cardsWhere('name', w)).filter(c => norm(c.name).includes(nn)); if (l.length) return { list: exactFirst(l, nn), how: say(exactFirst(l, nn)) }; }
+    const l = (await cardsWhere('name', w)).filter(c => norm(c.name).includes(nn)); if (l.length) return { list: closest(l, nn), how: say(closest(l, nn)) }; }
   for (const bit of first.length >= 5 ? [first.slice(0, 4), first.slice(-4)] : []) {
     const r = named(await cardsWhere('name', bit), name);
-    if (r.l.length) return { list: exactFirst(r.l, nn), how: say(exactFirst(r.l, nn)) };
+    if (r.l.length) return { list: closest(r.l, nn), how: say(closest(r.l, nn)) };
+  }
+  // a dash left out of a short name: “hooh” is Ho-Oh, “chiyu” Chi-Yu (each place a dash could go, two letters in or more)
+  if (ws.length === 1 && first.length >= 4 && first.length <= 7) {
+    const tries = Array.from({ length: first.length - 3 }, (_, i) => first.slice(0, i + 2) + '-' + first.slice(i + 2));
+    const l = (await Promise.all(tries.map(t => cardsWhere('name', t).catch(() => [])))).flat().filter(c => norm(c.name).includes(nn));
+    if (l.length) return { list: closest(l, nn), how: say(closest(l, nn)) };
   }
   return { list: [], how: null };
 }
