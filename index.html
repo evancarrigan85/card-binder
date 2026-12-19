@@ -1990,7 +1990,7 @@ V.value = () => {
   const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
   return `<div class="seg vnav" role="group" aria-label="Value"><a href="#value" aria-current="page">My cards</a><a href="#shop">In the shops</a></div>
   <h2>What my binder is worth</h2>
-  <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in good condition recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
+  <p class="lead">A card is worth what people are paying for it right now. These are <b>market prices</b>: the average that cards in near mint condition (like new) recently sold for on TCGplayer. A bent or scratched card sells for less.</p>
   ${all.length ? `<div class="kpis">
     <div class="kpi hero"><span class="muted">All my cards</span><b>${money(total)}</b><span class="muted">${priced.length < all.length ? `${all.length - priced.length} card${all.length - priced.length === 1 ? ' has' : 's have'} no price yet` : 'added up at the going rate'}</span></div>
     <div class="kpi"><span class="muted">Most valuable</span><b>${best ? money(priceOf(best.c, best.v).usd) : '—'}</b><span class="muted">${best ? esc(best.c.name) : ''}</span></div>
