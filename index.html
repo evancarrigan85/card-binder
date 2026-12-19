@@ -2697,10 +2697,11 @@ function drawModal(c) {
   const from = !pr ? (pv && pv.ed ? 'TCGplayer has no recent sales of this version to go by' : '') : pr.est ? `An estimate from Cardmarket, a card shop in Europe${c.cmx && c.cmx.d ? ', on ' + esc(longDate(c.cmx.d)) : ''}` : day ? `TCGplayer’s going rate on ${esc(longDate(String(day)))}` : '';
   const url = pv && pv.ed && pv.pid ? 'https://www.tcgplayer.com/product/' + encodeURIComponent(pv.pid) : c.url;
   const sales = safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">see sales</a>` : '';
-  // the picture is of a 1st Edition card: said under it, with which printing the price is for
+  // the picture is of a 1st Edition card. Where she can pick the printing, that is said once, in “Which version is yours?”
+  // (whose next sentence tells the stamp), so the price stays on a phone's first screen; where she can't, under the picture
   const ed1 = vs.some(k => /^1stEdition/.test(k));
-  const stamp = stamped(c) ? `<p class="small muted" style="text-align:center;margin:6px 0 0">This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left. ${ed1
-    ? 'Most Base Set cards don’t have it, so yours may not. The price is for the version you pick.' : 'The price is for an Unlimited one, the most common printing, which has no stamp.'}</p>` : '';
+  const stamp = stamped(c) && !ed1 ? `<p class="small muted" style="text-align:center;margin:6px 0 0">This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left. The price is for an Unlimited one, the most common printing, which has no stamp.</p>` : '';
+  const picIs = stamped(c) && ed1 ? 'This picture is of a 1st Edition card; most Base Set cards aren’t. ' : '';
   let how = '';
   if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
   else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
@@ -2722,7 +2723,6 @@ function drawModal(c) {
       <h2 id="mTitle">${esc(cardName(c))}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${ink(TYPEC[ty])}">${esc(ty)}</span>`).join(' ')}</p>
       <p class="small muted" style="margin:0"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(t.name)}: ${inked(rarWhat(c, t))}</p>
-      ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> ${verHint(c, vs)}</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(vName(c, k))}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">What it sells for${v && (vs.length > 1 || edOf(c)) ? ' · ' + esc(vName(c, v)) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
         ${lo != null ? `<p class="small" style="margin:2px 0 0">Cheapest for sale now: ${wholeMoney(lo)} (often one in worse condition).</p>` : ''}
         ${from || sales ? `<p class="small muted" style="margin:2px 0 0">${from}${from && sales ? ' · ' : ''}${sales}</p>` : ''}</div>
@@ -2732,6 +2732,7 @@ function drawModal(c) {
         ${o ? '' : `<button class="btn ghost" data-wish="${esc(c.id)}">${db.wish[c.id] ? '♥ On wishlist' : '♡ Wishlist'}</button>`}
         <a class="btn ghost" href="#trade" data-close data-ttrade="${o ? 'give' : 'get'}:${esc(c.id)}">⇄ ${o ? 'Trade it' : 'Get it in a trade'}</a>
       </div>
+      ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> ${picIs}${verHint(c, vs)}</p><div class="seg" role="group" aria-label="Version" style="margin-bottom:16px">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(vName(c, k))}</button>`).join('')}</div>` : ''}
       ${how ? `<p class="note">${how}</p>` : ''}
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(setTitle(c.set))}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         ${isJa(c.id) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}

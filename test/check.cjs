@@ -185,7 +185,7 @@ const srv = http.createServer((q, r) => {
     const bsv = await page.evaluate(() => [...document.querySelectorAll('.sheet [data-ver]')].map(b => b.textContent + '=' + b.dataset.ver));
     const bsh = (await page.textContent('.sheet')).replace(/\s+/g, ' '), bsp = await page.textContent('.sheet .price');
     ok(`${label}: Base Set Charizard’s picture is said to be a 1st Edition card, with how to tell the three printings apart (${bsv})`,
-      bsv.join() === 'Unlimited holo=holofoil,Shadowless holo=shadowlessHolofoil,1st Edition holo=1stEditionHolofoil' && /This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left\./.test(bsh)
+      bsv.join() === 'Unlimited holo=holofoil,Shadowless holo=shadowlessHolofoil,1st Edition holo=1stEditionHolofoil' && /Which version is yours\? This picture is of a 1st Edition card; most Base Set cards aren’t\. A 1st Edition card has a small black “1st Edition” stamp just below the artwork, on the left\./.test(bsh) && (bsh.match(/stamp just below/g) || []).length === 1
       && /A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame\. An Unlimited one has no stamp, but has the shadow\./.test(bsh) && !/reverse holo/i.test(bsh) && /What it sells for · Unlimited holo/.test(bsh));
     ok(`${label}: and its number is written as the card prints it (${(await page.textContent('.sheet .facts')).replace(/\s+/g, ' ').trim()})`, /Number ?4\/102 ?Artist/.test(bsh));
     await page.click('[data-ver="1stEditionHolofoil"]');
