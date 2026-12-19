@@ -166,7 +166,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: Base Set Charizard’s picture is said to be a 1st Edition card, with how to tell the three printings apart (${bsv})`,
       bsv.join() === 'Unlimited holo=holofoil,Shadowless holo=shadowlessHolofoil,1st Edition holo=1stEditionHolofoil' && /This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left\./.test(bsh)
       && /A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame\. An Unlimited one has no stamp, but has the shadow\./.test(bsh) && !/reverse holo/i.test(bsh) && /What it sells for · Unlimited holo/.test(bsh));
-    ok(`${label}: and its number is written as the card prints it (${await page.textContent('.sheet .facts')})`, /Number ?4\/102 ?Artist/.test(bsh));
+    ok(`${label}: and its number is written as the card prints it (${(await page.textContent('.sheet .facts')).replace(/\s+/g, ' ').trim()})`, /Number ?4\/102 ?Artist/.test(bsh));
     await page.click('[data-ver="1stEditionHolofoil"]');
     const b1 = (await page.textContent('.sheet')).replace(/\s+/g, ' '), b1p = await page.textContent('.sheet .price'), b1u = await page.getAttribute('.sheet a[target=_blank]', 'href');
     ok(`${label}: its 1st Edition price is TCGplayer’s for that printing, or none when it has no recent sales, never the Unlimited one’s or Cardmarket’s (${b1p}, ${b1u})`,
@@ -250,7 +250,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a Trainer Gallery card gets its picture from pokemontcg.io's picture library`, (await tg.getAttribute('src')) === 'https://images.pokemontcg.io/swsh11tg/TG05.png');
     await page.click('[data-card="swsh11tg-TG05"]');
     ok(`${label}: and its card view says where the picture is from`, /Pokémon TCG API’s picture library/.test(await page.textContent('.sheet')) && /Trainer Gallery Rare Holo/.test(await page.textContent('.sheet')));
-    ok(`${label}: and gives its number as the card prints it (${await page.textContent('.sheet .facts')})`, /Number ?TG05\/TG30 ?Artist/.test((await page.textContent('.sheet .facts')).replace(/\s+/g, ' ')));
+    ok(`${label}: and gives its number as the card prints it (${(await page.textContent('.sheet .facts')).replace(/\s+/g, ' ').trim()})`, /Number ?TG05\/TG30 ?Artist/.test((await page.textContent('.sheet .facts')).replace(/\s+/g, ' ')));
     await closeCard(page);
     // a Secret Rare numbered inside the set's total, the only one in its set
     await page.goto(base + '#set-cel25'); await page.waitForSelector('[data-card="cel25-25"]', { timeout: 60000 });
