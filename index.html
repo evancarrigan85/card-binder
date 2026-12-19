@@ -282,7 +282,7 @@ main p,main dd,main li:not(:has(button,img,a.btn)){max-width:72ch}.empty p{margi
 .fan{display:flex;justify-content:center;height:126px;margin:0 auto 10px}.fan>*{width:84px;height:117px;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.2);background:var(--sleeve);margin:0 -10px}
 .fan>:nth-child(1){transform:rotate(-9deg) translateY(7px)}.fan>:nth-child(2){z-index:1}.fan>:nth-child(3){transform:rotate(9deg) translateY(7px)}
 .samplebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;margin-bottom:16px;border-radius:14px;background:light-dark(#e3f0ec,#163330);border:1px solid light-dark(#b9dcd4,#2d5751)}.samplebar p{margin:0}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -2348,7 +2348,7 @@ V.rarity = () => {
   <h3 style="margin-top:26px">Every rarity, explained</h3>
   <p class="muted small">Each card era (Base Set, EX, Diamond &amp; Pearl, Sun &amp; Moon, Sword &amp; Shield, Scarlet &amp; Violet, Mega Evolution…) invented its own special cards, so there are a lot of names. “Mine” counts your cards.</p>
   <table class="stack"><thead><tr><th>Rarity</th><th>Level</th><th>What it is</th><th>Mine</th></tr></thead><tbody>
-  ${rows.map(([r, [k, txt]]) => `<tr><td><b>${esc(r)}</b></td><td><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td>${esc(txt)}</td><td>${mine[r] || ''}</td></tr>`).join('')}
+  ${rows.map(([r, [k, txt]]) => `<tr><td data-l="Rarity"><b>${esc(r)}</b></td><td data-l="Level"><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td data-l="What it is">${esc(txt)}</td><td data-l="Mine">${mine[r] || ''}</td></tr>`).join('')}
   </tbody></table>`;
 };
 // the PROMO star: black, with PROMO across it, printed where the set symbol would be

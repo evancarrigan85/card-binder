@@ -220,6 +220,11 @@ const srv = http.createServer((q, r) => {
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
     const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
     ok(`${label}: rarity guide lists every rarity (${rrows.length})`, rrows.length >= 40 && ['Rare Holo V', 'Trainer Gallery Rare Holo', 'Secret Rare', 'Special Illustration Rare', 'Rare BREAK'].every(r => rrows.includes(r)));
+    // a table that stacks on a phone names each cell's column beside it, so no row is pushed right under an empty label
+    const stk = await page.$$eval('table.stack', ts => ts.map(t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim());
+      return { ok: [...t.querySelectorAll('tbody tr')].every(tr => [...tr.children].every((td, i) => td.dataset.l === h[i])), first: getComputedStyle(t.querySelector('tbody td'), '::before').content }; }));
+    ok(`${label}: every cell of the table of every rarity names its column${label === 'phone' ? ', shown beside it' : ''} (${stk.map(s => s.first).join(', ')})`,
+      stk.length > 0 && stk.every(s => s.ok) && (label === 'desktop' || stk.every(s => s.first === '"Rarity"')));
     await page.screenshot({ path: `${out}/${label}-rarity.png` });
     // against the screen's own width: a phone widens innerWidth to fit what sticks out, so measuring by it can't see it
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
