@@ -87,6 +87,7 @@ whether she likes it: the photographs are the real test, and every round looks t
 | Baseline: the page as on main, 16 Dec 2026 | 83.08 | 97.14 | 77.82 (1 wrong) | 71.83 (7 of 9) | |
 | Round 1, 16 Dec 2026 | 97.14 | 99.03 | 97.86 (0 wrong) | 93.34 (9 of 9) | 83.62 |
 | Round 2 (ready to share), 16 Dec 2026 | 98.17 | 99.51 | 98.15 (0 wrong) | 96.33 (9 of 9) | 98.18 |
+| Round 3 (a stranger's eye), 19 Dec 2026 | 98.29 | 99.57 | 98.15 (0 wrong) | 96.74 (9 of 9) | 99.58 |
 
 Round 1 fixed what the baseline found: a search that forgives how she types (a set's name before or after the
 Pokémon's, a number after it, the name's spaces and dashes, a letter or two wrong, and says what it did: search 30.7 →
@@ -112,11 +113,30 @@ one data colour that reads in dark mode; the words say "binder" and name buttons
 while the search was changed are held out and reported, not counted: 8 of 10 came first, "flabebe" found nothing (the é
 was dropped, not read as e; now fixed, 9 of 10) and "mr rime" lists the V card before the plain one (left as found).
 
-What is left, by the evals: a set's page still has about 160 words (its About and the counts) before her cards, and half
-its letters are fine print; the trade has about 145 words before the cards to tap (96 on a new trade); two readings
-with a misread code or a promo's number are offered as one choice rather than picked; a Japanese reading with no set
-code finds nothing. Not done on purpose: the currency and backup settings stay on the Value page, the sticky Close bar
-stays (an easy close was asked for), and the four button styles were not merged into fewer.
+Round 3 began with an eye-roll review: a stranger who collects reading every screen for what would embarrass the binder
+(25 findings), then five areas fixed side by side. **The set page** puts her cards on the first screen (159 → 55 words
+before them, fine print 49% → 0%), the rest of the set one tap below; "1 sells for"; a series counts its main sets;
+letters named once from Scarlet & Violet on; the cheapest packs said truly. **The card view** offers Base Set's three
+printings (Unlimited, Shadowless, 1st Edition), each at TCGplayer's price for it ("no recent sales" rather than another
+printing's), says once that the picture is a 1st Edition card, describes the 30th Classic Collection as itself, makes
+the secret-rare and count sentences true for the card ("the only Secret Rare in Celebrations"), gives Japanese cards
+their printed letters (AR) and writes numbers as printed (084/080, TG05/TG30); the price and her count come before the
+version choice. **Trade** picks cards first (145 → 44 words before them), says set and number on both sides, and rounds
+"about" figures (`moneyAbout`, also the binder and wishlist). **Rarity words**: the table readable on a phone, holo not
+"shiny", Double rare, real secret-rare numbers (199/165 in 151; Base Set had none), a Rare never "only", symbols drawn
+in the ink their words name (a black circle was white on a dark page). **Shops**: pack counts read from TCGplayer's own
+words (`tools/packs.mjs`; the 151 Ultra-Premium Collection has 16, not 2), a doubtful count not shown, a far-below price
+not cheered, true dates. Prices are for near mint cards, not "good condition". The weekly price job had refused every
+copy since 15 December because a delisted pack took its days of prices with it; the check now counts only days of
+products still listed, and says which went.
+
+What is left, by the evals: the first card's screen uses 5–6 colours for words; the laptop binder 24% fine print; a
+shop verdict's line 135 letters wide on a laptop; Sets, Value and the shop 59–65 words before what they are for. Two
+readings with a misread code or a promo's number are offered as one choice rather than picked; a Japanese reading with
+no set code finds nothing. Known to the eye but not the evals: an answer the evals count as on the first screen can sit
+under a phone's sticky Close bar (the eval measures against the screen's height, not what the bar leaves); the card view's
+price was moved up by eye, not by the eval. Not done on purpose: the currency and backup settings stay on the Value page,
+the sticky Close bar stays (an easy close was asked for), the four button styles were not merged.
 
 Two faults in the evals themselves turned up while scoring round 1, and both were fixed before its scores were saved:
 the look eval read a scene while prices were still filling in, so "the same page twice" could differ by timing (it now

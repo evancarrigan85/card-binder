@@ -3,6 +3,19 @@
 Kept up to date while the work runs, so a stop for any reason (a usage limit, a closed session) loses nothing. Newest
 first. The branch is `claude/pokemon-card-collection-app-czwfo6`; nothing here is live until Evan says yes.
 
+## 19 Dec 2026: round 3 done and saved (branch only)
+
+**Scores** (whole run, saved as the baseline): total 98.17 → **98.29** (look 99.51 → 99.57, correctness 98.15, 0 wrong,
+tasks 96.33 → 96.74, 9 of 9); ready to share 98.18 → **99.58** (purpose 100, polish 100, elegance 93.8 → 98.9, insight
+100, taste 97.1 → 99); held-out names 10 of 10. Checks **531 passed, 0 failed**. Nothing got worse.
+
+**On the branch, not on main:** all five areas of the eye-roll review, the card view's price before its version choice,
+near mint, rarity symbols in their ink, the price job's fix and the prices of 19 Dec. **main's weekly price job (Mondays)
+still has the old rule and will fail until this reaches main.** Going live needs Evan's yes.
+
+**Next, if the climb goes on:** the first card's screen (5–6 colours for words), the laptop binder's fine print (24%),
+the shop verdict's 135-letter line on a laptop; make the share eval count a sticky bottom bar as covering the screen.
+
 ## 19 Dec 2026, evening: all five areas merged, final runs going
 
 **Merged:** trade, rarity words, shops, card view, set page (her cards first on both screens: 159 → 55 words before
