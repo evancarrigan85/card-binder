@@ -828,7 +828,7 @@ const valueOf = id => { const o = own(id); const p = o && priceOf(o.c, o.v); ret
 
 /* ---------- rarity ---------- */
 const TIERS = {
-  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of the cards in a pack.', on: [['●', 'black']] },
+  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'The most common cards: several in every pack.', on: [['●', 'black']] },
   2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack.', on: [['◆', 'black']] },
   3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be holo (foil) or not.', on: [['★', 'black']] },
   4: { name: 'Double rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name, like ex, GX or V.', on: [['★★', 'black', 'A Pokémon ex']],
@@ -837,7 +837,7 @@ const TIERS = {
   6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set: the ones collectors hunt for.', on: [['★★', 'gold', 'Special Illustration Rare'], ['★★★', 'gold', 'Hyper Rare']],
     old: 'They are usually numbered past the set’s printed total, like 199/165 in 151. Collectors call these secret rares.' },
   0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from booster packs: given at events or in Happy Meals, or sold in boxes, tins and trainer kits.', on: [['PROMO', 'black', 'A star with PROMO on it'], ['', '', 'Or nothing after the number']] },
-  [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'The card library doesn’t say how rare it is yet, usually because its set isn’t in the library yet.' }
+  [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'The card list this binder uses (TCGdex) doesn’t have its set yet, or doesn’t say how rare it is.' }
 };
 // `on`: what is printed by the number on cards of each level, as Scarlet & Violet (2023) and later sets print it — the
 // symbol, its ink, and its rarity where that isn't the level's own name; `old`: how older sets show it. The inks are drawn
@@ -875,13 +875,13 @@ const RAR = {
   'Shiny Rare VMAX': [5, 'A Shiny Pokémon VMAX from Shining Fates (2021).'],
   'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
   'Trainer Gallery Rare Holo': [5, 'A card from a “Trainer Gallery” (or Crown Zenith’s Galarian Gallery) inside a Sword & Shield set: a Pokémon, often with its trainer, in special art.'],
-  'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. For older sets the card library also calls the powerful special cards Ultra Rare — Pokémon-EX, GX and V — even when the picture doesn’t fill the card.'],
+  'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. In older sets, TCGdex (the card list this binder uses) also calls many EX, GX and V cards Ultra Rare, even without full art.'],
   'Character Rare': [5, 'A Japanese card marked CHR: a Pokémon shown with a character from the games, in special art.'],
   'Character Super Rare': [5, 'A Japanese card marked CSR: a Pokémon V, VMAX or VSTAR shown with its trainer, in art that fills the card.'],
   'Full Art Trainer': [5, 'A Trainer card whose picture fills the whole card, from the Silver Tempest Trainer Gallery (2022).'],
   'Illustration Rare': [5, 'One gold star ★: a regular Pokémon whose artwork covers the whole card, often a little scene.'],
-  'Mega Attack Rare': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series (2025 on).'],
-  'Futuristic Rare': [5, 'A special rarity the card library uses for two cards in 30th Celebration (2026).'],
+  'Mega Attack Rare': [5, 'A few Mega Pokémon ex cards of the Mega Evolution series (2025 on), such as Mega Gengar ex in Ascended Heroes. TCGdex, the card list this binder uses, calls them this.'],
+  'Futuristic Rare': [5, 'Two cards in 30th Celebration (2026): Mewtwo ex and Mew ex. TCGdex, the card list this binder uses, calls them this.'],
   'Pikachu Rare': [5, 'A special rarity for the run of Pikachu cards in 30th Celebration (2026).'],
   'RGB Rare': [5, 'A special rarity for three Mew cards in 30th Celebration (2026).'],
   'Secret Rare': [6, 'A secret rare: usually numbered past the set’s printed total, like 215/203 in Evolving Skies (2021). Often a rainbow or gold card.'],

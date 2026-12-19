@@ -259,6 +259,9 @@ const srv = http.createServer((q, r) => {
     const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
     ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
       /holo \(foil\)/.test(gt) && /“reverse holo” cards \(foil everywhere but the picture\)/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
+    // a modern pack has about four commons, not most of its ten; a rarity is explained by its cards, in words a stranger knows
+    ok(`${label}: the rarity guide says what is true of a pack, and explains each rarity without “the card library”`, /The most common cards: several in every pack/.test(gt)
+      && !/Most of the cards in a pack|card library/.test(gt) && /Mega Pokémon ex cards .*such as Mega Gengar ex in Ascended Heroes/.test(gt) && /30th Celebration \(2026\): Mewtwo ex and Mew ex/.test(gt));
     // Base Set had no secret rares, so “115/102” was no card; the examples are real numbers past a set's printed total
     ok(`${label}: secret rares are shown by real card numbers past the set’s printed total`, !/115\/102/.test(gt) && /like 199\/165 in 151/.test(gt) && /like 215\/203 in Evolving Skies/.test(gt));
     ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
