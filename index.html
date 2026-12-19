@@ -2120,15 +2120,18 @@ function shortName(name, setName) {
 // How many booster packs are inside, when it can be believed. The count is TCGplayer’s own words, read by tools/packs.mjs;
 // one below what the name itself says (“4 Mini Tins”, “2-Pack Blister”, “[Set of 3]”), or below what that kind of box always
 // holds (an Ultra- or Super-Premium Collection 8 or more, a Premium Collection 4, an Elite Trainer Box 8, a booster box 10,
-// a booster bundle 5), is a misreading, and no count is better than a wrong one: then there is none, and no price a pack.
+// a Build & Battle Stadium 10, a booster bundle 5), or a single pack in anything but a pack or a blister (a tin or a box of
+// one pack was “1 promo card • 4 booster packs” misread), is a misreading, and no count is better than a wrong one: then
+// there is none, and no price a pack.
 const PACKN = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }, PACKMIN = { etb: 8, box: 10, bundle: 5 };
 function packsIn(name, k) {
   if (!(k >= 1 && k <= 36)) return null;
   const n = String(name || ''), kind = kindOf(n);
   const said = [...n.matchAll(/\b(\d+|two|three|four|five|six|seven|eight|nine|ten)[- ](?:[\w’'-]+ ){0,2}?(?:packs?|tins|boxes|blisters|collections)\b|\bset of (\d+)/gi)]
-    .map(x => +(x[2] || PACKN[x[1].toLowerCase()] || x[1])).filter(x => x <= 36);
+    .filter(x => x[2] || kind !== 'pack').map(x => +(x[2] || PACKN[x[1].toLowerCase()] || x[1])).filter(x => x <= 36); // a pack's own name may hold a number: “Base Set 2 Booster Pack”
   if (said.some(x => k < x)) return null;
-  if (kind !== 'pack' && (/\b(ultra|super)[- ]premium\b/i.test(n) && k < 8 || /\bpremium collection\b/i.test(n) && k < 4)) return null;
+  if (kind !== 'pack' && (/\b(ultra|super)[- ]premium\b/i.test(n) && k < 8 || /\bpremium collection\b/i.test(n) && k < 4 || /\bbuild (&|and) battle stadium\b/i.test(n) && k < 10)) return null;
+  if (k === 1 && kind !== 'pack' && kind !== 'blister') return null;
   return k < (PACKMIN[kind] || 0) ? null : k;
 }
 const sealedRows = f => ((f && f.s) || []).map(r => ({ name: r[0], pid: r[1], packs: packsIn(r[0], r[2]), m: goRate(r[3]), lo: lowAsk(r[3]), kind: kindOf(r[0]) }))

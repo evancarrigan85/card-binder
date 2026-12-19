@@ -90,7 +90,7 @@ const srv = http.createServer((q, r) => {
       ["Sam's Club 151 (4 Mini Tins + 4 Promo Cards Bundle)", 'In each Mini Tin, you\'ll find: 2 Pokémon TCG: Scarlet &amp; Violet-151 booster packs', null], ['30th Celebration 2-Pack Blister', '<br>• 1 plastic coin<br>• 2 Pokemon TCG: <em>30th Celebration</em> booster packs', 2],
       ['30th Celebration Ultra-Premium Collection [Day]', DAY, 30], ['Unova Poster Collection', '<br>• 2 Pokémon TCG: Scarlet &amp; Violet—Black Bolt booster packs<br>• 2 Pokémon TCG: Scarlet &amp; Violet—White Flare booster packs', 4],
       ['Blaziken ex & Volcanion ex Premium Collection', 'discover even more Pokémon inside six booster packs just waiting to be opened.<br>• 10 Pokémon TCG booster packs<br>', null],
-      ['Lost Origin Build & Battle Stadium', '<br>• 4 additional Pokémon TCG: Sword &amp; Shield—Lost Origin booster packs, so you get 12 in all', null], ['Phantasmal Flames Booster Pack', '', 1], ['Paldea Evolved 3 Pack Blister [Set of 2]', '', null]];
+      ['Lost Origin Build & Battle Stadium', 'Each Build &amp; Battle Box holds four booster packs and a 40-card deck.<br>• 4 additional Pokémon TCG: Sword &amp; Shield—Lost Origin booster packs, so you get 12 in all', null], ['Phantasmal Flames Booster Pack', '', 1], ['Paldea Evolved 3 Pack Blister [Set of 2]', '', null]];
     const pk = P.map(([n, d, want]) => [n, packsOf(n, d), want]), off = pk.filter(x => x[1] !== x[2]);
     ok(`the packs inside a product are read from the line that lists them, never across a bullet; parts are added up; several things sold as one, and words that disagree, give none${off.length ? ': ' + off.map(x => `${x[0]} ${x[1]} (not ${x[2]})`).join('; ') : ''}`, !off.length);
   }
@@ -714,9 +714,10 @@ const srv = http.createServer((q, r) => {
       // “2 plastic condition markers • 16 booster packs” as 2, and a bundle of 4 Mini Tins as one tin’s 2
       await sp.goto(base + '#shop-662302'); await shows(sp, '#shPrice', `${label}-tins`);
       const tins = (await sp.textContent('main')).replace(/\s+/g, ' ');
-      ok(`${label}: a count of packs below what the name says (4 Mini Tins), or below what an Ultra-Premium Collection holds, isn’t shown, nor a price a pack`,
+      ok(`${label}: a count of packs below what the name says (4 Mini Tins), below what an Ultra-Premium Collection or a Build & Battle Stadium holds, or one pack in a tin, isn’t shown, nor a price a pack`,
         !/\b[1-3] booster packs? inside/.test(tins) && !/A pack inside costs/.test(tins) && await sp.evaluate(() => packsIn('151 Ultra-Premium Collection', 2) === null
-          && packsIn("Sam's Club 151 (4 Mini Tins + 4 Promo Cards Bundle)", 2) === null && packsIn('30th Celebration 2-Pack Blister', 1) === null && packsIn('Phantasmal Flames Elite Trainer Box', 9) === 9));
+          && packsIn("Sam's Club 151 (4 Mini Tins + 4 Promo Cards Bundle)", 2) === null && packsIn('30th Celebration 2-Pack Blister', 1) === null && packsIn('V Powers Tin [Pikachu V]', 1) === null
+          && packsIn('Lost Origin Build & Battle Stadium', 4) === null && packsIn('Phantasmal Flames Elite Trainer Box', 9) === 9 && packsIn('Base Set 2 Booster Pack', 1) === 1 && packsIn('Stellar Crown Premium Checklane Blister [Roaring Moon]', 1) === 1));
       // a collection TCGplayer files with a set it isn’t from (the Charizard Ultra-Premium Collection, with Lost Origin)
       await sp.goto(base + '#shop-282401'); await shows(sp, '#shPrice', `${label}-upc`);
       const upc = (await sp.textContent('main')).replace(/\s+/g, ' ');
