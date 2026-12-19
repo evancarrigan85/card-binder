@@ -241,14 +241,20 @@ const srv = http.createServer((q, r) => {
         return { name, top: Math.round(b.top), w: Math.round(b.width), mine: ((r.querySelector('.mine') || {}).textContent || '').trim(), want: by[name] || 0,
           inks: [...r.querySelectorAll('.pr')].map(p => { const s = getComputedStyle(p); return { say: p.getAttribute('aria-label'), sym: p.textContent.trim(), ratio: +ratio(s.color, s.backgroundColor).toFixed(2), px: parseFloat(s.fontSize) }; }) }; }) };
     });
-    const INKS_WANT = { Common: ['one black circle'], Uncommon: ['one black diamond'], Rare: ['one black star'], 'Special rare': ['two black stars'], 'Ultra rare': ['two silver stars', 'one gold star'],
+    const INKS_WANT = { Common: ['one black circle'], Uncommon: ['one black diamond'], Rare: ['one black star'], 'Double rare': ['two black stars'], 'Ultra rare': ['two silver stars', 'one gold star'],
       'Chase card': ['two gold stars', 'three gold stars'], Promo: ['a black star with PROMO on it'] };
     ok(`${label}: the rarity guide shows what is printed on each level’s cards, in black, silver or gold, at 3:1 as large symbols (${lad.rungs.map(r => r.name + ': ' + r.inks.map(i => `${i.say} ${i.ratio}`).join(', ')).join('; ')})`,
       lad.rungs.length === 7 && lad.rungs.every(r => JSON.stringify(r.inks.map(i => i.say)) === JSON.stringify(INKS_WANT[r.name]) && r.inks.every(i => i.ratio >= 3 && i.px >= 24 && !/✦/.test(i.sym)))
-      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Special rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
+      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Double rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
       && /Or nothing after the number/.test(await page.textContent('.rung:has-text("Promo")')));
     ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is holo (${JSON.stringify(lad.rare)})`,
       /older card: from Scarlet & Violet \(2023\) on, every Rare has a holo picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a holo (foil) picture.');
+    // a level named like an official rarity (“Double rare”, “Ultra rare”) holds every rarity of that name: a level called
+    // “Special rare” held the Double Rares while the Special Illustration Rares were a level higher, so she looked in vain
+    const lvls = [...new Set(Object.values(lad.lv))], clash = lvls.flatMap(L => { const w = (L.match(/^(\S+) rare$/i) || [])[1];
+      return !w ? [] : Object.entries(lad.lv).filter(([r, l]) => new RegExp(`\\b${w}\\b`, 'i').test(r) && l !== L).map(([r, l]) => `${r} is ${l}, not ${L}`); });
+    ok(`${label}: no level is named like a rarity it doesn’t hold (${lvls.join(', ')})${clash.length ? ': ' + clash.join('; ') : ''}`,
+      lvls.includes('Double rare') && lad.lv['Double Rare'] === 'Double rare' && lad.lv['Special Illustration Rare'] === 'Chase card' && !clash.length);
     // a foil picture is “holo”; “Shiny” is kept for Shiny Pokémon (other colours than normal), so a holo isn't taken for one
     const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
     ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
