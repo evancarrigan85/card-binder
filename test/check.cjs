@@ -242,9 +242,19 @@ const srv = http.createServer((q, r) => {
     await page.waitForSelector('.kpi.hero', { timeout: 60000 });
     ok(`${label}: set page counts progress`, /of 102/.test(await page.textContent('.kpi.hero b')));
     ok(`${label}: set page gives the date in words, and no secret cards for a set without any`, /came out 9 January 1999 · 102 cards$/.test((await page.textContent('.sethead p')).trim()));
+    // her cards come first, on the screen as the set opens; what the set is comes after them, one tap away and back
+    const sl = await page.evaluate(() => { const g = document.querySelector('.grid'), t = g.querySelector('.tile').getBoundingClientRect(), a = document.querySelector('#setMore .about');
+      return { top: Math.round(t.top), vh: innerHeight, after: !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
     await page.click('details.rarb summary');
     await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
     ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
+    // (once its prices are in, and the page is still)
+    const landed = id => page.waitForFunction(id => { const r = document.getElementById(id).getBoundingClientRect(), end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      return (r.top >= 0 && r.top < innerHeight / 2 || end && r.top < innerHeight) && document.activeElement.id === id; }, id, { timeout: 15000 }).then(() => true, () => false);
+    await page.click('[data-jump="setMore"]'); const down = await landed('setMore');
+    await page.click('[data-jump="setCards"]'); const up = await landed('setCards');
+    ok(`${label}: a set’s cards are on its first screen, before what the set is, and “More about this set” goes down to it and back (${JSON.stringify(sl)}, ${down}, ${up})`,
+      sl.top + 40 <= sl.vh && sl.after && down && up);
     const ab = await page.textContent('.about');
     ok(`${label}: the set page says what the set is`, /It came out about \d+ years ago, (one of \d+ sets in|part of) the Base series/.test(ab) && !/the letters/.test(ab) && !/9 January 1999/.test(ab));
     ok(`${label}: and its most valuable cards right now`, await page.locator('.about .mv button').count() === 3 && /TCGplayer market price/.test(ab));
@@ -261,7 +271,8 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a set with secret cards says how many`, /226 cards \(167 numbered \+ 59 secret\)/.test(await page.textContent('.sethead p')));
     await page.waitForSelector('.about >> text=the letters TWM', { timeout: 60000 });
     const ab6 = await page.textContent('.about');
-    ok(`${label}: a newer set says how to spot its cards`, /look for this symbol\s+and the letters TWM/.test(ab6) && await page.locator('.about img.sym').count() === 1 && /Its 59 secret cards are numbered past 167, like 168\/167\./.test(ab6));
+    // from Scarlet & Violet on, the set's mark is its letters, so the letters are named once, with no picture of the same thing
+    ok(`${label}: a newer set says how to spot its cards`, /look for the letters TWM near the bottom of the card/.test(ab6) && !/this symbol/.test(ab6) && await page.locator('.about img.sym').count() === 0 && /Its 59 secret cards are numbered past 167, like 168\/167\./.test(ab6));
     await page.goto(base + '#set-swsh11tg');
     await page.waitForSelector('[data-card="swsh11tg-TG05"]', { timeout: 60000 });
     const tg = page.locator('[data-card="swsh11tg-TG05"] img'); await tg.scrollIntoViewIfNeeded();
@@ -799,7 +810,7 @@ const srv = http.createServer((q, r) => {
       const st = (await sp.textContent('.shops')).replace(/\s+/g, ' ');
       ok(`${label}: and what its packs and boxes go for: a pack ${usd(go(654144))}, a box ${usd(go(654137))} for 36 packs (${usd(go(654137) / 36)} a pack)`,
         st.includes(usd(go(654144))) && st.includes(`36 booster packs · ${usd(go(654137) / 36)} a pack`) && st.includes(usd(go(654160))) && /6 booster packs/.test(st)
-        && /up|down|about the same/.test(st) && await sp.locator('.shops .spark').count() >= 4 && /The cheapest packs of this set right now are in the/.test(st));
+        && /up|down|about the same/.test(st) && await sp.locator('.shops .spark').count() >= 4 && /Of its packs, bundles and boxes, the cheapest packs right now are in the/.test(st));
       await sp.click('.shops a.srow[href="#shop-654137"]');
       ok(`${label}: and each opens its own page`, (await sp.evaluate(() => location.hash)) === '#shop-654137' && await shows(sp, '#shPrice', `${label}-box`) && /36 booster packs inside/.test(await sp.textContent('main')));
       if (label === 'phone') { await sp.goBack(); await shows(sp, '.shops .srow', `${label}-shops2`); ok(`${label}: a set’s page with them still fits the screen (${await wide()}px)`, await wide() <= 1); }

@@ -148,8 +148,16 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 /* the product page: the photo and its words clear of the panel under them; on a phone what's inside starts at the edge */
 .prod{grid-template-rows:auto 1fr;margin-bottom:16px}div.prod{row-gap:8px}.prod>img,.prod>.alt{grid-row:span 2}.prod>p{grid-column:2;margin:0}
 @media(max-width:500px){.prod>img,.prod>.alt{grid-row:auto}.prod>p{grid-column:1/-1}}
-.sethead{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:16px}
-.sethead img.logo{max-height:70px;max-width:220px;object-fit:contain}
+/* a set's page: its name, how far through it she is, then its cards; everything else about the set comes after them */
+.sethead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;margin-bottom:16px}
+.sethead>.logo{grid-row:1/3;max-height:70px;max-width:220px;object-fit:contain}
+.sethead>h2,.sethead>p{grid-column:2}.sethead>h2{align-self:end}.sethead>p{margin:0;align-self:start}
+.sethead>span:empty{display:none}.sethead:not(:has(>img.logo))>*{grid-column:1/-1} /* no logo, or one that didn't load */
+@media(max-width:560px){.sethead>.logo{grid-row:1;max-height:52px;max-width:130px}.sethead>h2{align-self:center}.sethead>p{grid-column:1/-1}}
+.setnav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:16px}.setseg{margin-bottom:14px}
+.setkpis .kpi{text-wrap:balance}
+.setgrid .tile .cap{font-size:14px}.setgrid .tile .cap>.muted{display:block}.setgrid .tile .chip{display:inline-block;font-size:14px;margin-top:3px;line-height:1.3}
+.setmore{margin-top:40px}.setmore,.setseg{scroll-margin-top:124px}.setmore:focus,.setseg:focus{outline:none} /* under the sticky tabs, when a jump lands */
 /* rarity guide */
 .ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}
 .rung{background:var(--page);border:1px solid var(--line);border-radius:16px;padding:14px;border-top:6px solid var(--c)}
@@ -1018,10 +1026,13 @@ const rarWhat = (c, t) => c.x && c.rarity === 'Promo' && (c.g || {}).symbol !== 
   : (RAR_SET[c.set.id] || {})[c.rarity] || (RAR[c.rarity] || [0, t.what])[1];
 // a card's rarity in words: a card added as printed whose rarity nobody has said yet is "not known yet"
 const rarText = c => c.rarity === XR ? 'Rarity not known yet' : c.rarity || 'Rarity not listed';
-function tierChip(c) {
+// `mark`: the rarity's colour on its symbol alone, the words in the page's ink (a set's page, where a whole set's chips
+// sit side by side)
+function tierChip(c, mark) {
   if (c.nr) return `<span class="chip muted">Rarity…</span>`;
   const t = TIERS[tierOf(c.rarity)];
-  return `<span class="chip" style="color:${ink(t.c)}"><span class="tier">${t.sym}</span> ${esc(rarText(c))}</span>`;
+  return mark ? `<span class="chip"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(rarText(c))}</span>`
+    : `<span class="chip" style="color:${ink(t.c)}"><span class="tier">${t.sym}</span> ${esc(rarText(c))}</span>`;
 }
 // a colour as the colour of words: darkened (light mode) or lightened (dark mode) until it reads at 4.5:1 on the page and
 // on a chip, keeping its hue. Worked out once a colour, the same every time.
@@ -1248,9 +1259,12 @@ function remember(list) {
 }
 function tileHTML(c, mode) {
   const o = own(c.id); const w = db.wish[c.id];
-  const pr = priceOf(c, o && o.v);
+  const pr = priceOf(c, o && o.v), no = esc(c.no) + (c.set.pt ? '/' + esc(c.set.pt) : '');
+  // on a set's own page every card is from that set, so its caption is the number printed on it, its price and its rarity
+  const cap = mode === 'set' ? `<b>${esc(cardName(c))}</b><span class="muted">${no}${pr ? ' · ' + money(pr.usd, pr.est) : ''}</span>${tierChip(c, true)}`
+    : `<b>${esc(cardName(c))}</b>${esc(setTitle(c.set))} · ${no}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span>`;
   return `<div class="tile ${mode === 'set' && !o ? 'miss' : ''}"><button class="tb" data-card="${esc(c.id)}">${pic(c)}
-    <div class="cap"><b>${esc(cardName(c))}</b>${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}<br>${tierChip(c)} <span class="muted">${pr ? money(pr.usd, pr.est) : ''}</span></div></button>
+    <div class="cap">${cap}</div></button>
     ${o ? `<span class="own">Have ×${o.q}</span>` : w ? `<span class="wish">Wishlist</span>` : ''}
     <button class="addc ${o ? 'again' : ''}" data-quick="${esc(c.id)}" aria-label="Add ${esc(cardName(c))} (${esc(setTitle(c.set))} ${esc(c.no)}) to my binder">${o ? '＋ Add another' : '＋ Add to my binder'}</button></div>`;
 }
@@ -1849,6 +1863,22 @@ let setView = { id: '', show: 'all', cards: null, err: '' };
 // the set page's extra panels, folded until she opens one; once open it stays open on every set she visits
 const fold = { worth: false, shops: false, rarb: false };
 const foldOpen = k => fold[k] ? 'open' : '';
+// A set's page, in the order she uses it: how far through the set she is, then its cards, hers in colour and the rest
+// greyed; everything else about the set (what it is, where its value is, its packs, how rare its cards are) comes after
+// the cards, one tap away from the top.
+const finishSub = n => !n ? 'you have every one!' : n === 1 ? 'if you bought the last one' : `if you bought all ${n}`;
+function setKpis(p, missMain, toFinish, adding) {
+  return `<div class="kpis setkpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
+  <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
+  <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : finishSub(missMain.length)}</span></div></div>`;
+}
+// back to all the sets, and (once the set is open) down past its cards to everything else about it, and back up
+const setNav = more => `<div class="setnav"><a href="#sets" class="btn ghost">◀ All sets</a>${more ? '<button class="btn ghost" data-jump="setMore">More about this set ↓</button>' : ''}</div>`;
+const setBackUp = '<p><button class="btn ghost" data-jump="setCards">↑ Back to the cards</button></p>';
+function setCardsHTML(shown) {
+  return `<div class="seg setseg" id="setCards" tabindex="-1" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
+  <div class="grid setgrid">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
+}
 V.set = (id) => {
   if (id.startsWith('x-')) {
     const mine = Object.values(db.cards).filter(o => o.c.set.id === id);
@@ -1866,27 +1896,23 @@ V.set = (id) => {
       ${list.length ? `<p style="margin-top:12px"><b>Every card in it, as the web lists them</b> · you have ${got} of ${list.length}</p>
         <ul class="ck">${list.map(r => `<li class="${have.has(r.n) ? 'on' : ''}"><span class="n">${esc(r.k.number)}</span><b>${esc(r.k.name)}</b>${have.has(r.n) ? '<span class="ok">✓ have it</span>' : `<button class="btn ghost" data-xadd="${esc(id)}:${r.i}" aria-label="I have ${esc(r.k.name)}">＋ I have it</button>`}</li>`).join('')}</ul>` : ''}
     </div>`;
-    const head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p><h2>${esc(setTitle(xs))}</h2>`;
+    const head = setNav(tl) + `<h2>${esc(setTitle(xs))}</h2>`;
     if (tl) {
       if (setView.id !== id) setView = { id, show: 'all', cards: null, err: '' };
       const cs = tl.cards, p = setProgress(xs), missing = cs.filter(c => !own(c.id)), missMain = missing.filter(c => !secret(c));
       const toFinish = missMain.reduce((t, c) => t + ((priceOf(c) || {}).usd || 0), 0);
       const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
       return head + `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''} · ${cs.length} cards${tl.s.name !== setTitle(xs) ? `, which TCGplayer lists as “${esc(tl.s.name)}”` : ''}</p>
-      <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
-      <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
-      <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">if you bought every missing numbered card</span></div></div>
-      ${about}
-      ${valuePanel(cs, id)}${shopPanel(Object.assign({}, xs, { id }))}
+      ${setKpis(p, missMain, toFinish, 0)}
       <p class="note">The card library doesn’t have this set yet. The cards, pictures and prices here are from <b>TCGplayer’s list</b> of the cards it sells${tl.s.made ? `, as it was on ${esc(longDate(tl.s.made))}` : ''}. Your cards from it were added as they’re printed. Once the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real cards.</p>
-      <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
-      <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
+      ${setCardsHTML(shown)}
+      <div class="setmore" id="setMore" tabindex="-1">${about}${valuePanel(cs, id)}${shopPanel(Object.assign({}, xs, { id }))}${setBackUp}</div>`;
     }
     return head + `${known && info.name ? `<p class="muted" style="margin:4px 0">Printed ${esc(xs.code || 'with no set code')}${xs.pt ? ` · numbered out of ${xs.pt}` : ''}</p>` : ''}
     ${about}
     ${tl === undefined ? '<p><span class="spin"></span> Looking for the set in TCGplayer’s list…</p>' : ''}
     <p class="note">The card library doesn’t have this set yet, so it can’t show every card in it, their pictures or prices. Your cards from it were added as they’re printed. Tap <b>Check today’s prices</b> on the Value page now and then: once the library adds the set, each card is swapped for the real one.</p>
-    <div class="grid" style="margin-top:14px">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
+    <div class="grid setgrid">${mine.map(o => tileHTML(o.c, 'set')).join('') || '<p class="muted">No cards from this set in your binder.</p>'}</div>`;
   }
   if (setView.id !== id) {
     setView = { id, show: 'all', cards: null, err: '' };
@@ -1898,9 +1924,8 @@ V.set = (id) => {
   const cs = setView.cards;
   // a Japanese set she has cards from is looked up once on the web, for its name in English letters and its story
   if (isJa(id) && !db.info[id] && s.code && getKey() && !asking.has(id) && !askFail.has(id) && Object.values(db.cards).some(o => o.c.set.id === id)) setTimeout(() => askFor(id), 0);
-  let head = `<p><a href="#sets" class="btn ghost">◀ All sets</a></p>`;
-  if (setView.err) return head + `<p class="note">${esc(setView.err)}</p>`;
-  if (!cs) return head + `<p><span class="spin"></span> Opening ${esc(setTitle(s))}…</p>`;
+  if (setView.err) return setNav() + `<p class="note">${esc(setView.err)}</p>`;
+  if (!cs) return setNav() + `<p><span class="spin"></span> Opening ${esc(setTitle(s))}…</p>`;
   remember(cs);
   const p = setProgress(Object.assign({ id, pt: s.pt, t: s.t }, s));
   const missing = cs.filter(c => !own(c.id));
@@ -1910,27 +1935,31 @@ V.set = (id) => {
   const counts = {}; for (const c of cs) counts[c.rarity || '—'] = (counts[c.rarity || '—'] || 0) + 1;
   const counted = !cs.some(c => c.nr);
   const shown = setView.show === 'have' ? cs.filter(c => own(c.id)) : setView.show === 'miss' ? missing : cs;
-  return head + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" data-ph="">` : ''}<div><h2>${esc(isJa(id) ? webName(id) || s.name : s.name)}</h2><p class="muted" style="margin:4px 0">${isJa(id) ? `A Japanese set${webName(id) ? ', ' + esc(s.name) : ''} · code ${esc(s.code)}${s.date ? ' · came out in Japan ' + esc(longDate(s.date)) : ''}` : `${esc(s.series || '')} · came out ${esc(longDate(s.date))}`} · ${cs.length} cards${s.pt && cs.length > s.pt ? ` (${s.pt} numbered + ${cs.length - s.pt} secret)` : ''}</p></div></div>
-  <div class="kpis"><div class="kpi hero"><span class="muted">I have</span><b>${p.main} of ${p.pt}</b><span class="muted">${p.pt ? Math.round(p.main / p.pt * 100) : 0}% complete${p.sec ? ` · plus ${p.sec} secret` : ''}</span></div>
-  <div class="kpi"><span class="muted">Still missing</span><b>${missMain.length}</b><span class="muted">numbered cards</span></div>
-  <div class="kpi"><span class="muted">To finish (about)</span><b>${money(toFinish)}</b><span class="muted">${adding ? `<span class="spin"></span> adding up prices, ${missMain.length - adding} of ${missMain.length}` : 'if you bought every missing numbered card'}</span></div></div>
+  return setNav(true) + `<div class="sethead">${safeUrl(s.logo) ? `<img class="logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" data-ph="">` : ''}<h2>${esc(isJa(id) ? webName(id) || s.name : s.name)}</h2><p class="muted">${isJa(id) ? `A Japanese set${webName(id) ? ', ' + esc(s.name) : ''} · code ${esc(s.code)}${s.date ? ' · came out in Japan ' + esc(longDate(s.date)) : ''}` : `${esc(s.series || '')} · came out ${esc(longDate(s.date))}`} · ${cs.length} cards${s.pt && cs.length > s.pt ? ` (${s.pt} numbered + ${cs.length - s.pt} secret)` : ''}</p></div>
+  ${setKpis(p, missMain, toFinish, adding)}
+  ${setCardsHTML(shown)}
+  <div class="setmore" id="setMore" tabindex="-1">
   ${setAbout(s, cs)}
   ${valuePanel(cs, id)}${shopPanel(Object.assign({ id }, s))}
-  <details class="panel rarb fold" data-fold="rarb" style="margin-bottom:16px" ${foldOpen('rarb')}><summary><h3>How rare each kind of card is</h3></summary>${counted ? '' : '<p class="small muted"><span class="spin"></span> Counting the rarities…</p>'}<div class="bars">${!counted ? '' : Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
-  <div class="seg" role="group" aria-label="Show">${[['all', 'Every card'], ['have', 'Have'], ['miss', 'Missing']].map(([k, n]) => `<button data-show="${k}" aria-pressed="${setView.show === k}">${n}</button>`).join('')}</div>
-  <div class="grid" style="margin-top:14px">${shown.map(c => tileHTML(c, 'set')).join('') || '<p class="muted">Nothing here yet.</p>'}</div>`;
+  <details class="panel rarb fold" data-fold="rarb" ${foldOpen('rarb')}><summary><h3>How rare each kind of card is</h3></summary>${counted ? '' : '<p class="small muted"><span class="spin"></span> Counting the rarities…</p>'}<div class="bars">${!counted ? '' : Object.entries(counts).sort((a, b) => tierOf(a[0]) - tierOf(b[0]) || b[1] - a[1]).map(([r, n]) => `<div class="bar"><span>${esc(r)}</span><span class="t"><i style="width:${n / cs.length * 100}%;background:${TIERS[tierOf(r)].c}"></i></span><span class="v">${n} card${n === 1 ? '' : 's'}</span></div>`).join('')}</div></details>
+  ${setBackUp}</div>`;
 };
 
+// The card library lists everything in a series as a set: its promo lists, energies, the galleries and vaults inside
+// another set's packs, and starter products. Collectors count only its main sets, the ones sold in booster packs.
+const sideSet = s => /promo|\benergy\b|trainer gallery|galarian gallery|shiny vault|classic collection|my first battle|futsal/i.test(s.name || '');
 // what a set is, from the card library's own facts; Claude's story of it on request
 function setAbout(s, cs) {
-  const ser = (allSets || []).filter(a => a.series === s.series), yrs = ser.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
+  const all = (allSets || []).filter(a => a.series === s.series), ser = all.filter(a => !sideSet(a)), yrs = all.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
   const span = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? yrs[0] : `${yrs[0]}–${yrs[yrs.length - 1]}`) : '';
-  const code = String(s.code || '').split(':')[0], printed = code && (isJa(s.id) || (s.date || '') >= '2023-03-31'); // set letters are printed on cards from Scarlet & Violet on, and on Japanese cards
-  const sym = safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
+  // set letters are printed on cards from Scarlet & Violet on, and on Japanese cards; from Scarlet & Violet on they are the
+  // set's mark itself (the library's symbol is a picture of them), so only the letters are named
+  const code = String(s.code || '').split(':')[0], printed = code && (isJa(s.id) || (s.date || '') >= '2023-03-31'), letters = printed && (s.date || '') >= '2023-03-31';
+  const sym = !letters && safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
   const loading = cs.some(c => c.lite), top = cs.filter(c => !c.lite && priceOf(c)).sort((a, b) => priceOf(b).usd - priceOf(a).usd).slice(0, 3);
   const info = db.info[s.id], ja = isJa(s.id), est = top.some(c => priceOf(c).est);
   const when = ago(s.date), cameOut = !when ? '' : when === 'not out yet' ? `It comes out on ${longDate(s.date)}` : `It came out ${when}`;
-  const inSer = !s.series ? '' : `${ser.length > 1 ? `one of ${ser.length} sets in` : 'part of'} the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}`;
+  const inSer = !s.series ? '' : `${ser.length > 1 && !sideSet(s) ? `one of ${ser.length} sets in` : 'part of'} the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}`;
   return `<div class="panel about" style="margin-bottom:16px"><h3>About ${esc(ja ? setTitle(s) : s.name)}</h3>
     ${ja ? `<p>A set from Japan: its cards are printed in Japanese${webName(s.id) ? `, and its name in Japanese is <b>${esc(s.name)}</b>` : ''}.${s.date ? ` It came out there on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.` : ''} Japanese sets are often smaller than English ones, and their cards come out in English later, sometimes mixed into different sets.</p>`
     : cameOut || inSer ? `<p>${esc(cameOut)}${cameOut && inSer ? ', ' : ''}${cameOut ? inSer : inSer.replace(/^./, x => x.toUpperCase())}.</p>` : ''}
@@ -2301,11 +2330,11 @@ function valuePanel(cs, sid) {
   const bands = [1, 2, 3, 4].filter(i => cnt[i]);
   let band = shop.band[sid]; if (!bands.includes(band)) band = [3, 2, 1].find(i => cnt[i]) ?? bands[0];
   const inBand = sorted.filter(x => bandOf(x.p.usd) === band), shown = inBand.slice(0, 18);
-  const gist = half && half <= n / 4 ? `half of what it’s worth is in just ${half} card${half === 1 ? '' : 's'}` : `${cnt[0]} of its ${n} cards sell for ${bandName(0)}`;
+  const gist = half && half <= n / 4 ? `half of what it’s worth is in just ${half} card${half === 1 ? '' : 's'}` : `${cnt[0]} of its ${n} cards ${cnt[0] === 1 ? 'sells' : 'sell'} for ${bandName(0)}`;
   return `<details class="panel worth fold" data-fold="worth" style="margin-bottom:16px" ${foldOpen('worth')}><summary><h3>Where the value is</h3><span class="gist">${gist}</span></summary>
     <p>Most cards in a set sell for small change. A few are worth much more. Of the <b>${n}</b> cards here with a price:</p>
     <div class="spread" role="img" aria-label="${cnt.map((k, i) => `${k} ${bandName(i)}`).join(', ')}">${cnt.map((k, i) => k ? `<i style="flex:${k} 1 0;background:${BANDC[i]}"></i>` : '').join('')}</div>
-    <ul class="bandl">${cnt.map((k, i) => `<li><i style="background:${BANDC[i]}"></i><b>${k}</b> sell for ${bandName(i)}</li>`).join('')}</ul>
+    <ul class="bandl">${cnt.map((k, i) => `<li><i style="background:${BANDC[i]}"></i><b>${k}</b> ${k === 1 ? 'sells' : 'sell'} for ${bandName(i)}</li>`).join('')}</ul>
     ${half && half <= n / 4 ? `<p><b>Half of what the whole set is worth is in just ${half} card${half === 1 ? '' : 's'}.</b> The rest are spread thin across the other ${n - half}.</p>` : ''}
     <h4>What each rarity sells for</h4>
     <table class="rart"><thead><tr><th>Rarity</th><th>Cards</th><th>Typical</th><th>Most</th></tr></thead><tbody>${rows.map(([r, v]) => { const t = TIERS[tierOf(r)] || TIERS[-1];
@@ -2314,8 +2343,8 @@ function valuePanel(cs, sid) {
     ${bands.length ? `<h4>Cards worth looking out for</h4>
     <div class="seg" role="group" aria-label="Price band">${bands.map(i => `<button data-band="${esc(sid)}:${i}" aria-pressed="${i === band}">${bandName(i)} <span class="muted">${cnt[i]}</span></button>`).join('')}</div>
     <div class="mv">${shown.map(x => `<button data-card="${esc(x.c.id)}">${pic(x.c)}<b>${esc(cardName(x.c))}</b><span class="small muted">${esc(rarText(x.c))} · ${money(x.p.usd, x.p.est)}${own(x.c.id) ? ' · <span class="have">you have it!</span>' : ''}</span></button>`).join('')}</div>
-    ${inBand.length > shown.length ? `<p class="small muted">and ${inBand.length - shown.length} more. Tap <b>Missing</b> below to see every card you don’t have.</p>` : ''}` : ''}
-    <p class="small muted" style="margin-top:12px">${est ? 'Prices estimated from Cardmarket, a card shop in Europe, in euros turned into dollars.' : 'Prices are TCGplayer market prices: what one card in good condition sold for lately.'} A card’s price is about how many people want it and how many there are, not only its rarity.</p></details>`;
+    ${inBand.length > shown.length ? `<p class="small muted">and ${inBand.length - shown.length} more. To see every card you don’t have, tap <b>Missing</b> above the set’s cards.</p>` : ''}` : ''}
+    <p class="small muted" style="margin-top:12px">${est ? 'Prices estimated from Cardmarket, a card shop in Europe, in euros turned into dollars.' : 'Prices are TCGplayer market prices: what one card in near mint condition (like new) sold for lately.'} A card’s price is about how many people want it and how many there are, not only its rarity.</p></details>`;
 }
 
 // In the shops: the set's sealed products at their going rate
@@ -2355,7 +2384,10 @@ function shopPanel(s) {
     <p>What this set’s packs and boxes sell for: their <b>going rate</b>, what people paid for one lately on TCGplayer. A price in a shop near that is fair; less is a good find.</p>
     ${list(main.length ? main : rows)}
     ${main.length && rest.length ? `<details class="more"><summary>${rest.length} more: blisters, tins, collections and others</summary>${list(rest)}</details>` : ''}
-    ${low && low.packs > 1 ? `<p class="small">The cheapest packs of this set right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
+    ${low && low.packs > 1 ? `<p class="small">Of its packs, bundles and boxes, the cheapest packs right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
+    ${(() => { // cheapest() leaves tins out (a tin holds more than packs), so a tin that works out cheaper a pack is named apart
+      const tin = low && rows.filter(r => r.kind === 'tin' && r.packs > 1 && perPack(r) != null && perPack(r) < perPack(low)).sort((a, b) => perPack(a) - perPack(b))[0];
+      return tin ? `<p class="small">A tin can work out cheaper: the <b>${esc(shortName(tin.name, tg.name))}</b> is ${money(perPack(tin))} a pack, with other things inside too.</p>` : ''; })()}
     <p class="row" style="margin-top:10px"><a class="btn" href="#shop">Check a shop’s price</a><span class="small muted">TCGplayer’s list of ${esc(longDate(tg.made || ''))}</span></p>`);
 }
 
@@ -2898,6 +2930,7 @@ function render(bg) {
   const keep = document.activeElement && document.activeElement.id;
   $('#main').innerHTML = (db.sample ? `<div class="samplebar" role="note"><p><b>This is a sample binder</b>, to look around. None of these cards are yours.</p><button class="btn dark" id="unsample">Start my own binder</button></div>` : '') + V[view](arg);
   if (keep && $('#' + keep) && /^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(keep)) { const el = $('#' + keep); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  if (keep && $('#' + keep) && /^(setMore|setCards)$/.test(keep)) $('#' + keep).focus({ preventScroll: true }); // where a set page's jump landed, as its prices come in
   if (view === 'value') drawHist();
   drawLines(); watchVerdict();
   if (modalId && !bg) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
@@ -2924,6 +2957,7 @@ document.addEventListener('click', e => {
   // the button goes as her cards come; the first card it brought is where she carries on (a keyboard's place is kept)
   if (t.id === 'tMine') { trade.fold = false; render(); const b = $('[data-tgive]'); if (b) b.focus({ preventScroll: true }); return; }
   if (t.id === 'tAll') { trade.all = true; render(); const b = document.querySelectorAll('[data-tgive]')[6]; if (b) b.focus({ preventScroll: true }); return; }
+  if (t.dataset.jump) { const m = document.getElementById(t.dataset.jump); if (m) { m.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); m.focus({ preventScroll: true }); } return; }
   if (t.id === 'tBar') { $('.tsay').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (t.id === 'sample') { loadSample(t); return; }
   if (t.id === 'unsample') { endSample(); return; }
