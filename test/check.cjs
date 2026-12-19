@@ -139,6 +139,19 @@ const srv = http.createServer((q, r) => {
       await page.locator('.sheet .price').count() === 1 && /What it sells for/.test(csh) && /Cheapest for sale now: (US|CA)\$[\d,]+(\.\d\d)? \(often one in worse condition\)/.test(csh)
       && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ 20\d\d/.test(csh) && !/via TCGdex|Market price|Cheapest one for sale/.test(csh) && /＋ Add to my binder/.test(await page.textContent('[data-addm="base1-4"]')));
     ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a shiny \(holofoil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
+    // the library's picture of it is a 1st Edition card, and its price the Unlimited one's: TCGplayer's list prices the other two printings
+    await page.waitForSelector('.sheet [data-ver="1stEditionHolofoil"]', { timeout: 60000 }).catch(() => {});
+    const bsv = await page.evaluate(() => [...document.querySelectorAll('.sheet [data-ver]')].map(b => b.textContent + '=' + b.dataset.ver));
+    const bsh = (await page.textContent('.sheet')).replace(/\s+/g, ' '), bsp = await page.textContent('.sheet .price');
+    ok(`${label}: Base Set Charizard’s picture is said to be a 1st Edition card, with how to tell the three printings apart (${bsv})`,
+      bsv.join() === 'Unlimited holo=holofoil,Shadowless holo=shadowlessHolofoil,1st Edition holo=1stEditionHolofoil' && /This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left\./.test(bsh)
+      && /A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame\. An Unlimited one has no stamp, but has the shadow\./.test(bsh) && !/reverse holo/i.test(bsh) && /What it sells for · Unlimited holo/.test(bsh));
+    await page.click('[data-ver="1stEditionHolofoil"]');
+    const b1 = (await page.textContent('.sheet')).replace(/\s+/g, ' '), b1p = await page.textContent('.sheet .price'), b1u = await page.getAttribute('.sheet a[target=_blank]', 'href');
+    ok(`${label}: its 1st Edition price is TCGplayer’s for that printing, or none when it has no recent sales, never the Unlimited one’s or Cardmarket’s (${b1p}, ${b1u})`,
+      /What it sells for · 1st Edition holo/.test(b1) && b1p !== bsp && !/≈/.test(b1p) && /\/product\/106999$/.test(b1u) && !/in Europe/.test(b1)
+      && (b1p === 'No price yet' ? /TCGplayer has no recent sales of this version to go by/.test(b1) : /TCGplayer’s going rate on/.test(b1)));
+    await page.click('[data-ver="holofoil"]');
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });

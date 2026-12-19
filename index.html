@@ -628,6 +628,8 @@ const euro = n => '€' + (+n).toFixed(2);
 function upd(c, d) {
   const n = slimT(d, true);
   if (!n.img && c.img) { n.img = c.img; n.big = c.big; if (c.alt) n.alt = c.alt; if (c.tpPic) n.tpPic = 1; }
+  // a printing the library doesn't price (Base Set's 1st Edition and Shadowless, from TCGplayer's list) stays until edFill reads it again
+  for (const [k, x] of Object.entries(c.p || {})) if (x && x.ed && !(n.p[k] && hasP(n.p[k]))) n.p[k] = x;
   for (const k of ['lite', 'nr', 'alt', 'url', 'cmx', 'cm', 'pd', 'via', 'tp', 'tps', 'tpPic', 'tpPr']) delete c[k];
   Object.assign(c, n);
 }
@@ -645,6 +647,7 @@ async function enrich(c) {
       const en = addEn(c); if (own(c.id) || db.wish[c.id] || modalId === c.id) await en; else en.then(() => later());
     } else upd(c, await api('/cards/' + encodeURIComponent(c.id)));
     await tpFill(c);
+    await edFill(c);
     const o = own(c.id); if (o && o.c === c) fixV(o);
     return true;
   } catch (e) { return false; }
@@ -687,7 +690,8 @@ const tpIndex = () => tpIdx || (tpIdx = location.protocol === 'file:' ? Promise.
   .then(d => d.sets.map(([id, lang, code, name, date, n]) => ({ id, lang, code, name, date, n, made: d.made }))));
 // a picture the library has (or TCGplayer's in its place); a card added as printed has only TCGplayer's
 const libPic = c => (!c.x || c.tpPic) && safeUrl(c.img) ? c.img : '';
-const hasPrice = c => versions(c).some(v => { const x = c.p[v]; return !!x && (x.m ?? x.mid ?? x.lo) != null; });
+const hasP = x => !!x && (x.m ?? x.mid ?? x.lo) != null;
+const hasPrice = c => versions(c).some(v => hasP(c.p[v]));
 // is there something TCGplayer's list could add: a picture, a price, or a newer copy of the price it gave
 const tpWants = c => !!c && (!!c.x || !libPic(c) || !hasPrice(c) || !!c.tpPr);
 const tpLang = c => isJa(c.id) || c.lang === 'ja' || (c.x && jaRead(c.g)) ? 'ja' : 'en';
@@ -734,6 +738,29 @@ async function tpFill(c) {
   } catch (e) {}
   return false;
 }
+/* Base Set (1999) was printed three times: 1st Edition (a small black “1st Edition” stamp), Shadowless (no stamp, and no
+   shadow along the right of the picture's frame) and Unlimited (the shadow, and by far the most copies). The library
+   prices only the Unlimited one; TCGplayer lists the other two as a set of their own, "Base Set (Shadowless)", where its
+   "unlimited" means Shadowless (the library's own record of each card names that listing as its Shadowless and 1st
+   Edition printing). Each is a version of the card, priced only by what copies have sold for (TCGplayer's market price):
+   their copies for sale run from a worn one to a graded one worth many times more, so the middle of them is no guide. */
+const ED_SET = { base1: 1663 };
+const ED_KEY = { '1stEdition': '1stEdition', '1stEditionHolofoil': '1stEditionHolofoil', unlimited: 'shadowless', unlimitedHolofoil: 'shadowlessHolofoil' };
+const edOf = c => !!c && !c.x && !isJa(c.id) && ED_SET[c.set.id];
+async function edFill(c) {
+  const g = edOf(c); if (!g) return false;
+  try {
+    const s = (await tpIndex()).find(x => x.id === g); if (!s) return false;
+    const r = tpPick((await getJSON(TPL + g + '.json')).c, c); if (!r) return false;
+    for (const k of Object.keys(c.p)) if (c.p[k] && c.p[k].ed) delete c.p[k];
+    for (const [k, v] of Object.entries(r[4] || {})) if (ED_KEY[k] && Array.isArray(v))
+      c.p[ED_KEY[k]] = { m: v[0] ?? null, lo: v[0] != null ? v[1] ?? null : null, mid: null, hi: null, ed: 1, pid: r[2], d: s.made };
+    return true;
+  } catch (e) { return false; }
+}
+// TCGdex's pictures of Base Set's Pokémon (1–69) are all of 1st Edition cards: each was looked at on 17 Dec 2026, and every
+// one has the stamp. Its Trainers and Energy show none.
+const stamped = c => edOf(c) && c.set.id === 'base1' && c.sup === 'Pokémon' && /^https:\/\/assets\.tcgdex\.net\/en\/base\/base1\//.test(c.img || '');
 // her cards (and wishlist) the library lacks a picture or price for, from TCGplayer's list: when the page opens, so a
 // newer copy's prices come in too
 async function tpMine() {
@@ -813,14 +840,18 @@ function moveOld() {
 }
 
 /* ---------- versions and prices ---------- */
-const VNAME = { normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse holo', '1stEditionHolofoil': '1st Edition holo', '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited holo', unlimited: 'Unlimited', '1stEdition': '1st Edition' };
-const VORDER = ['normal', 'holofoil', 'reverseHolofoil', 'unlimitedHolofoil', 'unlimited', '1stEditionNormal', '1stEditionHolofoil', '1stEdition'];
+const VNAME = { normal: 'Normal', holofoil: 'Holo', reverseHolofoil: 'Reverse holo', '1stEditionHolofoil': '1st Edition holo', '1stEditionNormal': '1st Edition', unlimitedHolofoil: 'Unlimited holo', unlimited: 'Unlimited', '1stEdition': '1st Edition',
+  shadowlessHolofoil: 'Shadowless holo', shadowless: 'Shadowless' };
+const VORDER = ['normal', 'holofoil', 'reverseHolofoil', 'unlimitedHolofoil', 'unlimited', 'shadowlessHolofoil', 'shadowless', '1stEditionNormal', '1stEditionHolofoil', '1stEdition'];
 const versions = c => Object.keys(c.p || {}).sort((a, b) => (VORDER.indexOf(a) + 99) % 99 - (VORDER.indexOf(b) + 99) % 99);
+// a version's name on a card: in Base Set the library's plain price is the Unlimited printing's (see ED_SET)
+const vName = (c, k) => (edOf(c) && { normal: 'Unlimited', holofoil: 'Unlimited holo' }[k]) || VNAME[k] || k;
 function priceOf(c, v) {
   const vs = versions(c); const pv = c.p && (c.p[v] || c.p[vs[0]]);
   const x = pv && (pv.m ?? pv.mid ?? pv.lo);
   if (x != null) return { usd: x, est: false };
-  if (c.cm) return { usd: c.cm * EUR_USD, est: true };
+  // Cardmarket's price is the plain card's, never a 1st Edition or Shadowless one's
+  if (c.cm && !(pv && pv.ed)) return { usd: c.cm * EUR_USD, est: true };
   return null;
 }
 const own = id => db.cards[id];
@@ -2503,13 +2534,20 @@ function trendSay(tr) {
 function drawModal(c) {
   const setList = modalSet;
   const o = own(c.id); const vs = versions(c);
-  const v = (o && o.v) || (modalVer && vs.includes(modalVer) ? modalVer : vs[0]); const pr = priceOf(c, v); const pv = c.p && c.p[v];
+  const want = (o && o.v) || modalVer, v = vs.includes(want) ? want : vs[0]; const pr = priceOf(c, v); const pv = c.p && c.p[v];
   const t = TIERS[tierOf(c.rarity)];
-  const tr = trend(c, v);
+  // Cardmarket's week and month are the plain card's, not a 1st Edition or Shadowless one's
+  const tr = pv && pv.ed ? null : trend(c, v);
   // one price to go by; under it the cheapest one for sale (when it is less), and where the price is from and when
   const lo = pr && !pr.est && pv && pv.lo != null && pv.lo < pr.usd ? pv.lo : null;
-  const from = !pr ? '' : pr.est ? `An estimate from Cardmarket, a card shop in Europe${c.cmx && c.cmx.d ? ', on ' + esc(longDate(c.cmx.d)) : ''}` : c.pd ? `TCGplayer’s going rate on ${esc(longDate(String(c.pd)))}` : '';
-  const sales = safeUrl(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">see sales</a>` : '';
+  const day = pv && pv.ed ? pv.d : c.pd;
+  const from = !pr ? (pv && pv.ed ? 'TCGplayer has no recent sales of this version to go by' : '') : pr.est ? `An estimate from Cardmarket, a card shop in Europe${c.cmx && c.cmx.d ? ', on ' + esc(longDate(c.cmx.d)) : ''}` : day ? `TCGplayer’s going rate on ${esc(longDate(String(day)))}` : '';
+  const url = pv && pv.ed && pv.pid ? 'https://www.tcgplayer.com/product/' + encodeURIComponent(pv.pid) : c.url;
+  const sales = safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">see sales</a>` : '';
+  // the picture is of a 1st Edition card: said under it, with which printing the price is for
+  const ed1 = vs.some(k => /^1stEdition/.test(k));
+  const stamp = stamped(c) ? `<p class="small muted" style="text-align:center;margin:6px 0 0">This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left. ${ed1
+    ? 'Most Base Set cards don’t have it, so yours may not. The price is for the version you pick.' : 'The price is for an Unlimited one, the most common printing, which has no stamp.'}</p>` : '';
   let how = '';
   if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
   else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
@@ -2523,14 +2561,15 @@ function drawModal(c) {
   $('#modal').innerHTML = `<div class="scrim" id="scrim"><div class="sheetw" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
     <div>${libPic(c) ? `<img class="big" src="${esc(c.big || c.img)}" alt="${esc(c.name)}" data-ph="${esc(JSON.stringify(label(c)))}" style="${safeUrl(c.img) ? `background:var(--sleeve) url('${esc(c.img)}') center/cover` : ''}">`
       : mp ? `<img class="big" src="${esc(mp)}" alt="${esc(c.name)}, your own photo">` : holder(label(c), 'big', c.x)}
+      ${stamp}
       ${canPic ? `<div class="row picrow"><label class="btn ghost" for="myPic">${CAM} ${mp ? 'Change picture' : 'Add a picture'}</label>${mp ? '<button class="btn ghost" id="picDel">Remove picture</button>' : ''}</div>
         ${mp ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">The card library has no picture of this card yet. Add your own: take a photo, or pick one you already took, and fit the frame around this card.</p>'}` : ''}</div>
     <div>
       <h2 id="mTitle">${esc(cardName(c))}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${ink(TYPEC[ty])}">${esc(ty)}</span>`).join(' ')}</p>
       <p class="small muted" style="margin:0"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(t.name)}: ${esc(rarWhat(c, t))}</p>
-      ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> A reverse holo has the shine everywhere except the picture.</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(VNAME[k] || k)}</button>`).join('')}</div>` : ''}
-      <div style="margin-top:14px"><span class="muted small">What it sells for${vs.length > 1 ? ' · ' + esc(VNAME[v] || v) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
+      ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> ${verHint(c, vs)}</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(vName(c, k))}</button>`).join('')}</div>` : ''}
+      <div style="margin-top:14px"><span class="muted small">What it sells for${v && (vs.length > 1 || edOf(c)) ? ' · ' + esc(vName(c, v)) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
         ${lo != null ? `<p class="small" style="margin:2px 0 0">Cheapest for sale now: ${wholeMoney(lo)} (often one in worse condition).</p>` : ''}
         ${from || sales ? `<p class="small muted" style="margin:2px 0 0">${from}${from && sales ? ' · ' : ''}${sales}</p>` : ''}</div>
       <div class="row" style="margin:14px 0 16px">
@@ -2554,6 +2593,16 @@ function drawModal(c) {
     <div class="shutbar"><button class="btn dark" data-shut>Close</button></div></div></div>`;
   $('#modal .sheet').scrollTop = top;
   const first = $('#mClose'); if (fresh && first) first.focus({ preventScroll: true });
+}
+// how to tell apart the versions a card is offered in, by what is printed on it
+function verHint(c, vs) {
+  const has = re => vs.some(k => re.test(k)), l = [];
+  if (has(/^1stEdition/)) l.push('A 1st Edition card has a small black “1st Edition” stamp just below the artwork, on the left'
+    + (has(/^shadowless/) ? '. A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame. An Unlimited one has no stamp, but has the shadow.'
+      : vs.filter(k => !/^1stEdition/.test(k)).length === 1 ? '; the other one doesn’t.' : '; the others don’t.'));
+  if (vs.includes('reverseHolofoil')) l.push('A reverse holo has the shine everywhere except the picture.');
+  if (vs.includes('normal') && vs.includes('holofoil') && !edOf(c)) l.push('A holo has a shiny picture; a normal one doesn’t.');
+  return l.join(' ');
 }
 // a card added as printed: she says what is printed on it, and the binder sorts it by that
 function printedHTML(c) {
