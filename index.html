@@ -231,23 +231,34 @@ body:has(.addbar) .toast{bottom:96px}
 .empty{text-align:center;padding:40px 16px}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--data);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:middle}
 @keyframes s{to{transform:rotate(360deg)}}
-/* is it a fair trade: a seesaw that tips to the side worth more */
-.tsay{text-align:center;margin-bottom:16px}.tsay h3{margin:2px 0 4px}.tsay p{margin:0 auto;max-width:560px}
+/* is it a fair trade: her side, their side, and a seesaw that tips to the side worth more. On a phone the sides come first
+   and the seesaw under them (its verdict in a bar at the bottom while she picks); the two sides abreast on a tablet; on a
+   wide screen the seesaw stands between the two sides and stays in view as she scrolls */
+.trade{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"give" "get" "say";gap:16px}
+.tgive{grid-area:give}.tget{grid-area:get}.tside h4{margin:16px 0 6px}.tside input[type=search]{width:100%}#tForm input{flex:1 1 200px}
+.tside .mv button{max-width:none}.tnote{margin:8px 0 0}.tmore{width:100%;justify-content:center;margin-top:10px}
+.tsay{grid-area:say;text-align:center;scroll-margin-top:120px}.tsay h3{margin:2px 0 4px}.tsay p{margin:0 auto;max-width:560px}
+.tsay .tdo{justify-content:center;margin-top:12px}.tsay .tdo+p{margin-top:8px}
+@media(min-width:700px){.trade{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"give get" "say say"}}
+@media(min-width:1200px){.trade{grid-template-columns:minmax(0,1fr) minmax(280px,340px) minmax(0,1fr);grid-template-areas:"give say get"}
+  .tsay{position:sticky;top:120px;align-self:start}.tsay .pan b{font-size:20px}}
+.ttips{margin-top:16px}.ttips ul{margin:6px 0 0;padding-left:20px}@media(min-width:1200px){.ttips ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 40px}}
 .tbar{position:sticky;bottom:10px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:14px;padding:10px 14px;border:0;border-radius:14px;background:var(--page);color:var(--ink);box-shadow:0 4px 18px rgba(0,0,0,.2);font:inherit;text-align:center;cursor:pointer}
 .tbar.off{visibility:hidden}.tbar>b{font-size:17px}.tbar.even>b{color:var(--good)}.tbar.unfair>b{color:light-dark(#a3471b,#ffab7a)}body:has(.tbar:not(.off)) .toast{bottom:100px}
 .tsay.even h3{color:var(--good)}.tsay.unfair h3{color:light-dark(#a3471b,#ffab7a)}
 .scale{position:relative;height:122px;max-width:460px;margin:0 auto 4px}
-.beam{position:absolute;left:3%;right:3%;top:70px;height:8px;border-radius:4px;background:var(--mute);transition:transform .6s ease}
+.beam{position:absolute;left:3%;right:3%;top:70px;height:8px;transition:transform .6s ease}.beam::before{content:'';position:absolute;inset:0;border-radius:4px;background:var(--mute)} /* the bar drawn under the pans, which sit on the panel, not on it */
 .pan{position:absolute;bottom:12px;width:47%;display:flex;flex-direction:column;align-items:center;line-height:1.2;font-weight:700;font-size:13px}
-.pan:first-child{left:0}.pan:last-child{right:0}.pan b{font-size:clamp(18px,4.6vw,24px)}.pan small{color:var(--mute);font-weight:600}
+.pan:first-child{left:0}.pan:last-child{right:0}.pan b{font-size:clamp(18px,4.6vw,24px)}.pan small{color:var(--mute);font-weight:600;font-size:12px}
 .post{position:absolute;left:50%;top:78px;width:0;height:0;border:16px solid transparent;border-bottom:34px solid var(--mute);border-top:0;transform:translateX(-50%)}
 .tpick{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
-.trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 8px 6px 6px;border-radius:12px;background:var(--bg)}
-.trow img,.trow .alt{width:44px;aspect-ratio:63/88;border-radius:4px;object-fit:cover}.trow .alt{font-size:0;padding:0;height:auto;overflow:hidden}
-.trow b,.mv b{display:block;overflow-wrap:anywhere}.trow select{min-height:36px;padding:2px 6px;margin-top:4px;font-size:14px}
-.tv{display:flex;flex-direction:column;align-items:flex-end;text-align:right}.tv .linkb{padding:4px 0;min-height:32px}
+.trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"pic tn tv" "pic ta ta";gap:0 10px;align-items:start;padding:8px 8px 0 6px;border-radius:12px;background:var(--bg)}
+.trow>img,.trow>.alt{grid-area:pic;width:44px;aspect-ratio:63/88;border-radius:4px;object-fit:cover}.trow>.alt{font-size:0;padding:0;height:auto;overflow:hidden}
+.trow .tn{grid-area:tn}.trow .tv{grid-area:tv}.trow .tact{grid-area:ta;display:flex;flex-wrap:wrap;gap:0 6px;margin-left:-8px}.tact .linkb{min-height:44px;padding:0 8px}
+.trow b,.mv b{display:block;overflow-wrap:anywhere}.trow select{min-height:44px;padding:2px 6px;margin-top:6px;font-size:14px;max-width:100%}
+.tv{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
 .mv button:disabled{opacity:.45;cursor:default}
-.spare{display:inline-block;background:var(--good);color:light-dark(#fff,#0d2318);border-radius:10px;padding:0 7px;font-size:11px;font-weight:800;vertical-align:2px}
+.tside .mv button>img,.tside .mv button>.alt{grid-row:span 3} /* beside its three lines: name, set and number, price */
 .tside h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .vnav{margin:0 0 14px}.vnav a{border:2px solid var(--line);border-radius:20px;padding:6px 14px;min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none;color:inherit}
 .vnav a[aria-current=page]{background:var(--cover);border-color:var(--data);color:#fff}
@@ -383,6 +394,16 @@ function money(usd, approx) {
   const n = cad ? usd * (+db.cur.rate || 1) : usd;
   const s = n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (approx ? '≈ ' : '') + (cad ? 'CA$' : 'US$') + s;
+}
+// A sum said with “about”, as exactly as it is worth saying: cents under 10 dollars, whole dollars under 100, the nearest
+// 10 under 1,000 and the nearest 100 from there (“about CA$990 more”, not “about CA$986.37 more”). A card's own price
+// keeps its cents (money).
+function moneyAbout(usd) {
+  if (usd == null || isNaN(usd)) return '—';
+  const cad = db.cur.code === 'CAD', n = cad ? usd * (+db.cur.rate || 1) : usd, a = Math.abs(n);
+  const step = a < 10 ? 0 : a < 100 ? 1 : a < 1000 ? 10 : 100;
+  const v = step ? Math.round(n / step) * step : n;
+  return (cad ? 'CA$' : 'US$') + v.toLocaleString(undefined, step ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 const today = (d = new Date()) => { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
@@ -1946,8 +1967,11 @@ function drawHist() {
 /* ---------- is it a fair trade? ----------
    Before she swaps cards with a friend: the cards she'd give, from her binder (spares first), and the cards she'd get,
    from the card library or her wishlist, each side added up at the prices the page has, and what that says. Nothing in
-   the binder changes until she taps "We swapped", and that has Undo like every other change. */
-let trade = { give: {}, get: {}, gv: {}, q: '', fq: '', res: null, total: 0, busy: false, err: '' };
+   the binder changes until she taps "We swapped", and that has Undo like every other change.
+   The picking comes first, the verdict after it (between the two sides on a wide screen). Her binder shows its first six
+   cards (`all`: the rest); when she comes with a card from its "Trade it" (`fold`), her list folds to one button, so what
+   she'd get is next on a phone's screen. */
+let trade = { give: {}, get: {}, gv: {}, q: '', fq: '', res: null, total: 0, busy: false, err: '', all: false, fold: false };
 const tCard = id => (own(id) && own(id).c) || found.get(id) || db.wish[id];
 const tGive = () => Object.entries(trade.give).map(([id, n]) => { const o = own(id); return o && n > 0 && { c: o.c, v: o.v, n: Math.min(n, o.q) }; }).filter(Boolean);
 const tGet = () => Object.entries(trade.get).map(([id, n]) => { const c = tCard(id); return c && n > 0 && { c, v: trade.gv[id] || versions(c)[0] || '', n }; }).filter(Boolean);
@@ -1974,16 +1998,16 @@ function tDrop(side, id) { const m = trade[side]; if (!m) return; if (m[id] > 1)
 // - Beyond that it is not fair to one of them, and the heading says so plainly (amber), whichever side gains.
 // Twenty US dollars or more on either side is a big trade for a child, so it asks her to show a grown-up.
 function tSay(g, t) {
-  if (!g.n || !t.n) return { k: 'wait', h: !g.n && !t.n ? 'Pick the cards for each side' : !g.n ? 'Now pick what you’d give' : 'Now pick what you’d get', p: 'Each side is added up at the prices on this page.' };
+  if (!g.n || !t.n) return { k: 'wait', h: !g.n && !t.n ? 'Pick the cards for each side' : !g.n ? 'Now pick what you’d give' : 'Now pick what you’d get', p: 'The seesaw tips toward the side that’s worth more.' };
   const none = g.none + t.none;
   if (none) return { k: 'wait', h: 'Can’t tell yet', p: `${none} card${none === 1 ? ' here has' : 's here have'} no price yet, so the two sides can’t be compared. Tap “See it” on a card to look it up, or leave it out.` };
-  const big = Math.max(g.usd, t.usd), d = t.usd - g.usd, gap = money(Math.abs(d)), grown = big >= 20 ? ' This is a big trade: show a grown-up before you swap.' : '';
+  const big = Math.max(g.usd, t.usd), d = t.usd - g.usd, gap = money(Math.abs(d)), about = moneyAbout(Math.abs(d)), grown = big >= 20 ? ' This is a big trade: show a grown-up before you swap.' : '';
   if (Math.abs(d) <= Math.max(1, big * 0.1)) return { k: 'even', h: 'About even: a fair trade', p: `The two sides are within ${gap} of each other. If you both like what you’re getting, that’s a good swap.${grown}` };
   if (Math.abs(d) <= Math.max(3, big * 0.25)) return d > 0
-    ? { k: 'lean', h: `You’d get a bit more: about ${gap}`, p: `Close, but your friend gives a little more. A card worth about ${gap} from your side would make it even.${grown}` }
-    : { k: 'lean', h: `You’d give a bit more: about ${gap}`, p: `Close. If you really want their card, that can still be a good swap. Or your friend could add a small card to make it even.${grown}` };
-  if (d > 0) return { k: 'unfair', h: `Not fair to your friend: you’d get about ${gap} more`, p: `To make it fair, pick a cheaper card of theirs, or add cards from your side worth about ${gap}. The best trades are ones you’re both happy with.${grown}` };
-  return { k: 'unfair', h: `Not fair to you: you’d give about ${gap} more`, p: `Ask your friend to add cards worth about ${gap}, or give a cheaper card instead. Only swap like this if you really want theirs.${grown}` };
+    ? { k: 'lean', h: `You’d get a bit more: about ${about}`, p: `Close, but your friend gives a little more. A card worth about ${about} from your side would make it even.${grown}` }
+    : { k: 'lean', h: `You’d give a bit more: about ${about}`, p: `Close. If you really want their card, that can still be a good swap. Or your friend could add a small card to make it even.${grown}` };
+  if (d > 0) return { k: 'unfair', h: `Not fair to your friend: you’d get about ${about} more`, p: `To make it fair, pick a cheaper card of theirs, or add cards from your side worth about ${about}. The best trades are ones you’re both happy with.${grown}` };
+  return { k: 'unfair', h: `Not fair to you: you’d give about ${about} more`, p: `Ask your friend to add cards worth about ${about}, or give a cheaper card instead. Only swap like this if you really want theirs.${grown}` };
 }
 let tN = 0;
 async function tSearch() {
@@ -1999,7 +2023,7 @@ function doTrade() {
   const undo = undoPoint(), out = gl.reduce((s, x) => s + x.n, 0), inn = tl.reduce((s, x) => s + x.n, 0);
   for (const x of gl) { const o = own(x.c.id); o.q -= x.n; if (o.q <= 0) { found.set(x.c.id, o.c); delete db.cards[x.c.id]; } }
   for (const x of tl) { const o = own(x.c.id); if (o) o.q += x.n; else db.cards[x.c.id] = { c: x.c, q: x.n, v: x.v, at: Date.now() }; delete db.wish[x.c.id]; }
-  trade.give = {}; trade.get = {}; trade.gv = {};
+  trade.give = {}; trade.get = {}; trade.gv = {}; trade.fold = false;
   snapshot(); save(); render();
   toast(`Swapped: ${out} card${out === 1 ? '' : 's'} out, ${inn} in. Enjoy them!`, undo);
   for (const x of tl) { const o = own(x.c.id); if (o && o.c.lite) enrich(o.c).then(got => { if (got && own(x.c.id)) { snapshot(); save(); later(); } }); }
@@ -2009,60 +2033,71 @@ V.trade = () => {
   const deg = say.k === 'wait' || !tot ? 0 : Math.round(Math.max(-10, Math.min(10, (t.usd - g.usd) / tot * 20)) * 10) / 10;
   const price = x => { const p = priceOf(x.c, x.v); return p ? money(p.usd * x.n, p.est) : 'No price yet'; };
   const sub = c => `${esc(setTitle(c.set))} · ${esc(c.no)}${c.set.pt ? '/' + esc(c.set.pt) : ''}`;
+  // a card in the trade: its picture, name and print, what it sells for, and what she can do with it (each a full-size tap)
   const row = (side, x) => { const vs = versions(x.c), p = priceOf(x.c, x.v);
-    return `<div class="trow">${pic(x.c)}<div><b>${esc(cardName(x.c))}</b><span class="small muted">${sub(x.c)}${side === 'give' && vs.length > 1 ? ' · ' + esc(VNAME[x.v] || x.v) : ''}</span>
-      ${side === 'get' && vs.length > 1 ? `<br><select data-tgv="${esc(x.c.id)}" aria-label="Which version of ${esc(x.c.name)}">${vs.map(v => `<option value="${esc(v)}" ${v === x.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}</div>
-      <div class="tv"><b>${price(x)}</b>${x.n > 1 && p ? `<span class="small muted">${x.n} × ${money(p.usd, p.est)}</span>` : ''}<button class="linkb" data-tdrop="${side}:${esc(x.c.id)}">${x.n > 1 ? 'One fewer' : 'Take off'}</button><button class="linkb" data-card="${esc(x.c.id)}">See it</button></div></div>`; };
+    return `<div class="trow">${pic(x.c)}<div class="tn"><b>${esc(cardName(x.c))}</b><span class="small muted">${sub(x.c)}${side === 'give' && vs.length > 1 ? ' · ' + esc(VNAME[x.v] || x.v) : ''}</span>
+      ${side === 'get' && vs.length > 1 ? `<select data-tgv="${esc(x.c.id)}" aria-label="Which version of ${esc(x.c.name)}">${vs.map(v => `<option value="${esc(v)}" ${v === x.v ? 'selected' : ''}>${esc(VNAME[v] || v)}</option>`).join('')}</select>` : ''}</div>
+      <div class="tv"><b>${price(x)}</b>${x.n > 1 && p ? `<span class="small muted">${x.n} × ${money(p.usd, p.est)}</span>` : ''}</div>
+      <div class="tact"><button class="linkb" data-tdrop="${side}:${esc(x.c.id)}">${x.n > 1 ? 'One fewer' : 'Take off'}</button><button class="linkb" data-card="${esc(x.c.id)}">See it</button></div></div>`; };
   const mine = Object.values(db.cards), qn = norm(trade.q);
   const pool = mine.filter(o => !qn || norm(cardName(o.c)).includes(qn))
     .sort((a, b) => (b.q > 1) - (a.q > 1) || valueOf(b.c.id) / b.q - valueOf(a.c.id) / a.q || a.c.name.localeCompare(b.c.name));
-  const pickMine = pool.slice(0, 24).map(o => { const left = o.q - (trade.give[o.c.id] || 0), p = priceOf(o.c, o.v);
-    return `<button data-tgive="${esc(o.c.id)}" ${left > 0 ? '' : 'disabled'}>${pic(o.c)}<b>${esc(cardName(o.c))}${o.q > 1 ? ` <span class="spare">${o.q - 1} spare</span>` : ''}</b><span class="small muted">${p ? money(p.usd, p.est) : 'No price yet'} · ${left > 0 ? (o.q > 1 ? `${left} of ${o.q} left` : 'tap to give') : 'all in the trade'}</span></button>`; }).join('');
-  const theirs = c => { const p = priceOf(c, trade.gv[c.id]);
-    return `<button data-tget="${esc(c.id)}">${pic(c)}<b>${esc(cardName(c))}</b><span class="small muted">${sub(c)} · ${p ? money(p.usd, p.est) : c.lite ? 'price…' : 'No price yet'}</span></button>`; };
+  // her cards: the first few, the rest a tap (or a name) away; once she has come with a card to give, folded to one button
+  const all = trade.all || qn, cap = all ? 24 : 6;
+  // a card to pick, on either side: its name, its set and number (five Pikachus look alike in words), and what it sells
+  // for; on her side, how many she has when it matters
+  const pick = (attr, c, price, has, off) => `<button ${attr}="${esc(c.id)}" ${off ? 'disabled' : ''}>${pic(c)}<b>${esc(cardName(c))}</b><span class="small muted">${sub(c)}</span><span class="small">${price}${has ? ` · ${has}` : ''}</span></button>`;
+  const pickMine = pool.slice(0, cap).map(o => { const used = trade.give[o.c.id] || 0, left = o.q - used, p = priceOf(o.c, o.v);
+    const has = !left ? 'all in the trade' : used ? `${used} in the trade, ${left} left` : o.q > 1 ? `you have ${o.q}, ${o.q - 1} spare` : '';
+    return pick('data-tgive', o.c, p ? money(p.usd, p.est) : 'No price yet', has, !left); }).join('');
+  const theirs = c => { const p = priceOf(c, trade.gv[c.id]); return pick('data-tget', c, p ? money(p.usd, p.est) : c.lite ? 'price…' : 'No price yet', '', false); };
   const res = trade.res, wish = Object.values(db.wish);
-  const side = (k, l, s, title, empty) => `<h3>${title}<span class="muted small">${s.n ? `${s.n} card${s.n === 1 ? '' : 's'} · ${money(s.usd, s.est)}${s.none ? ' + no price yet' : ''}` : ''}</span></h3>
-    ${l.length ? `<div class="tpick">${l.map(x => row(k, x)).join('')}</div>` : `<p class="small muted">${empty}</p>`}`;
+  const side = (k, l, s, title) => `<h3>${title}<span class="muted small">${s.n ? `${s.n} card${s.n === 1 ? '' : 's'} · ${money(s.usd, s.est)}${s.none ? ' + no price yet' : ''}` : ''}</span></h3>
+    ${l.length ? `<div class="tpick">${l.map(x => row(k, x)).join('')}</div>` : ''}`;
+  const order = mine.some(o => o.q > 1) ? 'Spares first (you keep one of each), then your most valuable.' : 'Your most valuable cards first.';
   return `<h2>Is it a fair trade?</h2>
-  <p class="lead">Swapping cards with a friend? Put what you’d give on one side and what you’d get on the other, and see what each side sells for.</p>
-  <div class="panel tsay ${say.k}" aria-live="polite">
-    <div class="scale" role="img" aria-label="${esc(`You give ${money(g.usd)}, you get ${money(t.usd)}`)}"><div class="beam" style="transform:rotate(${deg}deg)"><span class="pan">You give<b>${money(g.usd, g.est)}</b><small>${g.n} card${g.n === 1 ? '' : 's'}</small></span><span class="pan">You get<b>${money(t.usd, t.est)}</b><small>${t.n} card${t.n === 1 ? '' : 's'}</small></span></div><span class="post"></span></div>
-    <h3 data-verdict>${esc(say.h)}</h3><p class="small">${esc(say.p)}</p>
-    ${gl.length || tl.length ? `<div class="row" style="justify-content:center;margin-top:12px">${gl.length && tl.length ? `<button class="btn${say.k === 'even' ? ' go' : ''}" id="tDo">✓ We swapped</button>` : ''}<button class="btn ghost" id="tClear">Start again</button></div>
-      ${gl.length && tl.length ? '<p class="small muted" style="margin-top:8px">“We swapped” takes your cards out of your binder and puts theirs in. You can undo it.</p>' : ''}` : ''}
-  </div>
-  <div class="cols" style="margin-top:0">
-    <div class="panel tside">${side('give', gl, g, 'You give', 'Tap your cards below to put them in the trade.')}
-      <h4 style="margin:16px 0 6px">From my binder</h4>
-      ${mine.length ? `<input type="search" id="tQ" value="${esc(trade.q)}" placeholder="Find a card in my binder" aria-label="Find a card in my binder" autocomplete="off" style="width:100%">
-        <p class="small muted" style="margin:6px 0 0">${mine.some(o => o.q > 1) ? 'Spares come first: you have more than one, so you keep one.' : 'Your most valuable cards come first.'}</p>
-        <div class="mv">${pickMine || '<p class="small muted">No card in your binder has that name.</p>'}</div>${pool.length > 24 ? `<p class="small muted">${pool.length - 24} more: type a name to find one.</p>` : ''}`
-        : '<p class="small muted">Your binder is empty. <a href="#add">Add the cards you have</a> first.</p>'}
-    </div>
-    <div class="panel tside">${side('get', tl, t, 'You get', 'Find your friend’s cards below and tap them.')}
-      <h4 style="margin:16px 0 6px">Find their card</h4>
-      <form id="tForm" class="row"><input type="search" id="tSQ" value="${esc(trade.fq)}" placeholder="Pikachu, or 58/102" aria-label="Their card’s name or number" autocomplete="off" style="flex:1 1 200px"><button class="btn go" type="submit">Search</button></form>
+  <p class="lead">Pick your cards and your friend’s. Each side is added up at what its cards sell for today.</p>
+  <div class="trade">
+    <section class="panel tside tgive" aria-label="You give">${side('give', gl, g, 'You give')}
+      ${!mine.length ? '<p class="small muted">Your binder is empty. <a href="#add">Add the cards you have</a> first.</p>'
+        : trade.fold && gl.length && !qn ? '<button class="btn ghost tmore" id="tMine">＋ Add more of my cards</button>'
+        : `<h4>From my binder</h4>
+        <input type="search" id="tQ" value="${esc(trade.q)}" placeholder="Find a card in my binder" aria-label="Find a card in my binder" autocomplete="off">
+        <div class="mv">${pickMine || '<p class="small muted">No card in your binder has that name.</p>'}</div>
+        ${pickMine ? `<p class="small muted tnote">${pool.length > cap ? (all ? `${order} ${pool.length - cap} more: type a name to find one.` : order) : order}</p>` : ''}
+        ${!all && pool.length > cap ? `<button class="btn ghost tmore" id="tAll">Show ${Math.min(pool.length, 24) - cap} more of my cards</button>` : ''}`}
+    </section>
+    <section class="panel tside tget" aria-label="You get">${side('get', tl, t, 'You get')}
+      <h4>Find their card</h4>
+      <form id="tForm" class="row"><input type="search" id="tSQ" value="${esc(trade.fq)}" placeholder="Pikachu, or 58/102" aria-label="Their card’s name or number" autocomplete="off"><button class="btn go" type="submit">Search</button></form>
       ${trade.err ? `<p class="note" style="color:var(--bad)">${esc(trade.err)}</p>` : ''}
       ${trade.busy ? '<p><span class="spin"></span> Looking through every card…</p>' : ''}
       ${res ? (res.length ? `<p class="small muted" style="margin:8px 0 0">${res.length > 12 ? `The newest 12 of ${res.length}. Add the number from the bottom of their card, like <b>58/102</b>, to find the exact one.` : 'Tap the one that looks exactly like theirs.'}</p><div class="mv">${remember(res).slice(0, 12).map(theirs).join('')}</div>`
         : `<p class="note">No card matches “${esc(trade.fq)}”. Check the spelling, or try just the number at the bottom of the card.</p>`) : ''}
-      ${wish.length ? `<h4 style="margin:16px 0 6px">From my wishlist</h4><div class="mv">${wish.slice(0, 12).map(theirs).join('')}</div>` : ''}
-    </div>
+      ${wish.length ? `<h4>From my wishlist</h4><div class="mv">${wish.slice(0, 12).map(theirs).join('')}</div>` : ''}
+    </section>
+    <section class="panel tsay ${say.k}" aria-live="polite" aria-label="Is it fair?">
+      <div class="scale" role="img" aria-label="${esc(`You give ${money(g.usd)}, you get ${money(t.usd)}`)}"><div class="beam" style="transform:rotate(${deg}deg)"><span class="pan">You give<b>${money(g.usd, g.est)}</b><small>${g.n} card${g.n === 1 ? '' : 's'}</small></span><span class="pan">You get<b>${money(t.usd, t.est)}</b><small>${t.n} card${t.n === 1 ? '' : 's'}</small></span></div><span class="post"></span></div>
+      <h3 data-verdict>${esc(say.h)}</h3><p class="small">${esc(say.p)}</p>
+      ${gl.length || tl.length ? `<div class="row tdo">${gl.length && tl.length ? `<button class="btn${say.k === 'even' ? ' go' : ''}" id="tDo">✓ We swapped</button>` : ''}<button class="btn ghost" id="tClear">Start again</button></div>
+        ${gl.length && tl.length ? '<p class="small muted">“We swapped” takes your cards out of your binder and puts theirs in. You can undo it.</p>' : ''}` : ''}
+    </section>
   </div>
-  <div class="panel" style="margin-top:16px"><h3>Before you swap</h3><ul class="small" style="margin:6px 0 0;padding-left:20px">
+  <div class="panel ttips"><h3>Before you swap</h3><ul class="small">
     <li><b>These prices are for cards in great condition.</b> A bent corner, a crease or scratches make a card worth a lot less, so look closely at both.</li>
     <li><b>Check it’s the same card.</b> The same Pokémon is printed many times: the number at the bottom and the shine (holo or reverse holo) change the price.</li>
     <li><b>Rare isn’t always valuable.</b> A price is what people pay today, and it goes up and down (the Rarity guide explains more).</li>
     <li><b>It’s your call.</b> A card you love is worth keeping, and a card you really want can be worth giving a bit more for.</li></ul></div>
   ${gl.length || tl.length ? `<button class="tbar off ${say.k}" id="tBar"><span class="small">You give <b>${money(g.usd, g.est)}</b> · you get <b>${money(t.usd, t.est)}</b></span><b data-verdict>${esc(say.h)}</b></button>` : ''}`;
 };
-/* While she picks cards far down the page (on a phone, a long way below the seesaw), the verdict follows her in a bar at
-   the bottom of the screen, which goes away whenever the seesaw itself is in view; a tap on it goes up to the seesaw. */
+/* While she picks cards (on a phone the verdict is below both sides), the verdict follows her in a bar at the bottom of
+   the screen, which goes away whenever the verdict's own words are on the screen; a tap on it goes to the seesaw. */
 let tsayIO = null;
 function watchVerdict() {
   if (tsayIO) { tsayIO.disconnect(); tsayIO = null; }
-  const el = $('.tsay'), bar = $('#tBar'); if (!el || !bar || !('IntersectionObserver' in window)) return;
-  tsayIO = new IntersectionObserver(([en]) => bar.classList.toggle('off', en.isIntersecting), { threshold: 0.3 }); tsayIO.observe(el);
+  const el = $('.tsay h3'), bar = $('#tBar'); if (!el || !bar || !('IntersectionObserver' in window)) return;
+  const top = ($('.top') || { offsetHeight: 0 }).offsetHeight; // the bar of tabs stays over the top of the page
+  tsayIO = new IntersectionObserver(([en]) => bar.classList.toggle('off', en.isIntersecting && en.intersectionRatio > 0.98), { threshold: [0, 0.5, 1], rootMargin: `-${top}px 0px 0px 0px` }); tsayIO.observe(el);
 }
 /* ---------- where the value is, and what things sell for in the shops ----------
    Two questions a collector asks before spending her money, answered only from the prices the page already has.
@@ -2733,12 +2768,16 @@ document.addEventListener('click', e => {
   if (t.dataset.band) { const i = t.dataset.band.lastIndexOf(':'); shop.band[t.dataset.band.slice(0, i)] = +t.dataset.band.slice(i + 1); render(); return; }
   if (t.id === 'shSave') { shopSave(+route()[1]); render(); return; }
   if (t.dataset.unsee) { const was = (db.seen || []).slice(); db.seen.splice(+t.dataset.unsee, 1); save(); render(); toast('Forgotten', () => { db.seen = was; save(); render(); toast('Undone'); }); return; }
-  if (t.id === 'tClear') { trade.give = {}; trade.get = {}; trade.gv = {}; render(); return; }
+  if (t.id === 'tClear') { trade.give = {}; trade.get = {}; trade.gv = {}; trade.fold = false; render(); return; }
+  // the button goes as her cards come; the first card it brought is where she carries on (a keyboard's place is kept)
+  if (t.id === 'tMine') { trade.fold = false; render(); const b = $('[data-tgive]'); if (b) b.focus({ preventScroll: true }); return; }
+  if (t.id === 'tAll') { trade.all = true; render(); const b = document.querySelectorAll('[data-tgive]')[6]; if (b) b.focus({ preventScroll: true }); return; }
   if (t.id === 'tBar') { $('.tsay').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (t.id === 'sample') { loadSample(t); return; }
   if (t.id === 'unsample') { endSample(); return; }
   // from a card: put it in the trade, then go there as the card's own links do (data-close, next)
-  if (t.dataset.ttrade) { const i = t.dataset.ttrade.indexOf(':'); tAdd(t.dataset.ttrade.slice(0, i), t.dataset.ttrade.slice(i + 1)); }
+  // (a card of hers comes in with her binder's list folded, so what she'd get is next on the screen)
+  if (t.dataset.ttrade) { const i = t.dataset.ttrade.indexOf(':'), k = t.dataset.ttrade.slice(0, i); if (tAdd(k, t.dataset.ttrade.slice(i + 1)) && k === 'give') trade.fold = true; }
   // a link out of the card (its set) takes the card's place in the history, so Back from there comes back to the binder
   if (t.hasAttribute('data-close')) {
     e.preventDefault(); const h = t.getAttribute('href');
