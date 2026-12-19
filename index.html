@@ -293,7 +293,7 @@ main p,main dd,main li:not(:has(button,img,a.btn)){max-width:72ch}.empty p{margi
 .fan{display:flex;justify-content:center;height:126px;margin:0 auto 10px}.fan>*{width:84px;height:117px;object-fit:cover;border-radius:6px;box-shadow:0 3px 10px rgba(0,0,0,.2);background:var(--sleeve);margin:0 -10px}
 .fan>:nth-child(1){transform:rotate(-9deg) translateY(7px)}.fan>:nth-child(2){z-index:1}.fan>:nth-child(3){transform:rotate(9deg) translateY(7px)}
 .samplebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 14px;margin-bottom:16px;border-radius:14px;background:light-dark(#e3f0ec,#163330);border:1px solid light-dark(#b9dcd4,#2d5751)}.samplebar p{margin:0}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:700}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -849,16 +849,16 @@ const valueOf = id => { const o = own(id); const p = o && priceOf(o.c, o.v); ret
 
 /* ---------- rarity ---------- */
 const TIERS = {
-  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of the cards in a pack.', on: [['●', 'black']] },
+  1: { name: 'Common', sym: '●', c: '#7d868c', what: 'The most common cards: several in every pack.', on: [['●', 'black']] },
   2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack.', on: [['◆', 'black']] },
-  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be shiny (holo) or not.', on: [['★', 'black']] },
-  4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name, like ex, GX or V.', on: [['★★', 'black', 'Double Rare: a Pokémon ex']],
+  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be holo (foil) or not.', on: [['★', 'black']] },
+  4: { name: 'Double rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name, like ex, GX or V.', on: [['★★', 'black', 'A Pokémon ex']],
     old: 'Older ones (EX, GX, V, VMAX, VSTAR) have one black ★.' },
   5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.', on: [['★★', 'silver', 'Ultra Rare'], ['★', 'gold', 'Illustration Rare']] },
   6: { name: 'Chase card', sym: '✦✦', c: '#c0392b', what: 'The rarest cards in a set: the ones collectors hunt for.', on: [['★★', 'gold', 'Special Illustration Rare'], ['★★★', 'gold', 'Hyper Rare']],
-    old: 'In older sets a secret rare is numbered past the set’s total, like 115/102.' },
+    old: 'They are usually numbered past the set’s printed total, like 199/165 in 151. Collectors call these secret rares.' },
   0: { name: 'Promo', sym: 'P', c: '#6c7a89', what: 'Not from booster packs: given at events or in Happy Meals, or sold in boxes, tins and trainer kits.', on: [['PROMO', 'black', 'A star with PROMO on it'], ['', '', 'Or nothing after the number']] },
-  [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'The card library doesn’t say how rare it is yet, usually because its set isn’t in the library yet.' }
+  [-1]: { name: 'Not known yet', sym: '?', c: '#8a8f94', what: 'The card list this binder uses (TCGdex) doesn’t have its set yet, or doesn’t say how rare it is.' }
 };
 // `on`: what is printed by the number on cards of each level, as Scarlet & Violet (2023) and later sets print it — the
 // symbol, its ink, and its rarity where that isn't the level's own name; `old`: how older sets show it. The inks are drawn
@@ -868,8 +868,8 @@ const INKS = { black: '#1d2327', silver: '#80898f', gold: '#a67c00' };
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
   'Uncommon': [2, 'Black diamond ◆.'],
-  'Rare': [3, 'Black star ★, and the picture isn’t shiny. That makes it an older card: from Scarlet & Violet (2023) on, every Rare has a shiny (holofoil) picture.'],
-  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
+  'Rare': [3, 'Black star ★, and the picture isn’t holo. That makes it an older card: from Scarlet & Violet (2023) on, every Rare has a holo picture.'],
+  'Rare Holo': [3, 'Black star ★ and a holo (foil) picture.'],
   'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
   'No rarity symbol': [0, 'Nothing is printed after the card number. Cards like this don’t come in booster packs: they’re from McDonald’s Happy Meals, trainer kits, starter decks and other promotions.'],
   'Classic Collection': [4, 'Reprints of famous older cards, made for the Celebrations anniversary set (2021).'],
@@ -891,21 +891,21 @@ const RAR = {
   'Triple Rare': [4, 'A Japanese card marked RRR: in the Japanese Sword & Shield sets, the Pokémon VMAX and VSTAR cards.'],
   'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
   'Rare Shining': [5, 'A “Shining” Pokémon in its Shiny colours, from the Neo series (2001–2002) and Shining Legends (2017).'],
-  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
+  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the sets full of Shiny Pokémon such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
   'Shiny Rare V': [5, 'A Shiny Pokémon V from Shining Fates (2021).'],
   'Shiny Rare VMAX': [5, 'A Shiny Pokémon VMAX from Shining Fates (2021).'],
   'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
   'Trainer Gallery Rare Holo': [5, 'A card from a “Trainer Gallery” (or Crown Zenith’s Galarian Gallery) inside a Sword & Shield set: a Pokémon, often with its trainer, in special art.'],
-  'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. For older sets the card library also calls the powerful special cards Ultra Rare — Pokémon-EX, GX and V — even when the picture doesn’t fill the card.'],
+  'Ultra Rare': [5, 'Two silver stars ★★ in Scarlet & Violet: a full-art Pokémon ex or Trainer. In older sets, TCGdex (the card list this binder uses) also calls many EX, GX and V cards Ultra Rare, even without full art.'],
   'Character Rare': [5, 'A Japanese card marked CHR: a Pokémon shown with a character from the games, in special art.'],
   'Character Super Rare': [5, 'A Japanese card marked CSR: a Pokémon V, VMAX or VSTAR shown with its trainer, in art that fills the card.'],
   'Full Art Trainer': [5, 'A Trainer card whose picture fills the whole card, from the Silver Tempest Trainer Gallery (2022).'],
   'Illustration Rare': [5, 'One gold star ★: a regular Pokémon whose artwork covers the whole card, often a little scene.'],
-  'Mega Attack Rare': [5, 'A rarity the card library uses for a few cards of the Mega Evolution series (2025 on).'],
-  'Futuristic Rare': [5, 'A special rarity the card library uses for two cards in 30th Celebration (2026).'],
+  'Mega Attack Rare': [5, 'A few Mega Pokémon ex cards of the Mega Evolution series (2025 on), such as Mega Gengar ex in Ascended Heroes. TCGdex, the card list this binder uses, calls them this.'],
+  'Futuristic Rare': [5, 'Two cards in 30th Celebration (2026): Mewtwo ex and Mew ex. TCGdex, the card list this binder uses, calls them this.'],
   'Pikachu Rare': [5, 'A special rarity for the run of Pikachu cards in 30th Celebration (2026).'],
   'RGB Rare': [5, 'A special rarity for three Mew cards in 30th Celebration (2026).'],
-  'Secret Rare': [6, 'A secret rare: its number is bigger than the set’s printed total, like 115/102. Often a rainbow or gold card.'],
+  'Secret Rare': [6, 'A secret rare: usually numbered past the set’s printed total, like 215/203 in Evolving Skies (2021). Often a rainbow or gold card.'],
   'Special Illustration Rare': [6, 'Two gold stars ★★: full-card art of a Pokémon ex or Trainer, usually the most wanted cards in a set.'],
   'Hyper Rare': [6, 'Three gold stars ★★★: a gold card. The top rarity of a Scarlet & Violet set.'],
   'Mega Hyper Rare': [6, 'The top rarity of the Mega Evolution series (2025 on): a gold card.'],
@@ -1899,15 +1899,26 @@ V.value = () => {
     : `<div class="kpi"><span class="muted">Half the value is in</span><b>${half} card${half === 1 ? '' : 's'}</b><span class="muted">my top ${half} of ${qty} cards</span></div>`;
   // rare is not the same as valuable, shown with her own cards: her most valuable card that sells for well over a rarer
   // card of hers (twice as much and a dollar more, so a few cents' wobble is no proof), and the rarest of those, then the
-  // cheapest. Promos and cards whose rarity isn't known aren't on the ladder of rarities, so they are left out. With no
-  // such pair in her binder, the line is left out.
+  // cheapest. Two cards of one set make the fairest pair (their symbols were printed for each other), then two of one
+  // series of sets, then any two, each named with its set and year so an old card's age shows (her oldest card is then not
+  // named again below, when it is one of the two). Promos and cards whose rarity isn't known aren't on the ladder of
+  // rarities, so they are left out. With no such pair in her binder, the line is left out.
   const ladder = all.map(o => ({ o, t: tierOf(o.c.rarity), p: priceOf(o.c, o.v) })).filter(x => x.t >= 1 && x.p);
+  const kin = [(a, b) => a.o.c.set.id === b.o.c.set.id, (a, b) => !!a.o.c.set.series && a.o.c.set.series === b.o.c.set.series, () => true];
   let lo = null, hi = null;
-  for (const a of ladder.slice().sort((x, y) => y.p.usd - x.p.usd)) {
-    hi = ladder.filter(x => x.t > a.t && x.p.usd * 2 <= a.p.usd && a.p.usd - x.p.usd >= 1).sort((x, y) => y.t - x.t || x.p.usd - y.p.usd)[0];
-    if (hi) { lo = a; break; }
+  for (const near of kin) {
+    for (const a of ladder.slice().sort((x, y) => y.p.usd - x.p.usd)) {
+      hi = ladder.filter(x => near(a, x) && x.t > a.t && x.p.usd * 2 <= a.p.usd && a.p.usd - x.p.usd >= 1).sort((x, y) => y.t - x.t || x.p.usd - y.p.usd)[0];
+      if (hi) { lo = a; break; }
+    }
+    if (lo) break;
   }
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  const setYear = c => { const y = String(c.set.date || '').slice(0, 4); return setTitle(c.set) + (/^\d{4}$/.test(y) ? ` (${y})` : ''); };
+  // a Common or Uncommon is “only” that in any era; a Rare is not called “only” one, since in the first sets (Base Set,
+  // Jungle, Fossil) a holo Rare was the rarest card there was
+  const rareVal = !lo ? '' : `Your <b>${esc(cardName(lo.o.c))}</b> from ${esc(setYear(lo.o.c))} is ${lo.t <= 2 ? `only ${esc(an(TIERS[lo.t].name))}, but it` : `${esc(an(rarText(lo.o.c)))} and`} sells for <b>${money(lo.p.usd, lo.p.est)}</b>.
+    Your <b>${esc(cardName(hi.o.c))}</b> from ${hi.o.c.set.id === lo.o.c.set.id ? 'the same set' : esc(setYear(hi.o.c))} is a rarer kind of card (${esc(an(rarText(hi.o.c)))})${lo.t <= 2 ? ' and' : ', but'} sells for just <b>${money(hi.p.usd, hi.p.est)}</b>.`;
   const oldest = all.slice().sort(bySetNo)[0];
   const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
   return `<div class="seg vnav" role="group" aria-label="Value"><a href="#value" aria-current="page">My cards</a><a href="#shop">In the shops</a></div>
@@ -1924,9 +1935,9 @@ V.value = () => {
   <div class="cols">
     <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(rarText(o.c))} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
-      ${lo ? `<p class="small" id="rareVal">Your <b>${esc(cardName(lo.o.c))}</b> is ${esc(lo.t <= 3 ? 'only ' + an(TIERS[lo.t].name) : an(rarText(lo.o.c)))}, but it sells for <b>${money(lo.p.usd, lo.p.est)}</b>. Your rarer <b>${esc(cardName(hi.o.c))}</b> (${esc(rarText(hi.o.c))}) sells for just <b>${money(hi.p.usd, hi.p.est)}</b>.</p>` : ''}
+      ${lo ? `<p class="small" id="rareVal">${rareVal}</p>` : ''}
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
-      ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
+      ${oldest && !(lo && [lo.o, hi.o].includes(oldest)) ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
     <div class="panel"><h3>Value by rarity</h3>${bars(byTier, (v, r) => `${cash(v, r)}<br><span class="small muted">${r.n} card${r.n === 1 ? '' : 's'}</span>`)}</div>
     <div class="panel"><h3>Cards by type</h3>${bars(byType.map(r => Object.assign({}, r, { v: r.n })), (v) => v)}</div>
@@ -2377,13 +2388,13 @@ V.rarity = () => {
     return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
       <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
       <p class="small muted">${t.what}</p>${t.old ? `<p class="small muted">${t.old}</p>` : ''}${count(k)}</div>`; }).join('')}</div>
-  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two “reverse holo” cards, and one card that is a rare or better. A reverse holo has foil everywhere but the picture. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
   <p class="small">Rarer cards are harder to pull, but rare doesn’t always mean valuable: the <a href="#value">Value</a> page shows what yours sell for.</p>
   <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
   <h3 style="margin-top:26px">Every rarity, explained</h3>
   <p class="muted small">Each card era (Base Set, EX, Diamond &amp; Pearl, Sun &amp; Moon, Sword &amp; Shield, Scarlet &amp; Violet, Mega Evolution…) invented its own special cards, so there are a lot of names. “Mine” counts your cards.</p>
   <table class="stack"><thead><tr><th>Rarity</th><th>Level</th><th>What it is</th><th>Mine</th></tr></thead><tbody>
-  ${rows.map(([r, [k, txt]]) => `<tr><td><b>${esc(r)}</b></td><td><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td>${esc(txt)}</td><td>${mine[r] || ''}</td></tr>`).join('')}
+  ${rows.map(([r, [k, txt]]) => `<tr><td data-l="Rarity"><b>${esc(r)}</b></td><td data-l="Level"><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td data-l="What it is">${esc(txt)}</td><td data-l="Mine">${mine[r] || ''}</td></tr>`).join('')}
   </tbody></table>`;
 };
 // the PROMO star: black, with PROMO across it, printed where the set symbol would be

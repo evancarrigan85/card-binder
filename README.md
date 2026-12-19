@@ -26,7 +26,8 @@ A Pokémon card collection binder for a young collector. Search for a card by na
   (her secret cards as gold marks past the end of the bar), what's missing, what finishing it would cost, and a wishlist.
 - **Value:** total value, how much of it her top card holds (or how few cards hold half of it), a typical card's price,
   top ten, value by rarity, type and set, value over time, US or Canadian dollars. "Rare is not the same as valuable" is
-  shown with her own cards: a less rare card of hers that sells for more than a rarer one.
+  shown with her own cards: a less rare card of hers that sells for more than a rarer one, two of one set when she has
+  such a pair, each named with its set and year.
 - **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has; six, then the rest a tap
   away), a friend's on the other (found by name or number, or from her wishlist, in the version they have), each side
   added up, and a seesaw that tips to the side worth more: under the two sides on a phone, between them on a wide screen,

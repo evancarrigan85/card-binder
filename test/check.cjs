@@ -138,7 +138,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: card view gives one price to go by, the cheapest one for sale as often in worse condition, and the day in words (${(csh.match(/What it sells for.{0,170}/) || [''])[0]})`,
       await page.locator('.sheet .price').count() === 1 && /What it sells for/.test(csh) && /Cheapest for sale now: (US|CA)\$[\d,]+(\.\d\d)? \(often one in worse condition\)/.test(csh)
       && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ 20\d\d/.test(csh) && !/via TCGdex|Market price|Cheapest one for sale/.test(csh) && /＋ Add to my binder/.test(await page.textContent('[data-addm="base1-4"]')));
-    ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a shiny \(holofoil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
+    ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a holo \(foil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });
@@ -220,6 +220,11 @@ const srv = http.createServer((q, r) => {
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
     const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
     ok(`${label}: rarity guide lists every rarity (${rrows.length})`, rrows.length >= 40 && ['Rare Holo V', 'Trainer Gallery Rare Holo', 'Secret Rare', 'Special Illustration Rare', 'Rare BREAK'].every(r => rrows.includes(r)));
+    // a table that stacks on a phone names each cell's column beside it, so no row is pushed right under an empty label
+    const stk = await page.$$eval('table.stack', ts => ts.map(t => { const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim());
+      return { ok: [...t.querySelectorAll('tbody tr')].every(tr => [...tr.children].every((td, i) => td.dataset.l === h[i])), first: getComputedStyle(t.querySelector('tbody td'), '::before').content }; }));
+    ok(`${label}: every cell of the table of every rarity names its column${label === 'phone' ? ', shown beside it' : ''} (${stk.map(s => s.first).join(', ')})`,
+      stk.length > 0 && stk.every(s => s.ok) && (label === 'desktop' || stk.every(s => s.first === '"Rarity"')));
     await page.screenshot({ path: `${out}/${label}-rarity.png` });
     // against the screen's own width: a phone widens innerWidth to fit what sticks out, so measuring by it can't see it
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -236,14 +241,29 @@ const srv = http.createServer((q, r) => {
         return { name, top: Math.round(b.top), w: Math.round(b.width), mine: ((r.querySelector('.mine') || {}).textContent || '').trim(), want: by[name] || 0,
           inks: [...r.querySelectorAll('.pr')].map(p => { const s = getComputedStyle(p); return { say: p.getAttribute('aria-label'), sym: p.textContent.trim(), ratio: +ratio(s.color, s.backgroundColor).toFixed(2), px: parseFloat(s.fontSize) }; }) }; }) };
     });
-    const INKS_WANT = { Common: ['one black circle'], Uncommon: ['one black diamond'], Rare: ['one black star'], 'Special rare': ['two black stars'], 'Ultra rare': ['two silver stars', 'one gold star'],
+    const INKS_WANT = { Common: ['one black circle'], Uncommon: ['one black diamond'], Rare: ['one black star'], 'Double rare': ['two black stars'], 'Ultra rare': ['two silver stars', 'one gold star'],
       'Chase card': ['two gold stars', 'three gold stars'], Promo: ['a black star with PROMO on it'] };
     ok(`${label}: the rarity guide shows what is printed on each level’s cards, in black, silver or gold, at 3:1 as large symbols (${lad.rungs.map(r => r.name + ': ' + r.inks.map(i => `${i.say} ${i.ratio}`).join(', ')).join('; ')})`,
       lad.rungs.length === 7 && lad.rungs.every(r => JSON.stringify(r.inks.map(i => i.say)) === JSON.stringify(INKS_WANT[r.name]) && r.inks.every(i => i.ratio >= 3 && i.px >= 24 && !/✦/.test(i.sym)))
-      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Special rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
+      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Double rare")')) && /usually numbered past the set’s printed total, like 199\/165 in 151/.test(await page.textContent('.rung:has-text("Chase card")'))
       && /Or nothing after the number/.test(await page.textContent('.rung:has-text("Promo")')));
-    ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is shiny (${JSON.stringify(lad.rare)})`,
-      /older card: from Scarlet & Violet \(2023\) on, every Rare has a shiny \(holofoil\) picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a shiny (holofoil) picture.');
+    ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is holo (${JSON.stringify(lad.rare)})`,
+      /older card: from Scarlet & Violet \(2023\) on, every Rare has a holo picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a holo (foil) picture.');
+    // a level named like an official rarity (“Double rare”, “Ultra rare”) holds every rarity of that name: a level called
+    // “Special rare” held the Double Rares while the Special Illustration Rares were a level higher, so she looked in vain
+    const lvls = [...new Set(Object.values(lad.lv))], clash = lvls.flatMap(L => { const w = (L.match(/^(\S+) rare$/i) || [])[1];
+      return !w ? [] : Object.entries(lad.lv).filter(([r, l]) => new RegExp(`\\b${w}\\b`, 'i').test(r) && l !== L).map(([r, l]) => `${r} is ${l}, not ${L}`); });
+    ok(`${label}: no level is named like a rarity it doesn’t hold (${lvls.join(', ')})${clash.length ? ': ' + clash.join('; ') : ''}`,
+      lvls.includes('Double rare') && lad.lv['Double Rare'] === 'Double rare' && lad.lv['Special Illustration Rare'] === 'Chase card' && !clash.length);
+    // a foil picture is “holo”; “Shiny” is kept for Shiny Pokémon (other colours than normal), so a holo isn't taken for one
+    const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
+    ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
+      /holo \(foil\)/.test(gt) && /A reverse holo has foil everywhere but the picture/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
+    // a modern pack has about four commons, not most of its ten; a rarity is explained by its cards, in words a stranger knows
+    ok(`${label}: the rarity guide says what is true of a pack, and explains each rarity without “the card library”`, /The most common cards: several in every pack/.test(gt)
+      && !/Most of the cards in a pack|card library/.test(gt) && /Mega Pokémon ex cards .*such as Mega Gengar ex in Ascended Heroes/.test(gt) && /30th Celebration \(2026\): Mewtwo ex and Mew ex/.test(gt));
+    // Base Set had no secret rares, so “115/102” was no card; the examples are real numbers past a set's printed total
+    ok(`${label}: secret rares are shown by real card numbers past the set’s printed total`, !/115\/102/.test(gt) && /like 199\/165 in 151/.test(gt) && /like 215\/203 in Evolving Skies/.test(gt));
     ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
       ? lad.rungs.every(r => r.top === lad.rungs[0].top) : lad.rungs[0].top === lad.rungs[1].top && lad.rungs[2].top > lad.rungs[0].top && Math.abs(lad.rungs[6].w - lad.row) <= 1);
     ok(`${label}: each level says how many of her cards are at it (${lad.rungs.map(r => `${r.name} ${r.mine}`).join(', ')})`,
@@ -419,7 +439,7 @@ const srv = http.createServer((q, r) => {
       await hp.screenshot({ path: `${out}/${label}-sections.png`, fullPage: true });
       await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet [data-ver]');
       const sh = await hp.textContent('.sheet');
-      ok(`${label}: Chandelure 038/167 is a Rare with a shiny picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a shiny \(holofoil\) picture/.test(sh)
+      ok(`${label}: Chandelure 038/167 is a Rare with a holo picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a holo \(foil\) picture/.test(sh)
         && await hp.getAttribute('.sheet [data-ver="holofoil"]', 'aria-pressed') === 'true');
       // closing it: the ✕ stays put however far down the card is scrolled, a phone has a Close bar and the dark strip above
       // it, a tap outside and Escape work, and Back closes the card instead of leaving the binder
@@ -603,12 +623,25 @@ const srv = http.createServer((q, r) => {
       await tp.waitForLoadState('networkidle'); await tp.waitForTimeout(500);
       await tp.evaluate(o => localStorage.setItem('cardbinder.v1', o), JSON.stringify(VB)); await tp.reload(); await tp.goto(base + '#value'); await tp.waitForSelector('.kpi.hero');
       const vk = (await tp.textContent('.kpis')).replace(/\s+/g, ' '), rv = (await tp.textContent('#rareVal').catch(() => '')).replace(/\s+/g, ' ');
-      ok(`${label}: the Value page shows rare isn’t valuable with her own cards, when her rarest is also her most valuable (${rv})`, rv === 'Your Charizard is only a Rare, but it sells for US$12.50. Your rarer Mew ex (Double Rare) sells for just US$0.90.'
+      ok(`${label}: the Value page shows rare isn’t valuable with her own cards, when her rarest is also her most valuable (${rv})`, rv === 'Your Charizard from Paradox Rift (2024) is a Rare Holo and sells for US$12.50. Your Mew ex from 151 (2024) is a rarer kind of card (a Double Rare), but sells for just US$0.90.'
         && !/Your rarest card is/.test(await tp.textContent('#main')) && (await tp.textContent('main h2')).trim() === 'What my binder is worth');
       ok(`${label}: its tiles say what share her top card is and what a typical card sells for, each number level with its neighbours (${vk})`, /My top card is ?67% ?of what my binder is worth/.test(vk)
         && /A typical card ?US\$0\.70 ?half of my cards sell for less/.test(vk) && !/different|every card has a price/.test(vk)
         && await tp.$$eval('.kpi', l => { const rows = {}; for (const k of l) { const t = Math.round(k.getBoundingClientRect().top); (rows[t] = rows[t] || []).push(k.querySelector('b').getBoundingClientRect().top); }
           return Object.values(rows).every(r => r.every(v => Math.abs(v - r[0]) <= 1)); }));
+      // the pair is two cards of one set when she has such a pair, even when two cards of different times differ by more; and
+      // a holo from 1999 is never “only a Rare” (it was the rarest card in Base Set), while a Common is only a Common
+      const BS = { id: 'base1', name: 'Base Set', series: 'Base', pt: 102, t: 102, date: '1999-01-09', sym: '', code: 'BS' }, onSet = (o, set) => (Object.assign(o.c.set, set), o);
+      const VB2 = Object.assign({}, TR, { wish: {}, cards: { 'base1-4': onSet(rar(pc('base1-4', 'Charizard', '4', 'Base Set', 102, 300, 1, 'holofoil'), 'Rare Holo'), BS),
+        'sv02-279': rar(pc('sv02-279', 'Basic Water Energy', '279', 'Paldea Evolved', 193, 7, 1, 'holofoil'), 'Hyper Rare'),
+        'sv03.5-025': pc('sv03.5-025', 'Pikachu', '25', '151', 165, 5, 1), 'sv03.5-151': rar(pc('sv03.5-151', 'Mew ex', '151', '151', 165, 0.9, 1, 'holofoil'), 'Double Rare') } });
+      const rvOf = async db => { await tp.evaluate(o => localStorage.setItem('cardbinder.v1', o), JSON.stringify(db)); await tp.reload(); await tp.waitForSelector('.kpi.hero');
+        return (await tp.textContent('#rareVal').catch(() => '')).replace(/\s+/g, ' '); };
+      const rv2 = await rvOf(VB2), rv3 = await rvOf(Object.assign({}, VB2, { cards: { 'base1-4': VB2.cards['base1-4'], 'sv02-279': VB2.cards['sv02-279'] } }));
+      ok(`${label}: rare isn’t valuable is shown with two cards of one set first, and a 1999 holo isn’t called “only a Rare” (${rv2} / ${rv3})`,
+        rv2 === 'Your Pikachu from 151 (2024) is only a Common, but it sells for US$5.00. Your Mew ex from the same set is a rarer kind of card (a Double Rare) and sells for just US$0.90.'
+        && rv3 === 'Your Charizard from Base Set (1999) is a Rare Holo and sells for US$300.00. Your Basic Water Energy from Paldea Evolved (2024) is a rarer kind of card (a Hyper Rare), but sells for just US$7.00.'
+        && !/Your oldest card/.test(await tp.textContent('.panel:has(#rareVal)')) /* the Charizard's year is said once */);
       ok(`${label}: no script errors in a trade ${terrs.join(' | ')}`, terrs.length === 0);
       await tctx.close();
     }
