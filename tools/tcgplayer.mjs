@@ -12,7 +12,8 @@
 // It writes tcgp/sets.json, one line per set, and tcgp/<set>.json, its cards: [number, name, product, rarity, prices,
 // type] (prices by version: [market, low, mid]), and its sealed products, the things a shop sells unopened (packs,
 // blisters, bundles, Elite Trainer Boxes, booster boxes, tins, collections): [name, product, packs, prices], packs being
-// how many booster packs are inside as TCGplayer's own description says (blank where it doesn't say, or says two things).
+// how many booster packs are inside as its name or TCGplayer's own description says (blank where they don't settle it:
+// tools/packs.mjs).
 // tcgp/sealed.json lists every sealed product for the page's shop search, and tcgp/h/<set>.json keeps each sealed
 // product's market price over time: each copy adds the day's price (or replaces a price from under a week before), and
 // tools/tcgp-history.py filled in the past from tcgcsv.com's daily archives (the 1st and 15th of each month from
@@ -26,6 +27,7 @@ import { mkdir, writeFile, readFile, rm, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkCopy } from './tcgp-check.mjs';
+import { packsOf } from './packs.mjs';
 
 const OUT = process.argv.slice(2).find(a => !a.startsWith('--')) || 'tcgp', NEW = OUT + '.new', OLD = OUT + '.old';
 const BASE = 'https://tcgcsv.com/tcgplayer';
@@ -66,23 +68,9 @@ const TRAINER = /^(trainer|item|supporter|support|stadium|tool|tm|technical|mach
 const untyped = new Map();
 // Sealed products. A product with no card number and no rarity is something sold unopened; code cards (a code for the
 // online game, one in every pack), and the cases, cartons and displays shops buy them in, are left out, and so is anything with
-// no price. How many booster packs it holds is read from its name ("Booster Pack", "Art Bundle [Set of 4]") or from
-// TCGplayer's description ("9 … booster packs", "six … booster packs"; never more than a booster box's 36, so the "151"
-// in "Scarlet & Violet 151 booster packs" is the set's name, not a count); a set of several things, or several of one
-// ("Mini Tin 4-Pack"), whose description may be of only one of them, or a description that gives two numbers, is left
-// blank rather than guessed. Japanese products come with no description, so only their single packs have a count.
-const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, thirty: 30, 'twenty-four': 24, 'thirty-six': 36 };
-const PACKS = new RegExp(`\\b(\\d{1,3}|${Object.keys(NUMW).sort((a, b) => b.length - a.length).join('|')})\\s+(?:[^\\s.,;:!?]+:?\\s+){0,8}?(?:booster|expansion) packs?\\b`, 'ig');
+// no price. How many booster packs it holds is read from its name and TCGplayer's description by tools/packs.mjs, which
+// leaves it blank whenever the words don't settle it.
 const sealedKind = p => !ext(p, 'Number') && !ext(p, 'Rarity') && !/\bcode card\b/i.test(p.name || '') && !/\b(case|display|carton)\b/i.test(p.name || '');
-function packsOf(p) {
-  const name = String(p.name || ''), n = name.replace(/\s*\[[^\]]*\]\s*/g, ' ').trim(), set = name.match(/\[Set of (\d+)\]/i);
-  if (set && /\bbooster pack\b/i.test(name)) return +set[1];
-  if (/\b(sleeved )?booster pack$/i.test(n)) return 1;
-  if (set || (/\b\d+-Pack\b/i.test(n) && !/\bPack Blister\b/i.test(n))) return null;
-  const text = String(ext(p, 'CardText') || '').replace(/<[^>]+>/g, '\n').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&');
-  const got = new Set([...text.matchAll(PACKS)].map(x => NUMW[x[1].toLowerCase()] || +x[1]).filter(k => k >= 1 && k <= 36));
-  return got.size === 1 ? [...got][0] : null;
-}
 // a set's file, a row a line, so a week's new prices are a change to the lines that changed and not to the whole file
 const setFile = d => JSON.stringify(d).replace(/\],\[/g, '],\n[').replace(/\],"s":\[\[/, '],\n"s":[[');
 // a set's sealed prices over time: the days, then a product a line, each its market price on those days (null: none)
@@ -144,7 +132,7 @@ for (const [cat, lang] of Object.entries(LANGS)) {
     if (!list.length) return;
     list.sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }) || a[2] - b[2]);
     cards += list.length;
-    const sealed = products.filter(sealedKind).map(p => [String(p.name || '').replace(/\s+/g, ' ').trim(), p.productId, packsOf(p), by.get(p.productId) || {}])
+    const sealed = products.filter(sealedKind).map(p => [String(p.name || '').replace(/\s+/g, ' ').trim(), p.productId, packsOf(p.name, ext(p, 'CardText')), by.get(p.productId) || {}])
       .filter(r => r[0] && Object.keys(r[3]).length).sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }) || a[1] - b[1]);
     // a release date is stamped at midnight; a set stamped with the time of the last copy has none
     const date = /T00:00:00/.test(g.publishedOn || '') ? String(g.publishedOn).slice(0, 10) : '';

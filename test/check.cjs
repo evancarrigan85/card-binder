@@ -82,6 +82,17 @@ const srv = http.createServer((q, r) => {
       says(/Phantasmal Flames Elite Trainer Box \(product 654136\) has changed/) && says(/sealed\.json lists \d+ sealed products, the sets \d+/) && says(/prices over time lost days: set 24448/)
       && r.stats.sealed > 1500 && r.stats.days > 60);
     fs.rmSync(bad, { recursive: true, force: true });
+    // how many booster packs are inside, read from a product's name and TCGplayer's own words for it (shortened here)
+    const { packsOf } = await import(path.join(root, 'tools', 'packs.mjs'));
+    const UPC = '<br>• 6 damage-counter dice<br>• 2 plastic condition markers<br>• 16 booster packs from Pokémon TCG: Scarlet &amp; Violet—151<br>• A code card';
+    const DAY = 'you also get 30 total booster packs featuring the Pokémon TCG: <em>30th Celebration</em> expansion!<br>• 1 deck box<br>• 29 Pokemon TCG: <em>30th Celebration</em> booster packs<br>• 1 Pokémon TCG: <em>30th Celebration</em> Classic Collection booster pack';
+    const P = [['151 Ultra-Premium Collection', UPC, 16], ['Sword & Shield Ultra-Premium Collection: Charizard', '<br>• 1 acrylic VSTAR marker<br><br>• 16 Pokémon TCG booster packs from the Sword &amp; Shield Series', 16],
+      ["Sam's Club 151 (4 Mini Tins + 4 Promo Cards Bundle)", 'In each Mini Tin, you\'ll find: 2 Pokémon TCG: Scarlet &amp; Violet-151 booster packs', null], ['30th Celebration 2-Pack Blister', '<br>• 1 plastic coin<br>• 2 Pokemon TCG: <em>30th Celebration</em> booster packs', 2],
+      ['30th Celebration Ultra-Premium Collection [Day]', DAY, 30], ['Unova Poster Collection', '<br>• 2 Pokémon TCG: Scarlet &amp; Violet—Black Bolt booster packs<br>• 2 Pokémon TCG: Scarlet &amp; Violet—White Flare booster packs', 4],
+      ['Blaziken ex & Volcanion ex Premium Collection', 'discover even more Pokémon inside six booster packs just waiting to be opened.<br>• 10 Pokémon TCG booster packs<br>', null],
+      ['Lost Origin Build & Battle Stadium', 'Each Build &amp; Battle Box holds four booster packs and a 40-card deck.<br>• 4 additional Pokémon TCG: Sword &amp; Shield—Lost Origin booster packs, so you get 12 in all', null], ['Phantasmal Flames Booster Pack', '', 1], ['Paldea Evolved 3 Pack Blister [Set of 2]', '', null]];
+    const pk = P.map(([n, d, want]) => [n, packsOf(n, d), want]), off = pk.filter(x => x[1] !== x[2]);
+    ok(`the packs inside a product are read from the line that lists them, never across a bullet; parts are added up; several things sold as one, and words that disagree, give none${off.length ? ': ' + off.map(x => `${x[0]} ${x[1]} (not ${x[2]})`).join('; ') : ''}`, !off.length);
   }
   const base = process.env.SITE ? process.env.SITE.replace(/\/?$/, '/') : `http://localhost:${srv.address().port}/`;
   const browser = await chromium.launch();
@@ -689,6 +700,9 @@ const srv = http.createServer((q, r) => {
       if (label === 'desktop') ok(`${label}: the shop’s name box is no wider than a name needs`, await sp.$eval('label:has(#shWhere)', l => l.getBoundingClientRect().width) <= 320);
       ok(`${label}: a shop’s price of half the going rate is a good price, the going rate is about it, and twice it is more (${good} / ${even} / ${high})`,
         good === 'A good price' && even === 'About the going rate' && high === 'More than its going rate' && /a pack/.test(await sp.textContent('.shv')) && await sp.locator('svg[data-line] line').count() === 1);
+      const far = await verdict((m * 0.3).toFixed(2)), farSay = await say();
+      ok(`${label}: a price far below the going rate isn’t cheered as a good price: it says to check it’s sealed and real, and the price typed (${far}: ${farSay})`,
+        far === 'Far below what it sells for' && /check it’s sealed and real, and that you typed the price right/.test(farSay) && !/good price|a pack/i.test(farSay));
       await verdict((m * 0.5).toFixed(2)); await sp.fill('#shWhere', 'the corner shop'); await sp.click('#shSave');
       await sp.click('#shBack');
       ok(`${label}: and “◀ In the shops” goes back to them`, (await sp.evaluate(() => location.hash)) === '#shop' && await shows(sp, '.vnav a[href="#shop"][aria-current="page"]', `${label}-back`));
@@ -734,6 +748,27 @@ const srv = http.createServer((q, r) => {
       await sp.click('.shops a.srow[href="#shop-654137"]');
       ok(`${label}: and each opens its own page`, (await sp.evaluate(() => location.hash)) === '#shop-654137' && await shows(sp, '#shPrice', `${label}-box`) && /36 booster packs inside/.test(await sp.textContent('main')));
       if (label === 'phone') { await sp.goBack(); await shows(sp, '.shops .srow', `${label}-shops2`); ok(`${label}: a set’s page with them still fits the screen (${await wide()}px)`, await wide() <= 1); }
+      // a count of packs that can’t be believed isn’t shown, nor a price a pack from it: TCGplayer’s words were once read
+      // “2 plastic condition markers • 16 booster packs” as 2, and a bundle of 4 Mini Tins as one tin’s 2
+      await sp.goto(base + '#shop-662302'); await shows(sp, '#shPrice', `${label}-tins`);
+      const tins = (await sp.textContent('main')).replace(/\s+/g, ' ');
+      ok(`${label}: a count of packs below what the name says (4 Mini Tins), below what an Ultra-Premium Collection or a Build & Battle Stadium holds, or one pack in a tin, isn’t shown, nor a price a pack`,
+        !/\b[1-3] booster packs? inside/.test(tins) && !/A pack inside costs/.test(tins) && await sp.evaluate(() => packsIn('151 Ultra-Premium Collection', 2) === null
+          && packsIn("Sam's Club 151 (4 Mini Tins + 4 Promo Cards Bundle)", 2) === null && packsIn('30th Celebration 2-Pack Blister', 1) === null && packsIn('V Powers Tin [Pikachu V]', 1) === null
+          && packsIn('Lost Origin Build & Battle Stadium', 4) === null && packsIn('Phantasmal Flames Elite Trainer Box', 9) === 9 && packsIn('Base Set 2 Booster Pack', 1) === 1 && packsIn('Stellar Crown Premium Checklane Blister [Roaring Moon]', 1) === 1));
+      // a collection TCGplayer files with a set it isn’t from (the Charizard Ultra-Premium Collection, with Lost Origin)
+      await sp.goto(base + '#shop-282401'); await shows(sp, '#shPrice', `${label}-upc`);
+      const upc = (await sp.textContent('main')).replace(/\s+/g, ' ');
+      ok(`${label}: a collection filed with a set it isn’t from doesn’t take the set’s day, and its first saved price goes by its month (${(upc.match(/In \w+ 20\d\d it was [A-Z]{2}\$[\d.,]*\d/) || [''])[0]})`,
+        /TCGplayer lists it with Lost Origin/.test(upc) && !/came out/.test(upc) && /In February 2024 it was [A-Z]{2}\$[\d.,]+/.test(upc));
+      // names as the page shows them
+      await sp.goto(base + '#shop'); await shows(sp, '#shQ', `${label}-names`); await sp.fill('#shQ', 'pokemon center etb');
+      const pcs = await sp.$$eval('.slist .srow b', l => l.map(b => b.textContent));
+      ok(`${label}: product names are shown tidily, “Pokémon” with its é and the page’s own apostrophe (${pcs.slice(0, 2).join(' / ')})`, pcs.some(t => /Pokémon Center Elite Trainer Box/.test(t)) && pcs.every(t => !/Pokemon|'/.test(t)));
+      await sp.goto(base + '#sets'); await sp.waitForSelector('#anySet option[value="swsh11"]', { state: 'attached', timeout: 60000 }).catch(() => {});
+      const picks = await sp.$$eval('#anySet option', l => l.map(o => o.textContent));
+      ok(`${label}: the sets to choose from don’t say a year twice, and a Trainer Kit has its capitals (${picks.filter(t => /McDonald’s Collection 202|Trainer Kit/.test(t)).slice(0, 2).join(' / ')})`,
+        picks.length > 100 && picks.includes('McDonald’s Collection 2024') && !picks.some(t => /\b(\d{4})\b.*\(\1\)/.test(t) || /trainer Kit/.test(t)));
       ok(`${label}: no script errors in the shops ${serrs.join(' | ')}`, serrs.length === 0);
       await sctx.close();
     }
