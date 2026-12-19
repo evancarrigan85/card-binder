@@ -47,7 +47,7 @@ main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 8
 select,input[type=search],input[type=number],input[type=text],input[type=password]{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--page);padding:8px 12px;font-size:16px}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;color:var(--mute)}
 .panel{background:var(--page);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2.4vw,24px)}
-.bkdue{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px;background:light-dark(#fff7d6,#3a3112);border-color:light-dark(#f0d27a,#7a6520)}
+.bkdue{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px;background:light-dark(#fff7d6,#3a3112);border-color:light-dark(#f0d27a,#7a6520)}.bkdue p{flex:1 1 280px;max-width:62ch}
 .muted{color:var(--mute)}.small{font-size:14px}
 /* binder */
 .binder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--cover);padding:14px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
@@ -1057,7 +1057,7 @@ V.binder = () => {
   const types = [...new Set(all.map(o => kind(o.c)))].sort();
   const sets = [...new Map(all.map(o => [o.c.set.id, o.c.set])).values()].sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
   const qty = all.reduce((s, o) => s + o.q, 0), bkn = sinceBackup();
-  const due = backupDue() ? `<div class="panel bkdue"><p class="small" style="margin:0">${db.bk ? `<b>${bkn} cards since your last backup.</b>` : '<b>No backup yet.</b>'} Your binder is saved only in this browser, so save a backup file now and then.</p><button class="btn" id="export">⬇ Save a backup</button></div>` : '';
+  const due = backupDue() ? `<div class="panel bkdue"><p style="margin:0">${db.bk ? `<b>${bkn} cards since your last backup.</b>` : '<b>No backup yet.</b>'} Your binder is saved only in this browser, so save a backup file now and then.</p><button class="btn" id="export">⬇ Save a backup</button></div>` : '';
   return `${due}<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${moneyAbout(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
   <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'set') ? ' (on)' : ''}</summary><div class="tools">
     <label class="f">Order<select id="bSort">${ORDERS.map(([k, n]) => `<option value="${k}" ${bf.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
