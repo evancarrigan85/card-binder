@@ -276,7 +276,7 @@ const srv = http.createServer((q, r) => {
     await page.click('[data-card="cel25-25"]'); await page.waitForSelector('.sheet >> text=/in Celebrations, out of/', { timeout: 60000 }).catch(() => {});
     const mew = (await page.textContent('.sheet')).replace(/\s+/g, ' ');
     ok(`${label}: Celebrations Mew 25/25 isn’t said to be numbered past the total, and is the only Secret Rare in its set (${(mew.match(/Chase card: .{0,150}/) || [''])[0]} ${(mew.match(/This is .{0,80}/) || [''])[0]})`,
-      /Secret rares are usually numbered past the set’s total, like 115\/102, but this one’s number isn’t\./.test(mew) && !/its number is bigger/.test(mew)
+      /Secret rares are usually numbered past the set’s total, like 199\/165 in 151, but this one’s number isn’t\./.test(mew) && !/115\/102/.test(mew) && !/its number is bigger/.test(mew)
       && /This is the only Secret Rare card in Celebrations, out of 25 cards in the set\./.test(mew) && !/one of 1 /.test(mew) && /Number ?25\/25 ?Artist/.test(mew));
     await closeCard(page);
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
@@ -326,6 +326,10 @@ const srv = http.createServer((q, r) => {
       && !/Most of the cards in a pack|card library/.test(gt) && /Mega Pokémon ex cards .*such as Mega Gengar ex in Ascended Heroes/.test(gt) && /30th Celebration \(2026\): Mewtwo ex and Mew ex/.test(gt));
     // Base Set had no secret rares, so “115/102” was no card; the examples are real numbers past a set's printed total
     ok(`${label}: secret rares are shown by real card numbers past the set’s printed total`, !/115\/102/.test(gt) && /like 199\/165 in 151/.test(gt) && /like 215\/203 in Evolving Skies/.test(gt));
+    // a symbol named with its ink is drawn in it on a bit of card, so “Black circle ●” is black on a dark page too
+    const inks = await page.evaluate(() => [...document.querySelectorAll('table.stack .pc')].map(e => e.closest('td').textContent.split(' ').slice(0, 2).join(' ') + '=' + getComputedStyle(e).color));
+    ok(`${label}: the rarity table draws each symbol in the ink its words name (${inks.slice(0, 3).join(', ')}, …)`, inks.length >= 8
+      && inks.some(x => x === 'Black circle=rgb(29, 35, 39)') && inks.some(x => /^Two gold=rgb\(166, 124, 0\)/.test(x)) && inks.every(x => !/rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)/.test(x)));
     ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
       ? lad.rungs.every(r => r.top === lad.rungs[0].top) : lad.rungs[0].top === lad.rungs[1].top && lad.rungs[2].top > lad.rungs[0].top && Math.abs(lad.rungs[6].w - lad.row) <= 1);
     ok(`${label}: each level says how many of her cards are at it (${lad.rungs.map(r => `${r.name} ${r.mine}`).join(', ')})`,

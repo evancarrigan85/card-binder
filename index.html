@@ -162,6 +162,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14p
 /* a piece of card, so the symbol is in its own ink in light and dark mode */
 .pr{display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:40px;padding:0 8px;border-radius:6px;background:#fbf9f4;border:1px solid #d8d2c2;color:#1d2327;font:600 24px/1 Fredoka,sans-serif;letter-spacing:1px}
 .pr svg{display:block}
+.pc{display:inline-block;padding:0 3px;border-radius:3px;background:#fbf9f4;border:1px solid #d8d2c2;line-height:1.25;font-weight:700}
 .ladder .rung .mine{margin-top:auto;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800}
 .panel.pack p{max-width:68ch} /* lines a comfortable length on a wide screen */
 @media(max-width:560px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.ladder .rung:last-child:nth-child(odd){grid-column:1/-1}} /* a phone: two by two, the last one across */
@@ -912,6 +913,9 @@ const TIERS = {
 // symbol, its ink, and its rarity where that isn't the level's own name; `old`: how older sets show it. The inks are drawn
 // on a piece of card, so black stays black in dark mode; silver and gold read at 3:1 on it, as large symbols should.
 const INKS = { black: '#1d2327', silver: '#80898f', gold: '#a67c00' };
+// a symbol the words name with its ink ("Black circle ●", "two gold stars ★★") is drawn in that ink on a bit of card, so a
+// black circle is black on a dark page too
+const inked = t => esc(t).replace(/(\b(?:black|silver|gold) (?:circle|diamond|stars?) )([●◆★]+)/gi, (m, w, g) => `${w}<span class="pc" style="color:${INKS[w.split(' ')[0].toLowerCase()]}">${g}</span>`);
 // every rarity the card library uses: [tier, what it looks like / where it comes from]
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
@@ -1010,7 +1014,7 @@ function jaWhat(c, t) {
 // gold Mew, 25/25, one).
 const rarWhat = (c, t) => c.x && c.rarity === 'Promo' && (c.g || {}).symbol !== 'promo' ? t.what
   : tpLang(c) === 'ja' ? jaWhat(c, t)
-  : /^(Secret Rare|Rare Secret)$/.test(c.rarity) && /^\d+$/.test(c.no) && c.set.pt && !secret(c) ? 'One of the rarest cards in its set. Secret rares are usually numbered past the set’s total, like 115/102, but this one’s number isn’t.'
+  : /^(Secret Rare|Rare Secret)$/.test(c.rarity) && /^\d+$/.test(c.no) && c.set.pt && !secret(c) ? 'One of the rarest cards in its set. Secret rares are usually numbered past the set’s total, like 199/165 in 151, but this one’s number isn’t.'
   : (RAR_SET[c.set.id] || {})[c.rarity] || (RAR[c.rarity] || [0, t.what])[1];
 // a card's rarity in words: a card added as printed whose rarity nobody has said yet is "not known yet"
 const rarText = c => c.rarity === XR ? 'Rarity not known yet' : c.rarity || 'Rarity not listed';
@@ -2496,7 +2500,7 @@ V.rarity = () => {
   <h3 style="margin-top:26px">Every rarity, explained</h3>
   <p class="muted small">Each card era (Base Set, EX, Diamond &amp; Pearl, Sun &amp; Moon, Sword &amp; Shield, Scarlet &amp; Violet, Mega Evolution…) invented its own special cards, so there are a lot of names. “Mine” counts your cards.</p>
   <table class="stack"><thead><tr><th>Rarity</th><th>Level</th><th>What it is</th><th>Mine</th></tr></thead><tbody>
-  ${rows.map(([r, [k, txt]]) => `<tr><td data-l="Rarity"><b>${esc(r)}</b></td><td data-l="Level"><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td data-l="What it is">${esc(txt)}</td><td data-l="Mine">${mine[r] || ''}</td></tr>`).join('')}
+  ${rows.map(([r, [k, txt]]) => `<tr><td data-l="Rarity"><b>${esc(r)}</b></td><td data-l="Level"><span class="chip" style="color:${ink(TIERS[k].c)}"><span class="tier">${TIERS[k].sym}</span> ${TIERS[k].name}</span></td><td data-l="What it is">${inked(txt)}</td><td data-l="Mine">${mine[r] || ''}</td></tr>`).join('')}
   </tbody></table>`;
 };
 // the PROMO star: black, with PROMO across it, printed where the set symbol would be
@@ -2685,7 +2689,7 @@ function drawModal(c) {
     <div>
       <h2 id="mTitle">${esc(cardName(c))}</h2>
       <p style="margin:8px 0">${tierChip(c)} ${secret(c) ? '<span class="chip">Secret rare</span>' : ''} ${c.types.map(ty => `<span class="chip" style="color:${ink(TYPEC[ty])}">${esc(ty)}</span>`).join(' ')}</p>
-      <p class="small muted" style="margin:0"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(t.name)}: ${esc(rarWhat(c, t))}</p>
+      <p class="small muted" style="margin:0"><span class="tier" style="color:${ink(t.c)}">${t.sym}</span> ${esc(t.name)}: ${inked(rarWhat(c, t))}</p>
       ${vs.length > 1 ? `<p class="small" style="margin:12px 0 6px"><b>Which version is yours?</b> ${verHint(c, vs)}</p><div class="seg" role="group" aria-label="Version">${vs.map(k => `<button data-ver="${esc(k)}" aria-pressed="${k === v}">${esc(vName(c, k))}</button>`).join('')}</div>` : ''}
       <div style="margin-top:14px"><span class="muted small">What it sells for${v && (vs.length > 1 || edOf(c)) ? ' · ' + esc(vName(c, v)) : ''}</span><div class="price">${pr ? money(pr.usd, pr.est) : 'No price yet'}</div>
         ${lo != null ? `<p class="small" style="margin:2px 0 0">Cheapest for sale now: ${wholeMoney(lo)} (often one in worse condition).</p>` : ''}
