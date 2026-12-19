@@ -48,6 +48,17 @@ const srv = http.createServer((q, r) => {
     ok(`every rarity the card library uses has its place in the guide (${all.length - POCKET.length})${missing.length ? ': missing ' + missing.join(', ') : ''}`, all.length > 30 && !missing.length);
     const ja = await (await fetch('https://api.tcgdex.net/v2/ja/rarities')).json(), jmiss = ja.filter(r => !RAR[RFIX[r] ?? r]);
     ok(`and every rarity the Japanese card library uses (${ja.length})${jmiss.length ? ': missing ' + jmiss.join(', ') : ''}`, ja.length > 20 && !jmiss.length);
+    // the card view's number as the card prints it, and how it tells versions apart, for cards the browser checks don't open
+    const cv = new Function([/const esc = .*\n/, /const numKey = .*\n/, /const isJa = .*\n/, /const ED_SET = .*\n/, /const edOf = .*\n/, /function numberHTML\(c\) \{[\s\S]*?\n\}\n/, /function verHint\(c, vs\) \{[\s\S]*?\n\}\n/]
+      .map(re => s.match(re)[0]).join('') + 'return { numberHTML, verHint };')();
+    const cvS = (id, pt, t, name) => ({ id, pt, t, name: name || id }), cvN = (no, set, x) => cv.numberHTML(Object.assign({ id: set.id + '-' + no, no, set, rarity: 'Rare' }, x || {})).replace(/<[^>]+>/g, '');
+    const nos = [cvN('4', cvS('base1', 102, 102)), cvN('084', cvS('ja-M2', 80, 116)), cvN('TG05', cvS('swsh11tg', 30, 30)), cvN('SV1', cvS('sma', 94, 94)), cvN('RC7', cvS('g1', 83, 117)), cvN('232', cvS('sv04.5', 91, 245)),
+      cvN('SWSH001', cvS('swshp', 307, 307), { rarity: 'Promo' }), cvN('1', cvS('basep', 53, 53, 'Wizards Black Star Promos'), { rarity: 'Common' }), cvN('13', cvS('x-m26-15', 15, 15), { x: true, g: { number: '013/015' } })];
+    ok(`card numbers are written as cards print them (${nos.join(' ')})`, nos.join(' ') === '4/102 084/080 TG05/TG30 SV1/SV94 RC7 232/091 SWSH001 1 013/015');
+    const hint = (sup, set, vs) => cv.verHint({ id: set + '-1', sup, set: { id: set } }, vs);
+    const hs = [hint('Pokémon', 'base2', ['unlimitedHolofoil', '1stEditionHolofoil']), hint('Energy', 'base1', ['normal', 'shadowless', '1stEdition']), hint('Pokémon', 'sv01', ['normal', 'reverseHolofoil'])];
+    ok(`“Which version is yours?” tells apart the versions offered (${hs.join(' / ')})`, hs[0] === 'A 1st Edition card has a small black “1st Edition” stamp just below the artwork, on the left; the other one doesn’t.'
+      && hs[1] === 'A 1st Edition card has a small black “1st Edition” stamp; Shadowless and Unlimited ones don’t.' && hs[2] === 'A reverse holo has the shine everywhere except the picture.');
     // what the checks and the page are built on: the Playwright package.json names, and the photo reader's library as vouched for
     const pw = require('playwright/package.json').version, pin = require(path.join(root, 'package.json')).devDependencies.playwright;
     ok(`the checks run on the Playwright that package.json names (${pw}, named ${pin})`, pw === pin);

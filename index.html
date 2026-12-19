@@ -2642,8 +2642,10 @@ function numberHTML(c) {
 // how to tell apart the versions a card is offered in, by what is printed on it
 function verHint(c, vs) {
   const has = re => vs.some(k => re.test(k)), l = [];
-  if (has(/^1stEdition/)) l.push('A 1st Edition card has a small black “1st Edition” stamp just below the artwork, on the left'
-    + (has(/^shadowless/) ? '. A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame. An Unlimited one has no stamp, but has the shadow.'
+  // (an Energy card has no framed artwork, so only the stamp is told)
+  const art = c.sup !== 'Energy';
+  if (has(/^1stEdition/)) l.push('A 1st Edition card has a small black “1st Edition” stamp' + (art ? ' just below the artwork, on the left' : '')
+    + (has(/^shadowless/) ? (art ? '. A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame. An Unlimited one has no stamp, but has the shadow.' : '; Shadowless and Unlimited ones don’t.')
       : vs.filter(k => !/^1stEdition/.test(k)).length === 1 ? '; the other one doesn’t.' : '; the others don’t.'));
   if (vs.includes('reverseHolofoil')) l.push('A reverse holo has the shine everywhere except the picture.');
   if (vs.includes('normal') && vs.includes('holofoil') && !edOf(c)) l.push('A holo has a shiny picture; a normal one doesn’t.');
