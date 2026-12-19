@@ -1879,9 +1879,9 @@ V.value = () => {
   // rare is not the same as valuable, shown with her own cards: her most valuable card that sells for well over a rarer
   // card of hers (twice as much and a dollar more, so a few cents' wobble is no proof), and the rarest of those, then the
   // cheapest. Two cards of one set make the fairest pair (their symbols were printed for each other), then two of one
-  // series of sets, then any two, each named with its set and year so an old card's age shows. Promos and cards whose
-  // rarity isn't known aren't on the ladder of rarities, so they are left out. With no such pair in her binder, the line
-  // is left out.
+  // series of sets, then any two, each named with its set and year so an old card's age shows (her oldest card is then not
+  // named again below, when it is one of the two). Promos and cards whose rarity isn't known aren't on the ladder of
+  // rarities, so they are left out. With no such pair in her binder, the line is left out.
   const ladder = all.map(o => ({ o, t: tierOf(o.c.rarity), p: priceOf(o.c, o.v) })).filter(x => x.t >= 1 && x.p);
   const kin = [(a, b) => a.o.c.set.id === b.o.c.set.id, (a, b) => !!a.o.c.set.series && a.o.c.set.series === b.o.c.set.series, () => true];
   let lo = null, hi = null;
@@ -1916,7 +1916,7 @@ V.value = () => {
     <div class="panel"><h3>Rare is not the same as valuable</h3>
       ${lo ? `<p class="small" id="rareVal">${rareVal}</p>` : ''}
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
-      ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
+      ${oldest && !(lo && [lo.o, hi.o].includes(oldest)) ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
     <div class="panel"><h3>Value by rarity</h3>${bars(byTier, (v, r) => `${cash(v, r)}<br><span class="small muted">${r.n} card${r.n === 1 ? '' : 's'}</span>`)}</div>
     <div class="panel"><h3>Cards by type</h3>${bars(byType.map(r => Object.assign({}, r, { v: r.n })), (v) => v)}</div>
@@ -2353,7 +2353,7 @@ V.rarity = () => {
     return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
       <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
       <p class="small muted">${t.what}</p>${t.old ? `<p class="small muted">${t.old}</p>` : ''}${count(k)}</div>`; }).join('')}</div>
-  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two “reverse holo” cards (foil everywhere but the picture), and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two “reverse holo” cards, and one card that is a rare or better. A reverse holo has foil everywhere but the picture. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
   <p class="small">Rarer cards are harder to pull, but rare doesn’t always mean valuable: the <a href="#value">Value</a> page shows what yours sell for.</p>
   <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
   <h3 style="margin-top:26px">Every rarity, explained</h3>

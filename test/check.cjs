@@ -258,7 +258,7 @@ const srv = http.createServer((q, r) => {
     // a foil picture is “holo”; “Shiny” is kept for Shiny Pokémon (other colours than normal), so a holo isn't taken for one
     const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
     ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
-      /holo \(foil\)/.test(gt) && /“reverse holo” cards \(foil everywhere but the picture\)/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
+      /holo \(foil\)/.test(gt) && /A reverse holo has foil everywhere but the picture/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
     // a modern pack has about four commons, not most of its ten; a rarity is explained by its cards, in words a stranger knows
     ok(`${label}: the rarity guide says what is true of a pack, and explains each rarity without “the card library”`, /The most common cards: several in every pack/.test(gt)
       && !/Most of the cards in a pack|card library/.test(gt) && /Mega Pokémon ex cards .*such as Mega Gengar ex in Ascended Heroes/.test(gt) && /30th Celebration \(2026\): Mewtwo ex and Mew ex/.test(gt));
@@ -635,7 +635,8 @@ const srv = http.createServer((q, r) => {
       const rv2 = await rvOf(VB2), rv3 = await rvOf(Object.assign({}, VB2, { cards: { 'base1-4': VB2.cards['base1-4'], 'sv02-279': VB2.cards['sv02-279'] } }));
       ok(`${label}: rare isn’t valuable is shown with two cards of one set first, and a 1999 holo isn’t called “only a Rare” (${rv2} / ${rv3})`,
         rv2 === 'Your Pikachu from 151 (2024) is only a Common, but it sells for US$5.00. Your Mew ex from the same set is a rarer kind of card (a Double Rare) and sells for just US$0.90.'
-        && rv3 === 'Your Charizard from Base Set (1999) is a Rare Holo and sells for US$300.00. Your Basic Water Energy from Paldea Evolved (2024) is a rarer kind of card (a Hyper Rare), but sells for just US$7.00.');
+        && rv3 === 'Your Charizard from Base Set (1999) is a Rare Holo and sells for US$300.00. Your Basic Water Energy from Paldea Evolved (2024) is a rarer kind of card (a Hyper Rare), but sells for just US$7.00.'
+        && !/Your oldest card/.test(await tp.textContent('.panel:has(#rareVal)')) /* the Charizard's year is said once */);
       ok(`${label}: no script errors in a trade ${terrs.join(' | ')}`, terrs.length === 0);
       await tctx.close();
     }
