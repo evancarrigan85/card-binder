@@ -85,7 +85,15 @@ const srv = http.createServer((q, r) => {
     const sip = path.join(bad, 'sealed.json'), si = JSON.parse(fs.readFileSync(sip, 'utf8')); si.rows.pop(); fs.writeFileSync(sip, JSON.stringify(si));                           // a product left out of the index
     const hp0 = path.join(bad, 'h', '24448.json'), h0 = JSON.parse(fs.readFileSync(hp0, 'utf8')); h0.d.shift(); for (const k in h0.p) h0.p[k].shift();                  // its first day of prices lost
     fs.writeFileSync(hp0, '{"id":24448,"d":' + JSON.stringify(h0.d) + ',"p":{\n' + Object.entries(h0.p).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}}\n');
+    // and a pack TCGplayer stopped listing (Hidden Legends', 2025): it goes with its prices, and the days only it had go too
+    const hlp = path.join(bad, '1416.json'), hl = JSON.parse(fs.readFileSync(hlp, 'utf8')); hl.s = hl.s.filter(x => x[1] !== 98595);
+    fs.writeFileSync(hlp, JSON.stringify(hl).replace(/\],\[/g, '],\n[').replace(/\],"s":\[\[/, '],\n"s":[['));
+    const si2 = JSON.parse(fs.readFileSync(sip, 'utf8')); si2.rows = si2.rows.filter(x => x[1] !== 98595); fs.writeFileSync(sip, JSON.stringify(si2));
+    const hhp = path.join(bad, 'h', '1416.json'), hh = JSON.parse(fs.readFileSync(hhp, 'utf8')); delete hh.p['98595']; hh.d = hh.d.slice(-1); for (const k in hh.p) hh.p[k] = hh.p[k].slice(-1);
+    fs.writeFileSync(hhp, '{"id":1416,"d":' + JSON.stringify(hh.d) + ',"p":{\n' + Object.entries(hh.p).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n') + '}}\n');
     const b = await checkCopy(bad, { against: tp }), says = re => b.problems.some(x => re.test(x));
+    ok(`and a pack TCGplayer no longer lists is said, not refused: its days of prices go with it (${b.notes.find(x => /no longer lists/.test(x)) || 'no note'})`,
+      !says(/lost days:.*set 1416/) && b.notes.some(x => /TCGplayer no longer lists went with .*product 98595 in set 1416/.test(x)));
     ok(`and a copy with something wrong is refused: a set gone, a card the page needs changed, a product twice, a price that isn’t one, a type it doesn’t know, a row short, a file on one line`,
       says(/gone: McDonald's Promos 2026/) && says(/Dewgong 084\/080, product 655863/) && says(/is in set 604 and set 604/) && says(/isn't a sum of money/)
       && says(/type the page doesn't know: "Shadow"/) && says(/set 24163: a card isn't in the right shape/) && says(/set 604 \(Base Set\): its file isn't one card a line/));

@@ -135,16 +135,20 @@ export async function checkCopy(dir, { against = null, allowDrops = false, now =
       for (const s of old.sets) { const t = now.get(s[0]); if (!t) gone.push(`${s[3]} (${s[0]}, ${s[5]} cards)`); else if (s[5] - t[5] > 2 && t[5] < s[5] * 0.9) shrunk.push(`${s[3]} (${s[0]}): ${s[5]} → ${t[5]} cards`); }
       const lost = [...gone.map(x => 'gone: ' + x), ...shrunk.map(x => 'fewer cards: ' + x)];
       if (lost.length) (allowDrops ? notes : problems).push(`against the older copy, ${lost.length} set${lost.length === 1 ? '' : 's'} lost cards${allowDrops ? ' (allowed)' : ' (look, then run again with --allow-drops if TCGplayer really took them down)'}:\n    ` + lost.slice(0, 20).join('\n    '));
-      // prices over time only grow: every day an older copy had is still there (but one under a week before the newest,
-      // which the newest replaces)
-      const lostDays = [];
+      // prices over time only grow: every day an older copy had a price for a product still listed is still there (but one
+      // under a week before the newest, which the newest replaces). A product TCGplayer stops listing goes with its prices
+      // (tools/tcgplayer.mjs), so a day only it had a price on goes too; that is said, not refused.
+      const lostDays = [], dropped = [];
       for (const [sid] of sealedOf) {
         let a, b; try { a = JSON.parse(await readFile(join(against, 'h', `${sid}.json`), 'utf8')); b = JSON.parse(await readFile(join(dir, 'h', `${sid}.json`), 'utf8')); } catch (e) { continue; }
-        const nd = new Set(b.d || []), last = (b.d || [])[b.d.length - 1];
-        const gone = (a.d || []).filter((x, i, l) => !nd.has(x) && !(i === l.length - 1 && last && (new Date(last) - new Date(x)) / 864e5 < 6));
+        const nd = new Set(b.d || []), last = (b.d || [])[b.d.length - 1], ap = a.p || {}, still = Object.keys(ap).filter(k => b.p && k in b.p);
+        for (const k of Object.keys(ap)) if (!(b.p && k in b.p) && (ap[k] || []).some(x => x != null)) dropped.push(`product ${k} in set ${sid}`);
+        const gone = (a.d || []).filter((x, i, l) => !nd.has(x) && !(i === l.length - 1 && last && (new Date(last) - new Date(x)) / 864e5 < 6)
+          && still.some(k => (ap[k] || [])[i] != null));
         if (gone.length) lostDays.push(`set ${sid}: ${gone.length} day${gone.length === 1 ? '' : 's'} (${gone.slice(0, 3).join(', ')})`);
       }
       if (lostDays.length) problems.push(`against the older copy, prices over time lost days: ${lostDays.slice(0, 5).join('; ')}`);
+      if (dropped.length) notes.push(`${dropped.length} sealed product${dropped.length === 1 ? '' : 's'} TCGplayer no longer lists went with ${dropped.length === 1 ? 'its' : 'their'} prices over time: ${dropped.slice(0, 5).join('; ')}`);
       const added = idx.sets.filter(s => !old.sets.some(o => o[0] === s[0]));
       if (added.length) notes.push(`${added.length} new set${added.length === 1 ? '' : 's'}: ` + added.slice(0, 10).map(s => s[3]).join('; '));
     }
