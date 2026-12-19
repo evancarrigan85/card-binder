@@ -192,15 +192,16 @@ const srv = http.createServer((q, r) => {
     // her cards come first, on the screen as the set opens; what the set is comes after them, one tap away and back
     const sl = await page.evaluate(() => { const g = document.querySelector('.grid'), t = g.querySelector('.tile').getBoundingClientRect(), a = document.querySelector('#setMore .about');
       return { top: Math.round(t.top), vh: innerHeight, after: !!a && !!(g.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+    await page.click('details.rarb summary');
+    await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
+    ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
+    // (once its prices are in, and the page is still)
     const landed = id => page.waitForFunction(id => { const r = document.getElementById(id).getBoundingClientRect(), end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
       return (r.top >= 0 && r.top < innerHeight / 2 || end && r.top < innerHeight) && document.activeElement.id === id; }, id, { timeout: 15000 }).then(() => true, () => false);
     await page.click('[data-jump="setMore"]'); const down = await landed('setMore');
     await page.click('[data-jump="setCards"]'); const up = await landed('setCards');
     ok(`${label}: a set’s cards are on its first screen, before what the set is, and “More about this set” goes down to it and back (${JSON.stringify(sl)}, ${down}, ${up})`,
       sl.top + 40 <= sl.vh && sl.after && down && up);
-    await page.click('details.rarb summary');
-    await page.waitForFunction(() => !/adding up prices/.test(document.querySelector('#main').textContent), null, { timeout: 180000 });
-    ok(`${label}: the set's prices come in, and the cost to finish adds up`, /US\$[\d,]+\.\d\d/.test(await page.textContent('.kpi:nth-child(3) b')) && parseFloat((await page.textContent('.kpi:nth-child(3) b')).replace(/[^\d.]/g, '')) > 100);
     const ab = await page.textContent('.about');
     ok(`${label}: the set page says what the set is`, /It came out about \d+ years ago, (one of \d+ sets in|part of) the Base series/.test(ab) && !/the letters/.test(ab) && !/9 January 1999/.test(ab));
     ok(`${label}: and its most valuable cards right now`, await page.locator('.about .mv button').count() === 3 && /TCGplayer market price/.test(ab));

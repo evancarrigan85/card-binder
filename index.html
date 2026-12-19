@@ -2729,6 +2729,7 @@ function render(bg) {
   const keep = document.activeElement && document.activeElement.id;
   $('#main').innerHTML = (db.sample ? `<div class="samplebar" role="note"><p><b>This is a sample binder</b>, to look around. None of these cards are yours.</p><button class="btn dark" id="unsample">Start my own binder</button></div>` : '') + V[view](arg);
   if (keep && $('#' + keep) && /^(bQ|sQ|tQ|tSQ|shQ|shPrice|shWhere)$/.test(keep)) { const el = $('#' + keep); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  if (keep && $('#' + keep) && /^(setMore|setCards)$/.test(keep)) $('#' + keep).focus({ preventScroll: true }); // where a set page's jump landed, as its prices come in
   if (view === 'value') drawHist();
   drawLines(); watchVerdict();
   if (modalId && !bg) { const c = (own(modalId) && own(modalId).c) || found.get(modalId) || db.wish[modalId]; if (c) drawModal(c); }
