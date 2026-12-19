@@ -3,6 +3,24 @@
 Kept up to date while the work runs, so a stop for any reason (a usage limit, a closed session) loses nothing. Newest
 first. The branch is `claude/pokemon-card-collection-app-czwfo6`; nothing here is live until Evan says yes.
 
+## 19 Dec 2026, later: four of five areas merged
+
+**Merged on the branch:** trade (above), rarity words (table labels on a phone, holo not "shiny", Double rare, true
+secret-rare examples, Common, a Rare never "only"), shops (pack counts from `tools/packs.mjs`, a page guard on doubtful
+counts, "far below" instead of cheering, true dates, tidy names), card view (Base Set's three printings at their own
+prices, the 30th Classic Collection as itself, secret-rare and count sentences true for the card, Japanese rarity
+letters, numbers as printed; photo review and trade name versions the same way), "near mint" on Value.
+
+**The weekly price job:** it had refused every copy since 15 Dec, because Hidden Legends' booster pack left TCGplayer's
+list and its days of prices went with it. `tools/tcgp-check.mjs` now counts a day as lost only when a product still
+listed had a price on it, and notes which products went (a check proves the old rule failed this and the new one
+passes). The copy of 19 Dec is on the branch. **main still has the old rule, so Monday's job there will fail again
+until this reaches main** (Evan's yes).
+
+**Still running:** the set page (agent in wt-set3: cards first, "1 sell for", series count, MEW once, cheapest packs).
+After it: "good condition" on the set page's price note (index.html, "what one card in good condition"), then the
+whole evals and the app's checks, `--update`, README round 3.
+
 ## 19 Dec 2026: round 3 resumed
 
 **Live (main, 0de757f):** round 2 plus the key-saving fix. Scores of that page: total 98.17, ready to share 98.18
