@@ -1058,7 +1058,7 @@ V.binder = () => {
   const sets = [...new Map(all.map(o => [o.c.set.id, o.c.set])).values()].sort((a, b) => setWhen(b).replace('9999', '').localeCompare(setWhen(a).replace('9999', '')) || a.id.localeCompare(b.id));
   const qty = all.reduce((s, o) => s + o.q, 0), bkn = sinceBackup();
   const due = backupDue() ? `<div class="panel bkdue"><p class="small" style="margin:0">${db.bk ? `<b>${bkn} cards since your last backup.</b>` : '<b>No backup yet.</b>'} Your binder is saved only in this browser, so save a backup file now and then.</p><button class="btn" id="export">⬇ Save a backup</button></div>` : '';
-  return `${due}<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${money(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
+  return `${due}<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:12px"><div><h2>My binder</h2><p class="lead" style="margin:4px 0 0">${qty} card${qty === 1 ? '' : 's'} · ${all.length} different · worth about <b>${moneyAbout(all.reduce((s, o) => s + valueOf(o.c.id), 0))}</b></p></div><a class="btn go" href="#add">＋ Add cards</a></div>
   <details class="filters" ${bf.open || !small() ? 'open' : ''}><summary>Sort and filter${(bf.type || bf.set || bf.tier || bf.q || bf.sort !== 'set') ? ' (on)' : ''}</summary><div class="tools">
     <label class="f">Order<select id="bSort">${ORDERS.map(([k, n]) => `<option value="${k}" ${bf.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="f">Type<select id="bType"><option value="">All types</option>${types.map(t => `<option ${bf.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
@@ -1770,7 +1770,7 @@ V.sets = () => {
   <p class="lead">Each card belongs to a set: the little symbol near the bottom shows which. You finish a set when you have every number up to the one after the slash (the <b>102</b> in 58/102). Cards numbered past it are <b>secret rares</b>.</p>
   <div class="setsort"><h3>Sets I collect</h3>${mineSets.length > 1 ? '<span class="small muted">the ones I have most cards from first</span>' : ''}</div>
   ${mineSets.length ? `<div class="setlist">${mineSets.map(s => setCard(s, n.get(s.id))).join('')}</div>` : `<p class="muted">Add a card and its set appears here with how much of it you have.</p>`}
-  ${wish.length ? `<div class="panel" style="margin-top:28px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${money(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
+  ${wish.length ? `<div class="panel" style="margin-top:28px"><div class="row" style="justify-content:space-between"><h3>My wishlist</h3><span class="muted">${wish.length} card${wish.length === 1 ? '' : 's'} · about ${moneyAbout(wishTotal)}</span></div><div class="grid" style="margin-top:12px">${remember(wish).map(c => tileHTML(c)).join('')}</div></div>` : ''}
   <h3 style="margin-top:28px">Look inside any set</h3>
   <div class="row" style="margin-top:10px"><select id="anySet" aria-label="Choose a set" style="flex:1 1 300px">${allSets ? `<option value="">Choose a set…</option>${setOptions('')}` : '<option>Loading sets…</option>'}</select></div>`;
 };
