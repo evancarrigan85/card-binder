@@ -830,7 +830,7 @@ const valueOf = id => { const o = own(id); const p = o && priceOf(o.c, o.v); ret
 const TIERS = {
   1: { name: 'Common', sym: '●', c: '#7d868c', what: 'Most of the cards in a pack.', on: [['●', 'black']] },
   2: { name: 'Uncommon', sym: '◆', c: '#2e8b57', what: 'A few in every pack.', on: [['◆', 'black']] },
-  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be shiny (holo) or not.', on: [['★', 'black']] },
+  3: { name: 'Rare', sym: '★', c: '#2f6fd0', what: 'About one per pack. The picture may be holo (foil) or not.', on: [['★', 'black']] },
   4: { name: 'Special rare', sym: '★★', c: '#8e44ad', what: 'Powerful cards with a special name, like ex, GX or V.', on: [['★★', 'black', 'Double Rare: a Pokémon ex']],
     old: 'Older ones (EX, GX, V, VMAX, VSTAR) have one black ★.' },
   5: { name: 'Ultra rare', sym: '✦', c: '#d35400', what: 'Full-art and illustration cards where the picture covers the whole card.', on: [['★★', 'silver', 'Ultra Rare'], ['★', 'gold', 'Illustration Rare']] },
@@ -847,8 +847,8 @@ const INKS = { black: '#1d2327', silver: '#80898f', gold: '#a67c00' };
 const RAR = {
   'Common': [1, 'Black circle ●. The most common cards in a set.'],
   'Uncommon': [2, 'Black diamond ◆.'],
-  'Rare': [3, 'Black star ★, and the picture isn’t shiny. That makes it an older card: from Scarlet & Violet (2023) on, every Rare has a shiny (holofoil) picture.'],
-  'Rare Holo': [3, 'Black star ★ and a shiny (holofoil) picture.'],
+  'Rare': [3, 'Black star ★, and the picture isn’t holo. That makes it an older card: from Scarlet & Violet (2023) on, every Rare has a holo picture.'],
+  'Rare Holo': [3, 'Black star ★ and a holo (foil) picture.'],
   'Promo': [0, 'A “PROMO” star symbol instead of a set symbol. Comes from events, boxes and tins, not packs.'],
   'No rarity symbol': [0, 'Nothing is printed after the card number. Cards like this don’t come in booster packs: they’re from McDonald’s Happy Meals, trainer kits, starter decks and other promotions.'],
   'Classic Collection': [4, 'Reprints of famous older cards, made for the Celebrations anniversary set (2021).'],
@@ -870,7 +870,7 @@ const RAR = {
   'Triple Rare': [4, 'A Japanese card marked RRR: in the Japanese Sword & Shield sets, the Pokémon VMAX and VSTAR cards.'],
   'Rare Holo Star': [5, 'A “Gold Star” ★ Pokémon from the EX series (2004–2007): a Shiny Pokémon, very hard to pull.'],
   'Rare Shining': [5, 'A “Shining” Pokémon in its Shiny colours, from the Neo series (2001–2002) and Shining Legends (2017).'],
-  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the shiny sets such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
+  'Shiny Rare': [5, 'A Shiny Pokémon (different colours from normal), from the sets full of Shiny Pokémon such as Hidden Fates (2019), Shining Fates (2021) and Paldean Fates (2024).'],
   'Shiny Rare V': [5, 'A Shiny Pokémon V from Shining Fates (2021).'],
   'Shiny Rare VMAX': [5, 'A Shiny Pokémon VMAX from Shining Fates (2021).'],
   'Shiny Ultra Rare': [5, 'A Shiny Pokémon ex with full art.'],
@@ -2342,7 +2342,7 @@ V.rarity = () => {
     return `<div class="rung" style="--c:${t.c}"><div class="sym" style="color:${ink(t.c)}" aria-hidden="true">${t.sym}</div><b>${t.name}</b>
       <p class="small on">On the card:</p><ul class="inks">${t.on.map(printed).join('')}</ul>
       <p class="small muted">${t.what}</p>${t.old ? `<p class="small muted">${t.old}</p>` : ''}${count(k)}</div>`; }).join('')}</div>
-  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two shiny “reverse holo” cards, and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
+  <div class="panel pack"><h3>Inside a pack</h3><p class="small">A booster pack from the newest sets has 10 cards: mostly commons and uncommons, two “reverse holo” cards (foil everywhere but the picture), and one card that is a rare or better. Every so often one of those special slots holds an ultra rare or a chase card instead — that’s the pull everyone hopes for. Sets differ, and the company doesn’t publish the exact odds.</p>
   <p class="small">Rarer cards are harder to pull, but rare doesn’t always mean valuable: the <a href="#value">Value</a> page shows what yours sell for.</p>
   <p class="small">Want to see how rare a card really is? Open any set on the Sets page: it counts how many cards of each rarity the set has. A set might have 50 commons but only 6 Special Illustration Rares.</p></div>
   <h3 style="margin-top:26px">Every rarity, explained</h3>

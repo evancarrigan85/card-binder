@@ -138,7 +138,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: card view gives one price to go by, the cheapest one for sale as often in worse condition, and the day in words (${(csh.match(/What it sells for.{0,170}/) || [''])[0]})`,
       await page.locator('.sheet .price').count() === 1 && /What it sells for/.test(csh) && /Cheapest for sale now: (US|CA)\$[\d,]+(\.\d\d)? \(often one in worse condition\)/.test(csh)
       && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ 20\d\d/.test(csh) && !/via TCGdex|Market price|Cheapest one for sale/.test(csh) && /＋ Add to my binder/.test(await page.textContent('[data-addm="base1-4"]')));
-    ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a shiny \(holofoil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
+    ok(`${label}: a 1999 holo says what it looks like, and nothing about Scarlet & Violet’s Rares`, /Rare: Black star ★ and a holo \(foil\) picture\./.test(csh) && !/Scarlet & Violet|every Rare/.test(csh));
     await page.click('[data-addm="base1-4"]');
     ok(`${label}: added from card view shows a stepper`, await page.locator('.sheet .step').isVisible());
     await page.screenshot({ path: `${out}/${label}-card.png` });
@@ -247,8 +247,12 @@ const srv = http.createServer((q, r) => {
       lad.rungs.length === 7 && lad.rungs.every(r => JSON.stringify(r.inks.map(i => i.say)) === JSON.stringify(INKS_WANT[r.name]) && r.inks.every(i => i.ratio >= 3 && i.px >= 24 && !/✦/.test(i.sym)))
       && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Special rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
       && /Or nothing after the number/.test(await page.textContent('.rung:has-text("Promo")')));
-    ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is shiny (${JSON.stringify(lad.rare)})`,
-      /older card: from Scarlet & Violet \(2023\) on, every Rare has a shiny \(holofoil\) picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a shiny (holofoil) picture.');
+    ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is holo (${JSON.stringify(lad.rare)})`,
+      /older card: from Scarlet & Violet \(2023\) on, every Rare has a holo picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a holo (foil) picture.');
+    // a foil picture is “holo”; “Shiny” is kept for Shiny Pokémon (other colours than normal), so a holo isn't taken for one
+    const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
+    ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
+      /holo \(foil\)/.test(gt) && /“reverse holo” cards \(foil everywhere but the picture\)/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
     ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
       ? lad.rungs.every(r => r.top === lad.rungs[0].top) : lad.rungs[0].top === lad.rungs[1].top && lad.rungs[2].top > lad.rungs[0].top && Math.abs(lad.rungs[6].w - lad.row) <= 1);
     ok(`${label}: each level says how many of her cards are at it (${lad.rungs.map(r => `${r.name} ${r.mine}`).join(', ')})`,
@@ -424,7 +428,7 @@ const srv = http.createServer((q, r) => {
       await hp.screenshot({ path: `${out}/${label}-sections.png`, fullPage: true });
       await hp.click('[data-card="sv06-038"]'); await hp.waitForSelector('.sheet [data-ver]');
       const sh = await hp.textContent('.sheet');
-      ok(`${label}: Chandelure 038/167 is a Rare with a shiny picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a shiny \(holofoil\) picture/.test(sh)
+      ok(`${label}: Chandelure 038/167 is a Rare with a holo picture, and her copy counts as the holo`, /Rare Holo/.test(sh) && /Rare: Black star ★ and a holo \(foil\) picture/.test(sh)
         && await hp.getAttribute('.sheet [data-ver="holofoil"]', 'aria-pressed') === 'true');
       // closing it: the ✕ stays put however far down the card is scrolled, a phone has a Close bar and the dark strip above
       // it, a tap outside and Escape work, and Back closes the card instead of leaving the binder
