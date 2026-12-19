@@ -11,6 +11,12 @@ first. The branch is `claude/pokemon-card-collection-app-czwfo6`; nothing here i
 **On the branch since main:** "ho oh" / "hooh" find Ho-Oh, the nearest name first ("mr rime": the plain card before
 the V); the photo reader says what this page keeps, not what Anthropic keeps.
 
+**Merged on the branch (19 Dec):** the trade screen (cards to pick first: 145 → 44 words before them, 96 → 40 on a new
+trade; set and number on both sides; "about" figures rounded by `moneyAbout`, also in the binder header and wishlist).
+A whole run with it: total 98.19, ready to share 98.56 (elegance 93.8 → 95.8); held-out names 10 of 10 (but "mr rime"
+was fixed after it was seen, so it no longer counts as unseen). Weakest now: the set page (cards not on the first
+screen, 159 words before them, 49% fine print), then the laptop binder (the backup line 93 letters wide, 24% fine print).
+
 **In progress (round 3):** an eye-roll review (a stranger's read, 25 findings, 17 Dec) and the share eval's last gaps.
 Five parallel agents stopped at a usage limit on 17 Dec, two with work half done (set page, trade screen), three before
 starting (card view, rarity words, shops). Their worktrees are local to the session's container; if it is gone, start
