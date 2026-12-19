@@ -116,6 +116,15 @@ const srv = http.createServer((q, r) => {
     await page.waitForSelector('.grid .tile', { timeout: 60000 });
     ok(`${label}: name search finds cards`, await page.locator('.grid > .tile').count() >= 10);
     ok(`${label}: no cards from the Pocket phone game`, await page.locator('.grid [data-card^="A1"], .grid [data-card^="A2"], .grid [data-card^="A3"], .grid [data-card^="P-A"], .grid [data-card^="B1"], .grid [data-card^="B2"]').count() === 0);
+    // the 30th Celebration's Classic Collection reprint, often the first card a newcomer opens
+    await page.click('.grid [data-card="30th-c-014"]'); await page.waitForSelector('#mTitle');
+    await page.waitForFunction(() => /reprints/.test(document.querySelector('.sheet .facts').textContent) && /going rate/.test(document.querySelector('.sheet').textContent), null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const c30 = (await page.textContent('.sheet')).replace(/\s+/g, ' ');
+    ok(`${label}: a 30th Classic Collection reprint is said to be one, not a Celebrations (2021) card, with the number it prints and no count of a one-rarity set (${(c30.match(/Special rare: .{0,140}/) || [''])[0]} ${(c30.match(/Number.{0,60}/) || [''])[0]})`,
+      /Reprints of older cards, each with the old card’s number and a small “30” stamp, made for the 30th Celebration set \(2026\)\./.test(c30) && !/Celebrations/.test(c30)
+      && /Number ?58\/102 · the number of the card it reprints/.test(c30) && !/This is (one of|the only)/.test(c30));
+    await closeCard(page);
     const quick = page.locator('[data-quick]');
     ok(`${label}: every result has a labelled add button`, /Add to my binder/.test(await quick.first().textContent()) && await quick.first().isVisible());
     for (let i = 0; i < 4; i++) await quick.nth(i).click();
@@ -146,6 +155,7 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: Base Set Charizard’s picture is said to be a 1st Edition card, with how to tell the three printings apart (${bsv})`,
       bsv.join() === 'Unlimited holo=holofoil,Shadowless holo=shadowlessHolofoil,1st Edition holo=1stEditionHolofoil' && /This picture is of a 1st Edition card: see the small black “1st Edition” stamp just below the artwork, on the left\./.test(bsh)
       && /A Shadowless one has no stamp, and no shadow along the right side of the artwork’s frame\. An Unlimited one has no stamp, but has the shadow\./.test(bsh) && !/reverse holo/i.test(bsh) && /What it sells for · Unlimited holo/.test(bsh));
+    ok(`${label}: and its number is written as the card prints it (${await page.textContent('.sheet .facts')})`, /Number ?4\/102 ?Artist/.test(bsh));
     await page.click('[data-ver="1stEditionHolofoil"]');
     const b1 = (await page.textContent('.sheet')).replace(/\s+/g, ' '), b1p = await page.textContent('.sheet .price'), b1u = await page.getAttribute('.sheet a[target=_blank]', 'href');
     ok(`${label}: its 1st Edition price is TCGplayer’s for that printing, or none when it has no recent sales, never the Unlimited one’s or Cardmarket’s (${b1p}, ${b1u})`,
@@ -229,6 +239,15 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a Trainer Gallery card gets its picture from pokemontcg.io's picture library`, (await tg.getAttribute('src')) === 'https://images.pokemontcg.io/swsh11tg/TG05.png');
     await page.click('[data-card="swsh11tg-TG05"]');
     ok(`${label}: and its card view says where the picture is from`, /Pokémon TCG API’s picture library/.test(await page.textContent('.sheet')) && /Trainer Gallery Rare Holo/.test(await page.textContent('.sheet')));
+    ok(`${label}: and gives its number as the card prints it (${await page.textContent('.sheet .facts')})`, /Number ?TG05\/TG30 ?Artist/.test((await page.textContent('.sheet .facts')).replace(/\s+/g, ' ')));
+    await closeCard(page);
+    // a Secret Rare numbered inside the set's total, the only one in its set
+    await page.goto(base + '#set-cel25'); await page.waitForSelector('[data-card="cel25-25"]', { timeout: 60000 });
+    await page.click('[data-card="cel25-25"]'); await page.waitForSelector('.sheet >> text=/in Celebrations, out of/', { timeout: 60000 }).catch(() => {});
+    const mew = (await page.textContent('.sheet')).replace(/\s+/g, ' ');
+    ok(`${label}: Celebrations Mew 25/25 isn’t said to be numbered past the total, and is the only Secret Rare in its set (${(mew.match(/Chase card: .{0,150}/) || [''])[0]} ${(mew.match(/This is .{0,80}/) || [''])[0]})`,
+      /Secret rares are usually numbered past the set’s total, like 115\/102, but this one’s number isn’t\./.test(mew) && !/its number is bigger/.test(mew)
+      && /This is the only Secret Rare card in Celebrations, out of 25 cards in the set\./.test(mew) && !/one of 1 /.test(mew) && /Number ?25\/25 ?Artist/.test(mew));
     await closeCard(page);
     await page.click('a[data-tab=rarity]'); await page.waitForSelector('tbody tr');
     const rrows = await page.$$eval('tbody tr td:first-child', l => l.map(x => x.textContent));
@@ -750,6 +769,8 @@ const srv = http.createServer((q, r) => {
       ok(`${label}: its card view says it is printed in Japanese, names the Pokémon in English, and where its picture and price are from`, /Printed in ?Japanese · the Pokémon is Dewgong/.test(jsh)
         && /Picture ?TCGplayer’s, from its list/.test(jsh) && /TCGplayer’s going rate on \d{1,2} [A-Z][a-z]+ \d{4}/.test(jsh) && !/via tcgcsv|An estimate from Cardmarket/.test(jsh)
         && /Secret rare/.test(jsh) && /Set ?インフェルノX \(Japanese\) \(2025\)/.test(jsh));
+      ok(`${label}: and says the letters a Japanese card prints for its rarity, not an English symbol, and its number as printed (${(jsh.match(/Ultra rare: .{0,110}/) || [''])[0]})`,
+        /Japanese cards print the rarity as letters after the number, not as a symbol: this one says AR\./.test(jsh) && !/gold star|★/.test(jsh) && /Number ?084\/080 ?Artist/.test(jsh));
       await jp.screenshot({ path: `${out}/${label}-japanese-card.png` });
       await closeCard(jp);
       await jp.reload(); await jp.goto(base + '#sets'); await jp.waitForSelector('.setcard');

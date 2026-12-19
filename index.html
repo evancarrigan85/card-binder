@@ -648,6 +648,7 @@ async function enrich(c) {
     } else upd(c, await api('/cards/' + encodeURIComponent(c.id)));
     await tpFill(c);
     await edFill(c);
+    await ccNo(c);
     const o = own(c.id); if (o && o.c === c) fixV(o);
     return true;
   } catch (e) { return false; }
@@ -757,6 +758,16 @@ async function edFill(c) {
       c.p[ED_KEY[k]] = { m: v[0] ?? null, lo: v[0] != null ? v[1] ?? null : null, mid: null, hi: null, ed: 1, pid: r[2], d: s.made };
     return true;
   } catch (e) { return false; }
+}
+// A Classic Collection card prints the number of the card it reprints (30th Celebration's Charizard says 4/102), where the
+// library numbers it in the collection (001). TCGplayer's list has the printed one, found by the card's own product number.
+async function ccNo(c) {
+  if (c.rarity !== 'Classic Collection' || !c.tp || c.x) return false;
+  try {
+    for (const s of await tpSetsFor(c)) { const r = (await getJSON(TPL + s.id + '.json')).c.find(r => r[2] === c.tp);
+      if (r && /^\d+\/\d+$/.test(r[0])) { c.pno = r[0]; return true; } }
+  } catch (e) {}
+  return false;
 }
 // TCGdex's pictures of Base Set's Pokémon (1–69) are all of 1st Edition cards: each was looked at on 17 Dec 2026, and every
 // one has the stamp. Its Trainers and Energy show none.
@@ -954,7 +965,26 @@ const tierOf = r => r === XR || !r ? -1 : RAR[r] ? RAR[r][0] : RAR_OLD[r] ?? gue
 const secret = c => { const n = parseInt(c.no, 10); return c.set.pt && n > c.set.pt; };
 // what a card's rarity means. A card added as printed that is a Promo by TCGplayer's list, not by a PROMO star she saw,
 // may have no star at all (McDonald's cards don't), so it is told what promos are, not what the star looks like.
-const rarWhat = (c, t) => c.x && c.rarity === 'Promo' && (c.g || {}).symbol !== 'promo' ? t.what : (RAR[c.rarity] || [0, t.what])[1];
+// A rarity whose words depend on the set: the library's "Classic Collection" is Celebrations' (2021), and this page gives the
+// 30th Celebration's reprints (2026), which the library lists with no rarity, the same name (rarName). Each of those prints
+// the number of the card it copies (its Charizard says 4/102) and a 30th-anniversary stamp, as TCGplayer's list and the
+// library's own record of its versions show.
+const RAR_SET = { '30th-c': { 'Classic Collection': 'Reprints of older cards, each with the old card’s number and a small “30” stamp, made for the 30th Celebration set (2026).' } };
+// Japanese cards don't print the English symbols. From Scarlet & Violet (January 2023) on they print letters after the
+// number; these are the letters of the library's rarities, as the photo reader is told them (a Japanese UR is a gold
+// card). An older Japanese card, or a rarity without letters here, is told what its level means and nothing about a symbol.
+const JA_LET = { Common: 'C', Uncommon: 'U', Rare: 'R', 'Double Rare': 'RR', 'Illustration Rare': 'AR', 'Ultra Rare': 'SR', 'Special Illustration Rare': 'SAR', 'Hyper Rare': 'UR' };
+function jaWhat(c, t) {
+  const l = JA_LET[c.rarity], r = (RAR[c.rarity] || [])[1] || '';
+  if (l && (c.x || (c.set.date || '') >= '2023-01-20')) return `Japanese cards print the rarity as letters after the number, not as a symbol: this one says ${l}. ${t.what}`;
+  return /^A Japanese card marked/.test(r) ? r : t.what;
+}
+// A Secret Rare is described by its number past the set's total only when its number is (the library calls Celebrations'
+// gold Mew, 25/25, one).
+const rarWhat = (c, t) => c.x && c.rarity === 'Promo' && (c.g || {}).symbol !== 'promo' ? t.what
+  : tpLang(c) === 'ja' ? jaWhat(c, t)
+  : /^(Secret Rare|Rare Secret)$/.test(c.rarity) && /^\d+$/.test(c.no) && c.set.pt && !secret(c) ? 'One of the rarest cards in its set. Secret rares are usually numbered past the set’s total, like 115/102, but this one’s number isn’t.'
+  : (RAR_SET[c.set.id] || {})[c.rarity] || (RAR[c.rarity] || [0, t.what])[1];
 // a card's rarity in words: a card added as printed whose rarity nobody has said yet is "not known yet"
 const rarText = c => c.rarity === XR ? 'Rarity not known yet' : c.rarity || 'Rarity not listed';
 function tierChip(c) {
@@ -2552,8 +2582,9 @@ function drawModal(c) {
   if (c.x && c.tp) how = `Its set isn’t in the card library yet, so its picture and price are from TCGplayer’s list of the cards it sells. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
   else if (c.x) how = `Its set isn’t in the card library yet, so there’s no picture or price. It was added as printed${c.g ? ': ' + esc([c.g.name, c.g.number, c.g.set_code].filter(Boolean).join(' · ')) : ''}. When the library adds the set, <b>Check today’s prices</b> on the Value page swaps in the real card.`;
   else if (setList && !setList.some(x => x.nr) && !c.nr) {
-    const same = setList.filter(x => x.rarity === c.rarity).length;
-    how = `This is one of <b>${same}</b> ${esc(c.rarity || 'unlisted')} card${same === 1 ? '' : 's'} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;
+    // (a set whose cards are all one rarity has nothing to say here)
+    const same = setList.filter(x => x.rarity === c.rarity).length, r = esc(c.rarity || 'unlisted');
+    if (same < setList.length) how = `This is ${same === 1 ? `the only ${r} card` : `one of <b>${same}</b> ${r} cards`} in ${esc(setTitle(c.set))}, out of ${setList.length} cards in the set.`;
   }
   const fresh = !$('#modal .sheet');
   const canPic = !libPic(c) && !!(o || db.wish[c.id]), mp = canPic ? mine(c.id) : '';
@@ -2581,7 +2612,7 @@ function drawModal(c) {
       ${how ? `<p class="note">${how}</p>` : ''}
       <dl class="facts"><dt>Set</dt><dd><a href="#set-${esc(c.set.id)}" data-close>${esc(setTitle(c.set))}</a>${c.set.date ? ` (${esc(c.set.date.slice(0, 4))})` : ''}</dd>
         ${isJa(c.id) ? `<dt>Printed in</dt><dd>Japanese${c.en ? ` · the Pokémon is <b>${esc(c.en)}</b>` : ''}</dd>` : ''}
-        <dt>Number</dt><dd>${esc(c.no)}${c.set.pt ? ' / ' + esc(c.set.pt) : ''}</dd>
+        <dt>Number</dt><dd>${numberHTML(c)}</dd>
         ${c.artist ? `<dt>Artist</dt><dd>${esc(c.artist)}</dd>` : ''}
         ${mp ? '<dt>Picture</dt><dd>your own photo, kept on this device</dd>' : ''}
         ${/^https:\/\/images\.pokemontcg\.io\//.test(c.img || '') ? `<dt>Picture</dt><dd>from the Pokémon TCG API’s picture library (TCGdex doesn’t have one yet)</dd>` : ''}
@@ -2593,6 +2624,20 @@ function drawModal(c) {
     <div class="shutbar"><button class="btn dark" data-shut>Close</button></div></div></div>`;
   $('#modal .sheet').scrollTop = top;
   const first = $('#mClose'); if (fresh && first) first.focus({ preventScroll: true });
+}
+// The number as the card prints it, as nearly as the library's numbers allow: no spaces round the slash, the total as wide
+// as the number (084/080, 001/091), a gallery's letters on its total too (TG05/TG30) when the set is that gallery alone, a
+// Black Star promo's number alone (it prints no total), what she read off a card added as printed, and a Classic
+// Collection reprint's old number where TCGplayer's list gives it (ccNo).
+function numberHTML(c) {
+  const no = String(c.no || ''), pt = +c.set.pt || 0, g = c.x && c.g && String(c.g.number || '');
+  if (c.pno) return `${esc(c.pno)} <span class="muted">· the number of the card it reprints</span>`;
+  if (c.rarity === 'Classic Collection') return `${esc(no)} <span class="muted">· its place in the collection (the card prints the number of the card it reprints)</span>`;
+  if (g && /^[A-Za-z]*\d+\/[A-Za-z]*\d+$/.test(g) && numKey(g.split('/')[0]) === numKey(no)) return esc(g);
+  if (!pt || c.rarity === 'Promo' || /\bPromos?\b/i.test(c.set.name || '')) return esc(no);
+  const m = no.match(/^([A-Z]+)(\d+)$/);
+  if (m) return esc(+c.set.t === pt ? `${no}/${m[1]}${String(pt).padStart(m[2].length, '0')}` : no);
+  return esc(/^\d+$/.test(no) ? `${no}/${String(pt).padStart(no.length, '0')}` : `${no}/${pt}`);
 }
 // how to tell apart the versions a card is offered in, by what is printed on it
 function verHint(c, vs) {
