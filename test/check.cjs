@@ -245,7 +245,7 @@ const srv = http.createServer((q, r) => {
       'Chase card': ['two gold stars', 'three gold stars'], Promo: ['a black star with PROMO on it'] };
     ok(`${label}: the rarity guide shows what is printed on each level’s cards, in black, silver or gold, at 3:1 as large symbols (${lad.rungs.map(r => r.name + ': ' + r.inks.map(i => `${i.say} ${i.ratio}`).join(', ')).join('; ')})`,
       lad.rungs.length === 7 && lad.rungs.every(r => JSON.stringify(r.inks.map(i => i.say)) === JSON.stringify(INKS_WANT[r.name]) && r.inks.every(i => i.ratio >= 3 && i.px >= 24 && !/✦/.test(i.sym)))
-      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Double rare")')) && /115\/102/.test(await page.textContent('.rung:has-text("Chase card")'))
+      && /Older ones \(EX, GX, V, VMAX, VSTAR\) have one black ★/.test(await page.textContent('.rung:has-text("Double rare")')) && /usually numbered past the set’s printed total, like 199\/165 in 151/.test(await page.textContent('.rung:has-text("Chase card")'))
       && /Or nothing after the number/.test(await page.textContent('.rung:has-text("Promo")')));
     ok(`${label}: only a plain Rare says it must be older, because from Scarlet & Violet on every Rare is holo (${JSON.stringify(lad.rare)})`,
       /older card: from Scarlet & Violet \(2023\) on, every Rare has a holo picture/.test(lad.rare.Rare || '') && lad.rare['Rare Holo'] === 'Black star ★ and a holo (foil) picture.');
@@ -259,6 +259,8 @@ const srv = http.createServer((q, r) => {
     const gt = await page.textContent('main'), shinies = [...new Set([...gt.matchAll(/\bshiny\s+\S+/gi)].map(m => m[0]))];
     ok(`${label}: the rarity guide calls foil “holo”, and says “Shiny” only of Shiny Pokémon (${shinies.join(', ')})`,
       /holo \(foil\)/.test(gt) && /“reverse holo” cards \(foil everywhere but the picture\)/.test(gt) && shinies.length > 3 && shinies.every(w => /^Shiny (Pokémon|Rare|Ultra|colours)/.test(w)));
+    // Base Set had no secret rares, so “115/102” was no card; the examples are real numbers past a set's printed total
+    ok(`${label}: secret rares are shown by real card numbers past the set’s printed total`, !/115\/102/.test(gt) && /like 199\/165 in 151/.test(gt) && /like 215\/203 in Evolving Skies/.test(gt));
     ok(`${label}: ${label === 'desktop' ? 'all seven fit one row' : 'two by two, and the last one alone takes the whole row'} (${lad.rungs.map(r => `${r.top}/${r.w}`).join(' ')} of ${lad.row})`, label === 'desktop'
       ? lad.rungs.every(r => r.top === lad.rungs[0].top) : lad.rungs[0].top === lad.rungs[1].top && lad.rungs[2].top > lad.rungs[0].top && Math.abs(lad.rungs[6].w - lad.row) <= 1);
     ok(`${label}: each level says how many of her cards are at it (${lad.rungs.map(r => `${r.name} ${r.mine}`).join(', ')})`,
