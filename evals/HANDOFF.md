@@ -3,6 +3,21 @@
 Kept up to date while the work runs, so a stop for any reason (a usage limit, a closed session) loses nothing. Newest
 first. The branch is `claude/pokemon-card-collection-app-czwfo6`; nothing here is live until Evan says yes.
 
+## 19 Dec 2026, evening: all five areas merged, final runs going
+
+**Merged:** trade, rarity words, shops, card view, set page (her cards first on both screens: 159 → 55 words before
+them, fine print 49% → 0%; the set agent's own share run: 99.18), plus near mint on Value and the set page, rarity
+symbols drawn in their named ink (a black circle was white on a dark page), and the weekly price job's fix with the
+prices of 19 Dec.
+
+**Checks:** a full run gave 528 passed, 3 failed: two were the new Ho-Oh check asking for 20 cards called exactly
+"Ho-Oh" (the library has 11 plus 4 "Ho-oh"; fixed to count both, at least 12), one was the delisted-pack check resting on
+a pack the new prices no longer hold (it now builds its own older copy). Both fixed and committed.
+
+**Running now:** the full checks again, then `node evals/run.mjs --checks <log>`. **Next:** if all pass, save with
+`--update` (or `--bless --note` for a deliberate change), add the round 3 row to README, report the before (98.17
+total, 98.18 share) and after, and ask Evan before anything goes to main.
+
 ## 19 Dec 2026, later: four of five areas merged
 
 **Merged on the branch:** trade (above), rarity words (table labels on a phone, holo not "shiny", Double rare, true
