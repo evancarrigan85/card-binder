@@ -1839,16 +1839,21 @@ V.set = (id) => {
   ${setBackUp}</div>`;
 };
 
+// The card library lists everything in a series as a set: its promo lists, energies, the galleries and vaults inside
+// another set's packs, and starter products. Collectors count only its main sets, the ones sold in booster packs.
+const sideSet = s => /promo|\benergy\b|trainer gallery|galarian gallery|shiny vault|classic collection|my first battle|futsal/i.test(s.name || '');
 // what a set is, from the card library's own facts; Claude's story of it on request
 function setAbout(s, cs) {
-  const ser = (allSets || []).filter(a => a.series === s.series), yrs = ser.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
+  const all = (allSets || []).filter(a => a.series === s.series), ser = all.filter(a => !sideSet(a)), yrs = all.map(a => (a.date || '').slice(0, 4)).filter(Boolean).sort();
   const span = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? yrs[0] : `${yrs[0]}–${yrs[yrs.length - 1]}`) : '';
-  const code = String(s.code || '').split(':')[0], printed = code && (isJa(s.id) || (s.date || '') >= '2023-03-31'); // set letters are printed on cards from Scarlet & Violet on, and on Japanese cards
-  const sym = safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
+  // set letters are printed on cards from Scarlet & Violet on, and on Japanese cards; from Scarlet & Violet on they are the
+  // set's mark itself (the library's symbol is a picture of them), so only the letters are named
+  const code = String(s.code || '').split(':')[0], printed = code && (isJa(s.id) || (s.date || '') >= '2023-03-31'), letters = printed && (s.date || '') >= '2023-03-31';
+  const sym = !letters && safeUrl(s.sym), secs = cs.filter(c => secret(c)).sort(byNo);
   const loading = cs.some(c => c.lite), top = cs.filter(c => !c.lite && priceOf(c)).sort((a, b) => priceOf(b).usd - priceOf(a).usd).slice(0, 3);
   const info = db.info[s.id], ja = isJa(s.id), est = top.some(c => priceOf(c).est);
   const when = ago(s.date), cameOut = !when ? '' : when === 'not out yet' ? `It comes out on ${longDate(s.date)}` : `It came out ${when}`;
-  const inSer = !s.series ? '' : `${ser.length > 1 ? `one of ${ser.length} sets in` : 'part of'} the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}`;
+  const inSer = !s.series ? '' : `${ser.length > 1 && !sideSet(s) ? `one of ${ser.length} sets in` : 'part of'} the <b>${esc(s.series)}</b> series${span ? ` (${esc(span)})` : ''}`;
   return `<div class="panel about" style="margin-bottom:16px"><h3>About ${esc(ja ? setTitle(s) : s.name)}</h3>
     ${ja ? `<p>A set from Japan: its cards are printed in Japanese${webName(s.id) ? `, and its name in Japanese is <b>${esc(s.name)}</b>` : ''}.${s.date ? ` It came out there on ${esc(longDate(s.date))}, ${esc(ago(s.date))}.` : ''} Japanese sets are often smaller than English ones, and their cards come out in English later, sometimes mixed into different sets.</p>`
     : cameOut || inSer ? `<p>${esc(cameOut)}${cameOut && inSer ? ', ' : ''}${cameOut ? inSer : inSer.replace(/^./, x => x.toUpperCase())}.</p>` : ''}
@@ -2168,11 +2173,11 @@ function valuePanel(cs, sid) {
   const bands = [1, 2, 3, 4].filter(i => cnt[i]);
   let band = shop.band[sid]; if (!bands.includes(band)) band = [3, 2, 1].find(i => cnt[i]) ?? bands[0];
   const inBand = sorted.filter(x => bandOf(x.p.usd) === band), shown = inBand.slice(0, 18);
-  const gist = half && half <= n / 4 ? `half of what it’s worth is in just ${half} card${half === 1 ? '' : 's'}` : `${cnt[0]} of its ${n} cards sell for ${bandName(0)}`;
+  const gist = half && half <= n / 4 ? `half of what it’s worth is in just ${half} card${half === 1 ? '' : 's'}` : `${cnt[0]} of its ${n} cards ${cnt[0] === 1 ? 'sells' : 'sell'} for ${bandName(0)}`;
   return `<details class="panel worth fold" data-fold="worth" style="margin-bottom:16px" ${foldOpen('worth')}><summary><h3>Where the value is</h3><span class="gist">${gist}</span></summary>
     <p>Most cards in a set sell for small change. A few are worth much more. Of the <b>${n}</b> cards here with a price:</p>
     <div class="spread" role="img" aria-label="${cnt.map((k, i) => `${k} ${bandName(i)}`).join(', ')}">${cnt.map((k, i) => k ? `<i style="flex:${k} 1 0;background:${BANDC[i]}"></i>` : '').join('')}</div>
-    <ul class="bandl">${cnt.map((k, i) => `<li><i style="background:${BANDC[i]}"></i><b>${k}</b> sell for ${bandName(i)}</li>`).join('')}</ul>
+    <ul class="bandl">${cnt.map((k, i) => `<li><i style="background:${BANDC[i]}"></i><b>${k}</b> ${k === 1 ? 'sells' : 'sell'} for ${bandName(i)}</li>`).join('')}</ul>
     ${half && half <= n / 4 ? `<p><b>Half of what the whole set is worth is in just ${half} card${half === 1 ? '' : 's'}.</b> The rest are spread thin across the other ${n - half}.</p>` : ''}
     <h4>What each rarity sells for</h4>
     <table class="rart"><thead><tr><th>Rarity</th><th>Cards</th><th>Typical</th><th>Most</th></tr></thead><tbody>${rows.map(([r, v]) => { const t = TIERS[tierOf(r)] || TIERS[-1];
@@ -2222,7 +2227,10 @@ function shopPanel(s) {
     <p>What this set’s packs and boxes sell for: their <b>going rate</b>, what people paid for one lately on TCGplayer. A price in a shop near that is fair; less is a good find.</p>
     ${list(main.length ? main : rows)}
     ${main.length && rest.length ? `<details class="more"><summary>${rest.length} more: blisters, tins, collections and others</summary>${list(rest)}</details>` : ''}
-    ${low && low.packs > 1 ? `<p class="small">The cheapest packs of this set right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
+    ${low && low.packs > 1 ? `<p class="small">Of its packs, bundles and boxes, the cheapest packs right now are in the <b>${esc(shortName(low.name, tg.name))}</b>: ${money(perPack(low))} a pack. It costs more at once, though.</p>` : ''}
+    ${(() => { // cheapest() leaves tins out (a tin holds more than packs), so a tin that works out cheaper a pack is named apart
+      const tin = low && rows.filter(r => r.kind === 'tin' && r.packs > 1 && perPack(r) != null && perPack(r) < perPack(low)).sort((a, b) => perPack(a) - perPack(b))[0];
+      return tin ? `<p class="small">A tin can work out cheaper: the <b>${esc(shortName(tin.name, tg.name))}</b> is ${money(perPack(tin))} a pack, with other things inside too.</p>` : ''; })()}
     <p class="row" style="margin-top:10px"><a class="btn" href="#shop">Check a shop’s price</a><span class="small muted">TCGplayer’s list of ${esc(longDate(tg.made || ''))}</span></p>`);
 }
 
