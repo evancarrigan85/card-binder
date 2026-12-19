@@ -9,6 +9,23 @@ Evan owns these products and builds them with Claude. This file holds the calls 
 never has to make the same one twice. Where this project's own docs go further, they win; where they say
 less, this file fills the gap.
 
+## What the studio is for
+
+Every product here does one thing in a different part of life: **it helps a person understand what they already
+have and build a real system with it.** In Evan's words (19 Dec 2026): "systems that you can build for your home
+space that you understand what the capabilities are... teaching you about what you have, like making you
+appreciate what you have, building your own system that you can use, like a real system, like not just fluff."
+And: "It's about agency, and it's about understanding where we came from and what our capabilities are today."
+
+- **Groundwork:** your space, and what it can really do.
+- **Before Us:** what was here before us, and how we know.
+- **Grocery Guide:** your area, its stores and its seasons.
+- **The BJJ log:** your own game.
+- **Fragrance and wardrobe:** how you present yourself to the world, with "intentionality with what you're wearing".
+
+The test for anything you make: does the person leave understanding more of what they have, and more able to
+act on it? Decoration, praise, a pitch, or a feature that teaches nothing is fluff. Cut it.
+
 ## The bar
 
 **"Needs to have a purpose and needs polish and elegance and insight and good taste throughout."**
