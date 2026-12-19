@@ -27,14 +27,16 @@ A Pokémon card collection binder for a young collector. Search for a card by na
 - **Value:** total value, how much of it her top card holds (or how few cards hold half of it), a typical card's price,
   top ten, value by rarity, type and set, value over time, US or Canadian dollars. "Rare is not the same as valuable" is
   shown with her own cards: a less rare card of hers that sells for more than a rarer one.
-- **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has), a friend's on the other
-  (found by name or number, or from her wishlist, in the version they have), each side added up, and a seesaw that tips
-  to the side worth more. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
+- **Trade:** is it a fair trade? Her cards on one side (spares first, never more than she has; six, then the rest a tap
+  away), a friend's on the other (found by name or number, or from her wishlist, in the version they have), each side
+  added up, and a seesaw that tips to the side worth more: under the two sides on a phone, between them on a wide screen,
+  where it stays in view. Within a dollar, or a tenth of the bigger side, is "about even" (prices move that much in a
   week, and condition matters more). A little more one way (within three dollars, or a quarter
   of the bigger side) says so and how to even it out; beyond that the verdict says plainly "Not fair to your friend" or
   "Not fair to you", in amber, with how to make it fair, and **We swapped** is no longer the yellow button. A trade worth
-  US$20 or more says to show a grown-up first. On a phone, while she picks cards further down, a bar at the bottom keeps the verdict in view
-  (a tap goes back up to the seesaw). **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it.
+  US$20 or more says to show a grown-up first. On a phone, while she picks cards, a bar at the bottom keeps the verdict in view
+  (a tap goes to the seesaw). **We swapped** moves the cards, with Undo; **⇄ Trade it** on any card starts a trade with it
+  (her list folds to one button, so their side is next on the screen).
 - **Where the value is in a set:** on every set's page (folded under its headline, "half of what it's worth is in just 6
   cards", so her cards come first; opened once, it stays open), its cards in price bands (under $1, $1–5, $5–20, $20–100,
   $100 and up), how few cards hold half of what the whole set is worth, the typical price of each rarity, and the cards
