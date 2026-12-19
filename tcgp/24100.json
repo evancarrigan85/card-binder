@@ -1,9 +1,9 @@
 {"id":24100,"lang":"ja","name":"Master Kit (Bulbasaur)","c":[["001/015","Bulbasaur",611625,"None",{},"Grass"],
 ["002/015","Ivysaur",611629,"None",{"1stEdition":[5.99,4,5.03]},"Grass"],
-["003/015","Luvdisc",611631,"None",{"1stEdition":[null,1.45,1.5]},"Water"],
+["003/015","Luvdisc",611631,"None",{"1stEdition":[null,1.5,5.73]},"Water"],
 ["004/015","Pikachu",611635,"None",{},"Lightning"],
 ["005/015","Raichu",611638,"None",{"1stEdition":[44,29.99,29.99]},"Lightning"],
-["006/015","Doduo",611640,"None",{"1stEdition":[null,2.49,4.59]},"Colorless"],
+["006/015","Doduo",611640,"None",{"1stEdition":[null,6.69,6.69]},"Colorless"],
 ["007/015","Dodrio",611643,"None",{"1stEdition":[3,4,4]},"Colorless"],
 ["008/015","Energy Switch",611646,"None",{},"Trainer"],
 ["009/015","Potion",611649,"None",{},"Trainer"]]}

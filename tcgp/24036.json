@@ -6,5 +6,5 @@
 ["006/015","Rotom",608978,"None",{"normal":[3,5,6]},"Lightning"],
 ["007/015","Buneary",608969,"None",{"normal":[4.75,4.99,7]},"Colorless"],
 ["008/015","Lopunny",608975,"None",{"normal":[5,5,5]},"Colorless"],
-["009/015","Chatot",608971,"None",{"normal":[2.98,2.5,7]},"Colorless"],
-["010/015","Energy Pickup",608974,"None",{},"Trainer"]]}
+["009/015","Chatot",608971,"None",{"normal":[7,2.5,5.1]},"Colorless"],
+["010/015","Energy Pickup",608974,"None",{"normal":[null,2,2]},"Trainer"]]}

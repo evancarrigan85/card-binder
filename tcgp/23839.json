@@ -8,7 +8,7 @@
 ["008/028","Thievul",594207,"",{"normal":[2.5,15,15]},"Darkness"],
 ["009/028","Morpeko",594213,"",{},"Darkness"],
 ["010/028","Eternatus V",594203,"",{"holofoil":[0.84,4.99,4.99]},"Darkness"],
-["011/028","Eternatus VMAX",594204,"",{"holofoil":[3.99,2.29,3.27]},"Darkness"],
+["011/028","Eternatus VMAX",594204,"",{"holofoil":[2.99,2.29,3.27]},"Darkness"],
 ["012/028","Lucario",594211,"",{"normal":[2.5,10,10]},"Metal"],
 ["013/028","Meltan",594208,"",{"normal":[2.5,5,10]},"Metal"],
 ["014/028","Melmetal",594209,"",{"normal":[10,5,10]},"Metal"],
@@ -26,5 +26,5 @@
 ["026/028","Boss's Orders",594199,"",{"normal":[3.5,3.5,4.49]},"Trainer"],
 ["027/028","Hop",594190,"",{"normal":[null,3.99,8]},"Trainer"],
 ["028/028","Marnie",594189,"",{"normal":[null,6,6]},"Trainer"],
-["029/028","Zacian V",594195,"",{"holofoil":[22.45,18.5,25]},"Metal"],
-["030/028","Zamazenta V",594197,"",{"holofoil":[12.21,11.49,13.98]},"Metal"]]}
+["029/028","Zacian V",594195,"",{"holofoil":[22.87,18.5,25]},"Metal"],
+["030/028","Zamazenta V",594197,"",{"holofoil":[12.41,11.49,14.97]},"Metal"]]}

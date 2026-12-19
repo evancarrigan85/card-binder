@@ -7,7 +7,7 @@
 ["007/043","Pidgeot ex",737244,"None",{},"Colorless"],
 ["008/043","Hoothoot",737245,"None",{},"Colorless"],
 ["009/043","Noctowl",737246,"None",{},"Colorless"],
-["010/043","Squawkabilly ex",737247,"None",{},"Colorless"],
+["010/043","Squawkabilly ex",737247,"None",{"normal":[null,1,1]},"Colorless"],
 ["011/043","Unfair Stamp",737248,"None",{},"Trainer"],
 ["012/043","Energy Switch",737249,"None",{},"Trainer"],
 ["013/043","Electric Generator",737250,"None",{},""],
@@ -26,9 +26,9 @@
 ["026/043","Night Stretcher",737263,"None",{},"Trainer"],
 ["027/043","Counter Gain",737264,"None",{},"Trainer"],
 ["028/043","Rigid Band",737265,"None",{},"Trainer"],
-["029/043","Hero's Cape",737266,"None",{},"Trainer"],
+["029/043","Hero's Cape",737266,"None",{"holofoil":[null,4,4]},"Trainer"],
 ["030/043","Air Balloon",737267,"None",{},"Trainer"],
-["031/043","Maximum Belt",737268,"None",{"holofoil":[null,9.99,9.99]},"Trainer"],
+["031/043","Maximum Belt",737268,"None",{"holofoil":[null,9.99,10.79]},"Trainer"],
 ["032/043","Bravery Charm",737269,"None",{},"Trainer"],
 ["033/043","Technical Machine: Evolution",737270,"None",{},"Trainer"],
 ["034/043","Technical Machine: Devolution",737272,"None",{},"Trainer"],
@@ -41,4 +41,4 @@
 ["041/043","Lillie's Determination",737279,"None",{},"Trainer"],
 ["042/043","Ignition Energy",737281,"None",{},"Energy"],
 ["043/043","Prism Energy",737411,"None",{},"Energy"]],
-"s":[["Premium Trainer Box MEGA",648589,null,{"normal":[97.1,93.99,97.9]}]]}
+"s":[["Premium Trainer Box MEGA",648589,null,{"normal":[97.11,93.99,97.9]}]]}

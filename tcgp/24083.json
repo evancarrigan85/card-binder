@@ -5,7 +5,7 @@
 ["005/016","Blastoise",611207,"None",{},"Water"],
 ["006/016","Kyogre ex",611208,"None",{"1stEditionHolofoil":[null,125,125]},"Water"],
 ["007/016","Treecko (Delta Species)",611209,"None",{"unlimited":[null,4,5],"1stEdition":[null,10,10]},"Psychic"],
-["008/016","Grovyle (Delta Species)",611211,"None",{"unlimited":[null,2,2.5],"1stEdition":[null,4.25,4.75]},"Psychic"],
+["008/016","Grovyle (Delta Species)",611211,"None",{"unlimited":[null,2,2.5],"1stEdition":[null,4.25,4.5]},"Psychic"],
 ["009/016","Energy Search",611200,"None",{"unlimited":[null,1,1]},"Trainer"],
 ["010/016","Potion",611198,"None",{"unlimited":[null,3,3],"1stEdition":[null,3,3]},"Trainer"],
 ["011/016","PokeNav",611204,"None",{"1stEdition":[null,0.5,0.5]},"Trainer"],

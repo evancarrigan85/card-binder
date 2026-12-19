@@ -5,7 +5,7 @@
 ["005/026","Snubbull",605424,"None",{},"Fairy"],
 ["006/026","Cottonee",605425,"None",{},"Fairy"],
 ["007/026","Whimsicott",605426,"None",{},"Fairy"],
-["008/026","Diancie EX",605427,"None",{},"Fairy"],
+["008/026","Diancie EX",605427,"None",{"holofoil":[15,15,15]},"Fairy"],
 ["009/026","Meowth",605428,"None",{},"Colorless"],
 ["010/026","Kangaskhan",605429,"None",{},"Colorless"],
 ["011/026","Audino EX",605430,"None",{},"Colorless"],

@@ -5,11 +5,11 @@
 ["005/015","Ludicolo",612349,"None",{"unlimited":[1,1,1],"1stEdition":[3,4.95,4.95]},"Water"],
 ["006/015","Electrike",612350,"None",{"unlimited":[null,4,4],"1stEdition":[3.5,7,7.67]},"Lightning"],
 ["007/015","Manectric",612351,"None",{"unlimited":[null,4.49,4.75],"1stEdition":[null,5,6]},"Lightning"],
-["008/015","Rayquaza ex",612352,"None",{},"Colorless"],
+["008/015","Rayquaza ex",612352,"None",{"1stEditionHolofoil":[69.99,100,100]},"Colorless"],
 ["009/015","Energy Charge",612353,"None",{"unlimited":[null,1.5,1.5],"1stEdition":[null,2,2.5]},"Trainer"],
 ["010/015","Potion",612354,"None",{"1stEdition":[null,2,2],"unlimited":[null,1,1]},"Trainer"],
 ["011/015","Switch",612355,"None",{"unlimited":[null,1,1],"1stEdition":[null,5,5]},"Trainer"],
 ["012/015","Master Ball",612356,"None",{"1stEdition":[null,3,3],"unlimited":[null,1,1]},"Trainer"],
 ["013/015","Lady Outing",612357,"None",{"unlimited":[null,1,1]},"Trainer"],
 ["014/015","Professor Cozmo's Discovery",612358,"None",{"1stEdition":[null,9,9],"unlimited":[null,3,3]},"Trainer"],
-["015/015","Balloon Berry",612359,"None",{"1stEdition":[null,1.25,1.25],"unlimited":[null,3,4]},"Trainer"]]}
+["015/015","Balloon Berry",612359,"None",{"unlimited":[null,3,4]},"Trainer"]]}

@@ -17,7 +17,7 @@
 ["017/T","Dragonair",613964,"Common",{},"Colorless"],
 ["018/T","Dragonite",613965,"Common",{},"Colorless"],
 ["019/T","Larvitar",613947,"Common",{},"Fighting"],
-["020/T","Pupitar",613946,"Common",{},"Fighting"],
+["020/T","Pupitar",613946,"Common",{"normal":[25,50,50]},"Fighting"],
 ["021/T","Tyranitar ex",613966,"Common",{},"Darkness"],
 ["022/T","Imakuni?'s Whismur",613967,"Common",{},"Colorless"],
 ["023/T","Imakuni?'s Loudred",613968,"Common",{},"Colorless"],

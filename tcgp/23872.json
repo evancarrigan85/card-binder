@@ -19,13 +19,13 @@
 ["019/031","Switch",596587,"None",{"normal":[null,0.4,1.2]},"Trainer"],
 ["020/031","Pokemon Catcher",596588,"None",{"normal":[null,2,2]},"Trainer"],
 ["021/031","Misty's Water Command",596589,"None",{"holofoil":[null,17.99,24.99]},"Trainer"],
-["022/031","Misty's Determination",596590,"None",{"normal":[0.05,0.4,null]},"Trainer"],
+["022/031","Misty's Determination",596590,"None",{"normal":[0.05,null,null]},"Trainer"],
 ["023/031","Cynthia",596591,"None",{"normal":[null,8,14]},"Trainer"],
 ["024/031","Brock's Grit",596592,"None",{"normal":[null,40,40]},"Trainer"],
 ["025/031","Brock's Training",596593,"None",{"holofoil":[null,50,50]},"Trainer"],
 ["026/031","Hau",596594,"None",{"normal":[null,0.4,6]},"Trainer"],
 ["027/031","Pokemon Center Lady",596595,"None",{},"Trainer"],
-["028/031","Lillie",596596,"None",{"normal":[null,2.49,2.5]},"Trainer"],
+["028/031","Lillie",596596,"None",{"normal":[null,2.49,13.75]},"Trainer"],
 ["029/031","Misty's Cerulean City Gym",596597,"None",{},"Trainer"],
 ["030/031","Brock's Pewter City Gym",596598,"None",{"normal":[null,2,2]},"Trainer"],
-["031/031","Double Colorless Energy",596599,"None",{"normal":[null,0.4,1.2]},"Energy"]]}
+["031/031","Double Colorless Energy",596599,"None",{"normal":[null,2,2]},"Energy"]]}

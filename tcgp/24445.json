@@ -1,6 +1,6 @@
 {"id":24445,"lang":"ja","name":"MBD: MEGA Starter Set Mega Diancie ex","c":[["001/021","Snubbull",660147,"None",{"normal":[0.28,0.28,0.8]},"Psychic"],
 ["002/021","Granbull",660148,"None",{"normal":[0.99,0.5,1]},"Psychic"],
-["003/021","Cresselia",660149,"None",{"normal":[1,0.56,0.78]},"Psychic"],
+["003/021","Cresselia",660149,"None",{"normal":[0.99,0.56,0.78]},"Psychic"],
 ["004/021","Meloetta",660150,"None",{},"Psychic"],
 ["005/021","Mega Diancie ex",653861,"Common",{"holofoil":[4.96,3,5.52]},"Psychic"],
 ["006/021","Mimikyu",660151,"None",{},"Psychic"],
@@ -19,5 +19,5 @@
 ["019/021","Boss's Orders",660164,"None",{"normal":[null,0.3,0.8]},"Trainer"],
 ["020/021","Lillie's Determination",660165,"None",{"normal":[null,0.5,1]},"Trainer"],
 ["021/021","Mystery Garden",660166,"None",{"normal":[null,0.19,0.78]},"Trainer"],
-["022/021","Meloetta",654110,"Art Rare",{"holofoil":[7.22,6.58,9.5]},"Psychic"]],
-"s":[["MEGA Starter Set Mega Diancie ex",653859,null,{"normal":[18.2,18.2,26.98]}]]}
+["022/021","Meloetta",654110,"Art Rare",{"holofoil":[7.22,6.28,9.5]},"Psychic"]],
+"s":[["MEGA Starter Set Mega Diancie ex",653859,null,{"normal":[18.2,18.2,25.44]}]]}

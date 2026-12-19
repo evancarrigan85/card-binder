@@ -2,7 +2,7 @@
 ["002/015","Manectric",611686,"None",{},"Lightning"],
 ["003/015","Mew ex",611687,"None",{},"Psychic"],
 ["004/015","Baltoy",611688,"None",{"normal":[null,1.5,2.25]},"Psychic"],
-["005/015","Claydol",611689,"None",{"normal":[null,2,2]},"Psychic"],
+["005/015","Claydol",611689,"None",{"normal":[null,2,5.5]},"Psychic"],
 ["006/015","Zangoose",611690,"None",{"normal":[14,7.7,7.7]},"Colorless"],
 ["007/015","Energy Search",611691,"None",{},"Trainer"],
 ["008/015","Master Ball",611692,"None",{"normal":[null,1,1]},"Trainer"],

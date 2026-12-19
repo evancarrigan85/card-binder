@@ -4,7 +4,7 @@
 ["004/018","Steven's Skarmory",619277,"None",{"normal":[1.46,1.45,1.47]},"Metal"],
 ["005/018","Steven's Beldum",619278,"None",{"normal":[1.1,0.99,1.09]},"Metal"],
 ["006/018","Steven's Metang",619279,"None",{"normal":[1.07,0.99,1.06]},"Metal"],
-["007/018","Steven's Metagross ex",619280,"None",{"holofoil":[2.39,1.5,2.74]},"Metal"],
+["007/018","Steven's Metagross ex",619280,"None",{"holofoil":[2.39,1.5,2.48]},"Metal"],
 ["008/018","Energy Recycler",619281,"None",{"normal":[null,2.5,3.98]},"Trainer"],
 ["009/018","Super Rod",619282,"None",{"normal":[1.99,0.99,1.73]},"Trainer"],
 ["010/018","Buddy-Buddy Poffin",619283,"None",{"normal":[null,1,1.51]},"Trainer"],
@@ -16,5 +16,5 @@
 ["016/018","Professor's Research",619289,"None",{"normal":[null,0.29,0.3]},"Trainer"],
 ["017/018","Boss's Orders",619290,"None",{"normal":[null,0.4,0.5]},"Trainer"],
 ["018/018","Granite Cave",619291,"None",{"normal":[null,1.29,1.39]},"Trainer"],
-["019/018","Steven's Beldum",619292,"None",{"holofoil":[21.39,20,21.39]},"Metal"]],
-"s":[["ex Starter Set Steven's Beldum & Metagross ex",619293,null,{"normal":[29.99,30,35]}]]}
+["019/018","Steven's Beldum",619292,"None",{"holofoil":[21.39,20,21.32]},"Metal"]],
+"s":[["ex Starter Set Steven's Beldum & Metagross ex",619293,null,{"normal":[29.99,30,35.99]}]]}

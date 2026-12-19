@@ -31,7 +31,7 @@
 ["031/041","Teammates",599117,"None",{},"Trainer"],
 ["032/041","Ninja Boy",599118,"None",{},"Trainer"],
 ["033/041","Skyla",599119,"None",{},"Trainer"],
-["034/041","Professor Sycamore",599120,"None",{"normal":[2,2,2]},"Trainer"],
+["034/041","Professor Sycamore",599120,"None",{"normal":[2,1.5,2]},"Trainer"],
 ["035/041","Pokemon Ranger",599121,"None",{},"Trainer"],
 ["036/041","Wally",599122,"None",{"normal":[null,3.95,3.95]},"Trainer"],
 ["037/041","Rough Seas",599123,"None",{"normal":[null,4,4.48]},"Trainer"],

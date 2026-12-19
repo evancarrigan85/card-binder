@@ -1,10 +1,10 @@
-{"id":23795,"lang":"ja","name":"SV: Chien-Pao ex Battle Master Deck","c":[["001/019","Origin Forme Palkia V",588605,"None",{"holofoil":[2.28,2.25,2.4]},"Water"],
+{"id":23795,"lang":"ja","name":"SV: Chien-Pao ex Battle Master Deck","c":[["001/019","Origin Forme Palkia V",588605,"None",{"holofoil":[2.28,2,2.25]},"Water"],
 ["002/019","Origin Forme Palkia VSTAR",588609,"None",{"holofoil":[null,1.1,1.1]},"Water"],
-["003/019","Radiant Greninja",588614,"None",{"holofoil":[4.52,4.89,13.87]},"Water"],
+["003/019","Radiant Greninja",588614,"None",{"holofoil":[4.52,4.89,4.89]},"Water"],
 ["004/019","Frigibax",588622,"None",{"normal":[0.92,0.79,0.81]},"Water"],
 ["005/019","Arctibax",588616,"None",{"normal":[1,null,null]},"Water"],
-["006/019","Baxcalibur",588618,"None",{"normal":[3.94,2.48,3.47]},"Water"],
-["007/019","Chien-Pao ex",588612,"None",{"holofoil":[1.55,1.53,1.58]},"Water"],
+["006/019","Baxcalibur",588618,"None",{"normal":[3.94,2.48,3]},"Water"],
+["007/019","Chien-Pao ex",588612,"None",{"holofoil":[1.48,1.47,1.57]},"Water"],
 ["008/019","Bidoof",588615,"None",{"normal":[0.97,4.99,4.99]},"Colorless"],
 ["009/019","Bibarel",588617,"None",{"normal":[null,0.9,0.95]},"Colorless"],
 ["010/019","Superior Energy Retrieval",588613,"None",{"normal":[null,1.5,2]},"Trainer"],
@@ -17,4 +17,4 @@
 ["017/019","Professor's Research",588621,"None",{"normal":[null,1.5,1.75]},"Trainer"],
 ["018/019","Boss's Orders",588606,"None",{"normal":[null,1.5,2]},"Trainer"],
 ["019/019","Beach Court",588604,"None",{"normal":[null,1.5,1.75]},"Trainer"]],
-"s":[["Chien-Pao ex Battle Master Deck",593967,null,{"normal":[22.5,22,22]}]]}
+"s":[["Chien-Pao ex Battle Master Deck",593967,null,{"normal":[22.5,22,28.5]}]]}
