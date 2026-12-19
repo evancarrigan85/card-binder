@@ -1,0 +1,40 @@
+# Handoff: where the ready-to-share work stands
+
+Kept up to date while the work runs, so a stop for any reason (a usage limit, a closed session) loses nothing. Newest
+first. The branch is `claude/pokemon-card-collection-app-czwfo6`; nothing here is live until Evan says yes.
+
+## 19 Dec 2026: round 3 resumed
+
+**Live (main, 0de757f):** round 2 plus the key-saving fix. Scores of that page: total 98.17, ready to share 98.18
+(purpose 100, polish 100, elegance 93.8, insight 100, taste 97.1), checks 481 passed, 0 failed.
+
+**On the branch since main:** "ho oh" / "hooh" find Ho-Oh, the nearest name first ("mr rime": the plain card before
+the V); the photo reader says what this page keeps, not what Anthropic keeps.
+
+**In progress (round 3):** an eye-roll review (a stranger's read, 25 findings, 17 Dec) and the share eval's last gaps.
+Five parallel agents stopped at a usage limit on 17 Dec, two with work half done (set page, trade screen), three before
+starting (card view, rarity words, shops). Their worktrees are local to the session's container; if it is gone, start
+those areas again from the list below.
+
+**The eye-roll findings, by area** (fix in this order; the first three a collector notices at once):
+- Card view: Base Set Charizard's picture is 1st Edition, its price Unlimited; the 30th Classic Collection Pikachu is
+  described as a 2021 Celebrations reprint; the version hint talks of reverse holos when the choice is 1st Edition;
+  secret-rare sentences that contradict the card's number ("25 / 25", "one of 1"); Japanese cards described with
+  English symbols; card numbers written several ways.
+- Shops: pack counts wrong in the data (151 Ultra-Premium Collection "2 packs", CA$551 a pack; it has 16), from
+  tools/tcgplayer.mjs packsOf(); any price under the going rate cheered as "a good price" (CA$5 for an ETB); "after the
+  set came out" for a date months later; untidy product names.
+- Rarity words: the rarity table broken on a phone (no data-l labels); "shiny" used for holo foil and for Shiny
+  Pokémon; the "Special rare" level holds Double Rares, not Special Illustration Rares; secret rares "in older sets",
+  "like 115/102" (Base Set had none); Common "most of the cards in a pack"; "Your Charizard is only a Rare".
+- Set page: "1 sell for"; "one of 19 sets in the Scarlet & Violet series" counts promo lists; "this symbol MEW and the
+  letters MEW"; "the cheapest packs" leaves tins out.
+- Trade: "about CA$986.37" (round "about" figures, binder header and wishlist too); the give side doesn't say which
+  Pikachu is which.
+- Everywhere: prices said to be for cards in "good condition" (TCGplayer's market price is near mint).
+
+**The share eval's last gaps:** a set's page has about 160 words before her cards and half its letters under 14 px;
+the trade screen has about 145 words before the cards to tap (96 on a new trade).
+
+**Next step:** finish and merge each area, one commit each; run the whole evals (`node evals/run.mjs --checks <log>`)
+and the app's checks (`node test/check.cjs`, about 25 minutes); save the scores with `--update`; update this note.
