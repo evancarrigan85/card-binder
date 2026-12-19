@@ -618,12 +618,24 @@ const srv = http.createServer((q, r) => {
       await tp.waitForLoadState('networkidle'); await tp.waitForTimeout(500);
       await tp.evaluate(o => localStorage.setItem('cardbinder.v1', o), JSON.stringify(VB)); await tp.reload(); await tp.goto(base + '#value'); await tp.waitForSelector('.kpi.hero');
       const vk = (await tp.textContent('.kpis')).replace(/\s+/g, ' '), rv = (await tp.textContent('#rareVal').catch(() => '')).replace(/\s+/g, ' ');
-      ok(`${label}: the Value page shows rare isn’t valuable with her own cards, when her rarest is also her most valuable (${rv})`, rv === 'Your Charizard is only a Rare, but it sells for US$12.50. Your rarer Mew ex (Double Rare) sells for just US$0.90.'
+      ok(`${label}: the Value page shows rare isn’t valuable with her own cards, when her rarest is also her most valuable (${rv})`, rv === 'Your Charizard from Paradox Rift (2024) is a Rare Holo and sells for US$12.50. Your Mew ex from 151 (2024) is a rarer kind of card (a Double Rare), but sells for just US$0.90.'
         && !/Your rarest card is/.test(await tp.textContent('#main')) && (await tp.textContent('main h2')).trim() === 'What my binder is worth');
       ok(`${label}: its tiles say what share her top card is and what a typical card sells for, each number level with its neighbours (${vk})`, /My top card is ?67% ?of what my binder is worth/.test(vk)
         && /A typical card ?US\$0\.70 ?half of my cards sell for less/.test(vk) && !/different|every card has a price/.test(vk)
         && await tp.$$eval('.kpi', l => { const rows = {}; for (const k of l) { const t = Math.round(k.getBoundingClientRect().top); (rows[t] = rows[t] || []).push(k.querySelector('b').getBoundingClientRect().top); }
           return Object.values(rows).every(r => r.every(v => Math.abs(v - r[0]) <= 1)); }));
+      // the pair is two cards of one set when she has such a pair, even when two cards of different times differ by more; and
+      // a holo from 1999 is never “only a Rare” (it was the rarest card in Base Set), while a Common is only a Common
+      const BS = { id: 'base1', name: 'Base Set', series: 'Base', pt: 102, t: 102, date: '1999-01-09', sym: '', code: 'BS' }, onSet = (o, set) => (Object.assign(o.c.set, set), o);
+      const VB2 = Object.assign({}, TR, { wish: {}, cards: { 'base1-4': onSet(rar(pc('base1-4', 'Charizard', '4', 'Base Set', 102, 300, 1, 'holofoil'), 'Rare Holo'), BS),
+        'sv02-279': rar(pc('sv02-279', 'Basic Water Energy', '279', 'Paldea Evolved', 193, 7, 1, 'holofoil'), 'Hyper Rare'),
+        'sv03.5-025': pc('sv03.5-025', 'Pikachu', '25', '151', 165, 5, 1), 'sv03.5-151': rar(pc('sv03.5-151', 'Mew ex', '151', '151', 165, 0.9, 1, 'holofoil'), 'Double Rare') } });
+      const rvOf = async db => { await tp.evaluate(o => localStorage.setItem('cardbinder.v1', o), JSON.stringify(db)); await tp.reload(); await tp.waitForSelector('.kpi.hero');
+        return (await tp.textContent('#rareVal').catch(() => '')).replace(/\s+/g, ' '); };
+      const rv2 = await rvOf(VB2), rv3 = await rvOf(Object.assign({}, VB2, { cards: { 'base1-4': VB2.cards['base1-4'], 'sv02-279': VB2.cards['sv02-279'] } }));
+      ok(`${label}: rare isn’t valuable is shown with two cards of one set first, and a 1999 holo isn’t called “only a Rare” (${rv2} / ${rv3})`,
+        rv2 === 'Your Pikachu from 151 (2024) is only a Common, but it sells for US$5.00. Your Mew ex from the same set is a rarer kind of card (a Double Rare) and sells for just US$0.90.'
+        && rv3 === 'Your Charizard from Base Set (1999) is a Rare Holo and sells for US$300.00. Your Basic Water Energy from Paldea Evolved (2024) is a rarer kind of card (a Hyper Rare), but sells for just US$7.00.');
       ok(`${label}: no script errors in a trade ${terrs.join(' | ')}`, terrs.length === 0);
       await tctx.close();
     }

@@ -1878,15 +1878,26 @@ V.value = () => {
     : `<div class="kpi"><span class="muted">Half the value is in</span><b>${half} card${half === 1 ? '' : 's'}</b><span class="muted">my top ${half} of ${qty} cards</span></div>`;
   // rare is not the same as valuable, shown with her own cards: her most valuable card that sells for well over a rarer
   // card of hers (twice as much and a dollar more, so a few cents' wobble is no proof), and the rarest of those, then the
-  // cheapest. Promos and cards whose rarity isn't known aren't on the ladder of rarities, so they are left out. With no
-  // such pair in her binder, the line is left out.
+  // cheapest. Two cards of one set make the fairest pair (their symbols were printed for each other), then two of one
+  // series of sets, then any two, each named with its set and year so an old card's age shows. Promos and cards whose
+  // rarity isn't known aren't on the ladder of rarities, so they are left out. With no such pair in her binder, the line
+  // is left out.
   const ladder = all.map(o => ({ o, t: tierOf(o.c.rarity), p: priceOf(o.c, o.v) })).filter(x => x.t >= 1 && x.p);
+  const kin = [(a, b) => a.o.c.set.id === b.o.c.set.id, (a, b) => !!a.o.c.set.series && a.o.c.set.series === b.o.c.set.series, () => true];
   let lo = null, hi = null;
-  for (const a of ladder.slice().sort((x, y) => y.p.usd - x.p.usd)) {
-    hi = ladder.filter(x => x.t > a.t && x.p.usd * 2 <= a.p.usd && a.p.usd - x.p.usd >= 1).sort((x, y) => y.t - x.t || x.p.usd - y.p.usd)[0];
-    if (hi) { lo = a; break; }
+  for (const near of kin) {
+    for (const a of ladder.slice().sort((x, y) => y.p.usd - x.p.usd)) {
+      hi = ladder.filter(x => near(a, x) && x.t > a.t && x.p.usd * 2 <= a.p.usd && a.p.usd - x.p.usd >= 1).sort((x, y) => y.t - x.t || x.p.usd - y.p.usd)[0];
+      if (hi) { lo = a; break; }
+    }
+    if (lo) break;
   }
   const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  const setYear = c => { const y = String(c.set.date || '').slice(0, 4); return setTitle(c.set) + (/^\d{4}$/.test(y) ? ` (${y})` : ''); };
+  // a Common or Uncommon is “only” that in any era; a Rare is not called “only” one, since in the first sets (Base Set,
+  // Jungle, Fossil) a holo Rare was the rarest card there was
+  const rareVal = !lo ? '' : `Your <b>${esc(cardName(lo.o.c))}</b> from ${esc(setYear(lo.o.c))} is ${lo.t <= 2 ? `only ${esc(an(TIERS[lo.t].name))}, but it` : `${esc(an(rarText(lo.o.c)))} and`} sells for <b>${money(lo.p.usd, lo.p.est)}</b>.
+    Your <b>${esc(cardName(hi.o.c))}</b> from ${hi.o.c.set.id === lo.o.c.set.id ? 'the same set' : esc(setYear(hi.o.c))} is a rarer kind of card (${esc(an(rarText(hi.o.c)))})${lo.t <= 2 ? ' and' : ', but'} sells for just <b>${money(hi.p.usd, hi.p.est)}</b>.`;
   const oldest = all.slice().sort(bySetNo)[0];
   const dates = all.map(o => o.c.pd && String(o.c.pd).replace(/\//g, '-')).filter(Boolean).sort();
   return `<div class="seg vnav" role="group" aria-label="Value"><a href="#value" aria-current="page">My cards</a><a href="#shop">In the shops</a></div>
@@ -1903,7 +1914,7 @@ V.value = () => {
   <div class="cols">
     <div class="panel"><h3>My top ${top.length}</h3><ol class="top10">${top.map((o, i) => { const p = priceOf(o.c, o.v); return `<li><button data-card="${esc(o.c.id)}"><span class="r">${i + 1}</span>${libPic(o.c) ? `<img src="${esc(o.c.img)}" alt="" data-ph="">` : '<span></span>'}<span><b>${esc(cardName(o.c))}</b><br><span class="small muted">${esc(rarText(o.c))} · ${esc(setTitle(o.c.set))}</span></span><span class="v" style="font-weight:800;white-space:nowrap">${money(p.usd, p.est)}${o.q > 1 ? `<br><span class="small muted">×${o.q}</span>` : ''}</span></button></li>`; }).join('') || '<li class="muted">No prices yet.</li>'}</ol></div>
     <div class="panel"><h3>Rare is not the same as valuable</h3>
-      ${lo ? `<p class="small" id="rareVal">Your <b>${esc(cardName(lo.o.c))}</b> is ${esc(lo.t <= 3 ? 'only ' + an(TIERS[lo.t].name) : an(rarText(lo.o.c)))}, but it sells for <b>${money(lo.p.usd, lo.p.est)}</b>. Your rarer <b>${esc(cardName(hi.o.c))}</b> (${esc(rarText(hi.o.c))}) sells for just <b>${money(hi.p.usd, hi.p.est)}</b>.</p>` : ''}
+      ${lo ? `<p class="small" id="rareVal">${rareVal}</p>` : ''}
       <p class="small">Price comes from <b>how many people want a card</b> compared with <b>how many exist</b>. Rarity is only part of that. Favourite Pokémon (Charizard, Pikachu, Umbreon, Gengar…), beautiful art, an old set that isn’t printed any more, and perfect condition can all push the price up. A card from a set that was printed in huge numbers can stay cheap even if it’s rare.</p>
       ${oldest ? `<p class="small">Your oldest card: <b>${esc(cardName(oldest.c))}</b> from ${esc(setTitle(oldest.c.set))}, which came out in ${esc((oldest.c.set.date || '').slice(0, 4))}.</p>` : ''}
     </div>
