@@ -277,8 +277,11 @@ const srv = http.createServer((q, r) => {
     ok(`${label}: a newer set says how to spot its cards`, /look for the letters TWM near the bottom of the card/.test(ab6) && !/this symbol/.test(ab6) && await page.locator('.about img.sym').count() === 0 && /Its 59 secret cards are numbered past 167, like 168\/167\./.test(ab6));
     await page.goto(base + '#set-swsh11tg');
     await page.waitForSelector('[data-card="swsh11tg-TG05"]', { timeout: 60000 });
-    const tg = page.locator('[data-card="swsh11tg-TG05"] img'); await tg.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => { const i = document.querySelector('[data-card="swsh11tg-TG05"] img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 60000 });
+    // the set page redraws its tiles as prices come in, so the tile is found afresh each time it is scrolled to: a picture
+    // scrolled to once could be replaced mid-scroll ("Element is not attached to the DOM", which stopped the checks on 17 Dec)
+    const tg = page.locator('[data-card="swsh11tg-TG05"] img');
+    await page.waitForFunction(() => { const i = document.querySelector('[data-card="swsh11tg-TG05"] img'); if (!i) return false;
+      i.scrollIntoView({ block: 'center' }); return i.complete && i.naturalWidth > 0; }, null, { timeout: 60000, polling: 250 });
     ok(`${label}: a Trainer Gallery card gets its picture from pokemontcg.io's picture library`, (await tg.getAttribute('src')) === 'https://images.pokemontcg.io/swsh11tg/TG05.png');
     await page.click('[data-card="swsh11tg-TG05"]');
     ok(`${label}: and its card view says where the picture is from`, /Pokémon TCG API’s picture library/.test(await page.textContent('.sheet')) && /Trainer Gallery Rare Holo/.test(await page.textContent('.sheet')));
