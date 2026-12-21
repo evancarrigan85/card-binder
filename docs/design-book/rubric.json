@@ -1,0 +1,187 @@
+{
+ "name": "Evan's design book rubric",
+ "version": "2026-12-21",
+ "doc": "https://claude.ai/artifact/NBFnDfHD1CUGDdipQbjvop",
+ "how": "Separate judge, pass/fail per check, never 1-5. 'evan' checks block; 'inferred' checks are flagged only until Evan confirms them. Close every round with the 30-second test: what can you do tonight, what would you add next.",
+ "checks": [
+  {
+   "id": "V1",
+   "name": "Charm and reason",
+   "basis": "evan 2026-12-19",
+   "fail": "The builder can't say in one sentence why this style suits this content, or it looks like a placeholder."
+  },
+  {
+   "id": "V2",
+   "name": "Craft level",
+   "basis": "evan 2026-12-19",
+   "fail": "Looks amateur next to its named reference: flat rectangle sprites, mixed outline styles, muddy or random palette, blurry scaling."
+  },
+  {
+   "id": "V3",
+   "name": "Intention over detail",
+   "basis": "evan 2026-12-19",
+   "fail": "Something is there for detail's sake and does no job."
+  },
+  {
+   "id": "V4",
+   "name": "System visible",
+   "basis": "evan 2026-12-17/19",
+   "fail": "What gives which move, or what one change adds, needs a paragraph to understand."
+  },
+  {
+   "id": "V5",
+   "name": "Reactive",
+   "basis": "evan 2026-12-19",
+   "fail": "Looks the same whatever the person owns, or nothing answers touch."
+  },
+  {
+   "id": "V6",
+   "name": "Their own things",
+   "basis": "evan (taste file)",
+   "fail": "Shows gear they don't own beyond 3 clearly marked 'could add' items."
+  },
+  {
+   "id": "V7",
+   "name": "Right container",
+   "basis": "evan 2026-12-19",
+   "fail": "Big gear sits in a drawer, or small items clutter the scene."
+  },
+  {
+   "id": "V8",
+   "name": "Accurate enough to use",
+   "basis": "evan 2026-12-20",
+   "fail": "In an overhead or plan view, a thing's size, shape or place doesn't match the real space, so you couldn't plan from it."
+  },
+  {
+   "id": "W1",
+   "name": "Concrete",
+   "basis": "evan 2026-12-16/19",
+   "fail": "A line names no real gear, move or number, or uses engine words ('KB 35 #2', 'lights', '2.3 m')."
+  },
+  {
+   "id": "W2",
+   "name": "Natural",
+   "basis": "evan 2026-12-19",
+   "fail": "A coach wouldn't say it out loud that way."
+  },
+  {
+   "id": "W3",
+   "name": "No prizes",
+   "basis": "evan 2026-12-16",
+   "fail": "Streaks, rewards, locks or confetti appear."
+  },
+  {
+   "id": "B1",
+   "name": "One brand",
+   "basis": "evan 2026-12-16; craft sheet",
+   "fail": "More than 5 type sizes, a second accent colour, or it reads as a personal hobby page."
+  },
+  {
+   "id": "B2",
+   "name": "Depth kept",
+   "basis": "evan 2026-12-16",
+   "fail": "Information a person needs was cut rather than moved one tap down."
+  },
+  {
+   "id": "X1",
+   "name": "Labels belong",
+   "basis": "inferred",
+   "fail": "Text floats over a painting like a sticker."
+  },
+  {
+   "id": "X2",
+   "name": "Material finish",
+   "basis": "inferred",
+   "fail": "Gloss, neon or chrome instead of a matte, warm, crafted surface."
+  },
+  {
+   "id": "X3",
+   "name": "Colour discipline",
+   "basis": "inferred (Evan's 2026-12-20 pick)",
+   "fail": "A scene uses more than a few base colours, or spends its bright colour on the ground instead of the subject."
+  },
+  {
+   "id": "U1",
+   "name": "Built for the hand",
+   "basis": "evan 2026-12-21 ('If it's not well built from a user interface standard, it's shit.')",
+   "fail": "Tap targets under 44 x 44 px, the main action out of thumb reach, or something that needs a hover."
+  },
+  {
+   "id": "U2",
+   "name": "Readable",
+   "basis": "evan 2026-12-21 ('If it's not well built from a user interface standard, it's shit.')",
+   "fail": "Text under 14 px, body contrast under 4.5 to 1, or text cut off, overlapping or out of its box."
+  },
+  {
+   "id": "U3",
+   "name": "Findable",
+   "basis": "evan 2026-12-21 ('If it's not well built from a user interface standard, it's shit.')",
+   "fail": "You can't tell where you are, Back doesn't go where you came from, or there's no one obvious next step."
+  },
+  {
+   "id": "U4",
+   "name": "Answers every touch",
+   "basis": "evan 2026-12-21 ('If it's not well built from a user interface standard, it's shit.')",
+   "fail": "A tap shows no change, or a loading or empty state doesn't say what's happening and what to do."
+  },
+  {
+   "id": "U5",
+   "name": "Works for everyone",
+   "basis": "evan 2026-12-21 ('If it's not well built from a user interface standard, it's shit.')",
+   "fail": "No reduced-motion fallback, unlabelled images or icons, or meaning carried by colour alone."
+  }
+ ],
+ "examples": {
+  "pass": [
+   "gear-unlocks/book/map-g-empty-03.png (ability map: bench you don't own, dashed lines to its 6 moves)"
+  ],
+  "fail": [
+   "gear-unlocks/book/room-f-garage-00.png (SVG-rect pixel garage: fails V2, X1; Evan 2026-12-19 'awful shit pixel art')"
+  ]
+ },
+ "books": {
+  "main": "design-book/main.md",
+  "groundwork": "design-book/groundwork.md",
+  "before_us": "design-book/before-us.md",
+  "card_binder": "design-book/card-binder.md"
+ },
+ "project_checks": {
+  "before_us": [
+   {
+    "id": "BU1",
+    "name": "Labelled",
+    "fail": "Something in a picture has no documented, inferred or imagined label one tap away."
+   },
+   {
+    "id": "BU2",
+    "name": "Together",
+    "fail": "Animals share a scene without evidence they lived at the same place and time."
+   },
+   {
+    "id": "BU3",
+    "name": "Link certainty",
+    "fail": "A relationship is drawn with no certainty level or no evidence behind it."
+   },
+   {
+    "id": "BU4",
+    "name": "Model named",
+    "fail": "A map gives no plate model or time slice."
+   },
+   {
+    "id": "BU5",
+    "name": "Back to us",
+    "fail": "A scene or map has nothing that ties it to the reader today."
+   },
+   {
+    "id": "BU6",
+    "name": "Anatomy",
+    "fail": "Shrink-wrapped bodies, sparse feathers on feathered dinosaurs, or a body that contradicts its relatives."
+   },
+   {
+    "id": "BU7",
+    "name": "No horror",
+    "fail": "Gore, snarling or invented danger."
+   }
+  ]
+ }
+}
