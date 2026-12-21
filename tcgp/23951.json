@@ -1,6 +1,6 @@
-{"id":23951,"lang":"ja","name":"BK: Terrakion Battle Strength Deck","c":[["001/014","Joltik",605013,"None",{"normal":[2,1,1.2]},"Lightning"],
+{"id":23951,"lang":"ja","name":"BK: Terrakion Battle Strength Deck","c":[["001/014","Joltik",605013,"None",{"normal":[2,1.5,2]},"Lightning"],
 ["002/014","Galvantula",605014,"None",{"normal":[null,0.75,12.37]},"Lightning"],
-["003/014","Sigilyph",605015,"None",{"normal":[null,4,4.5]},"Psychic"],
+["003/014","Sigilyph",605015,"None",{"normal":[null,1.18,1.18]},"Psychic"],
 ["004/014","Gothita",605016,"None",{"normal":[1.99,1,2]},"Psychic"],
 ["005/014","Roggenrola",605017,"None",{"normal":[null,1,1.25]},"Fighting"],
 ["006/014","Boldore",605018,"None",{"normal":[null,5.14,5.57]},"Fighting"],

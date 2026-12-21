@@ -36,7 +36,7 @@
 ["036/072","Hitmonlee",605221,"None",{"normal":[null,3.5,3.5]},"Fighting"],
 ["037/072","Hitmonchan",605220,"None",{},"Fighting"],
 ["038/072","Rhyhorn",605254,"None",{"normal":[null,3,3]},"Fighting"],
-["039/072","Clefairy",605201,"None",{},"Fairy"],
+["039/072","Clefairy",605201,"None",{"normal":[39,45,45]},"Fairy"],
 ["040/072","Clefable",605200,"None",{},"Fairy"],
 ["041/072","Mr. Mime",605236,"None",{},"Fairy"],
 ["042/072","Meowth",605234,"None",{},"Colorless"],

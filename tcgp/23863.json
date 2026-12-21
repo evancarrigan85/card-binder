@@ -15,7 +15,7 @@
 ["015/024","Net Ball",596103,"None",{"normal":[null,0.99,0.99]},"Trainer"],
 ["016/024","Pokémon Communication",596096,"None",{"normal":[null,0.25,0.79]},"Trainer"],
 ["017/024","Metal Frying Pan",596100,"None",{"normal":[null,0.5,0.75]},"Trainer"],
-["018/024","Erika's Hospitality",596104,"None",{"normal":[null,1,1.5]},"Trainer"],
+["018/024","Erika's Hospitality",596104,"None",{"normal":[null,0.5,1]},"Trainer"],
 ["019/024","Cynthia",596099,"None",{"normal":[null,1.5,1.83]},"Trainer"],
 ["020/024","Green's Exploration",596105,"None",{},"Trainer"],
 ["021/024","Welder",596107,"None",{"normal":[null,0.25,0.45]},"Trainer"],

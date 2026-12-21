@@ -19,7 +19,7 @@
 ["019/051","Raichu GX",596482,"None",{"holofoil":[10,10,10]},"Lightning"],
 ["020/051","Voltorb",596500,"None",{"normal":[null,10,10]},"Lightning"],
 ["021/051","Electrode",596501,"None",{"normal":[null,4,7]},"Lightning"],
-["022/051","Togedemaru",596502,"None",{"normal":[4,2,2]},"Lightning"],
+["022/051","Togedemaru",596502,"None",{},"Lightning"],
 ["023/051","Ekans",596503,"None",{"normal":[5,7,7.5]},"Psychic"],
 ["024/051","Jynx",596504,"None",{"normal":[10,2.89,5.45]},"Psychic"],
 ["025/051","Mewtwo GX",596483,"None",{"holofoil":[12.33,15,26.89]},"Psychic"],

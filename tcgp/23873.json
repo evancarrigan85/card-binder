@@ -7,7 +7,7 @@
 ["007/035","Magnezone",596635,"None",{"normal":[0.99,1.99,4]},"Lightning"],
 ["008/035","Inkay",596641,"None",{"normal":[6,3,12]},"Psychic"],
 ["009/035","Malamar",596640,"None",{"normal":[null,4.19,5.5]},"Psychic"],
-["010/035","Tapu Lele GX",596625,"None",{"holofoil":[null,6,6]},"Psychic"],
+["010/035","Tapu Lele GX",596625,"None",{},"Psychic"],
 ["011/035","Altaria",596642,"None",{"normal":[5.5,5,5.47]},"Dragon"],
 ["012/035","Swablu",596645,"None",{"normal":[12.5,9.99,12.5]},"Colorless"],
 ["013/035","Aqua Patch",596626,"None",{},"Trainer"],

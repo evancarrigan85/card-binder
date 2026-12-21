@@ -9,5 +9,5 @@
 ["009/013","Geodude",608964,"None",{"normal":[null,1.25,2.97]},"Fighting"],
 ["010/013","Hippopotas",608965,"None",{"normal":[0.35,1.49,2]},"Fighting"],
 ["011/013","Meowth",608966,"None",{},"Colorless"],
-["012/013","Potion",608967,"None",{"normal":[null,0.25,2.63]},"Trainer"],
+["012/013","Potion",608967,"None",{"normal":[null,5,5]},"Trainer"],
 ["013/013","Poke Ball",608968,"None",{"normal":[null,0.25,2.57]},"Trainer"]]}

@@ -5,7 +5,7 @@
 ["005/021","Mareep",591279,"None",{"normal":[1.49,0.85,1.83]},"Lightning"],
 ["006/021","Flaaffy",591280,"None",{"normal":[1.24,0.75,1.41]},"Lightning"],
 ["007/021","Ampharos ex",591281,"None",{"holofoil":[5.16,3.99,5]},"Lightning"],
-["008/021","Rotom",591282,"None",{"normal":[3.89,3.5,3.77]},"Lightning"],
+["008/021","Rotom",591282,"None",{"normal":[null,3.5,3.77]},"Lightning"],
 ["009/021","Lechonk",591283,"None",{"normal":[3,2.75,2.75]},"Colorless"],
 ["010/021","Flamigo",591284,"None",{"normal":[0.15,0.21,null]},"Colorless"],
 ["011/021","Energy Search",591285,"None",{"normal":[null,0.25,0.57]},"Trainer"],
