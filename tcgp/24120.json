@@ -4,7 +4,7 @@
 ["004/018","Seadra",612722,"None",{},"Water"],
 ["005/018","Lotad",612723,"None",{"normal":[null,49,49]},"Water"],
 ["006/018","Lombre",612724,"None",{},"Water"],
-["007/018","Ludicolo",612725,"None",{},"Water"],
+["007/018","Ludicolo",612725,"None",{"normal":[null,24.99,24.99]},"Water"],
 ["008/018","Spoink",612726,"None",{},"Psychic"],
 ["009/018","Slakoth",612727,"None",{},"Colorless"],
 ["010/018","Vigoroth",612728,"None",{},"Colorless"],

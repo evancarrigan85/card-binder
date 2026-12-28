@@ -1,6 +1,6 @@
-{"id":24157,"lang":"ja","name":"T Promotional cards","c":[["001/T","Flareon",613948,"Common",{"normal":[null,700,700]},"Fire"],
+{"id":24157,"lang":"ja","name":"T Promotional cards","c":[["001/T","Flareon",613948,"Common",{"normal":[null,699.99,700]},"Fire"],
 ["002/T","Vaporeon",613949,"Common",{"normal":[null,600,600]},"Water"],
-["003/T","Jolteon",613950,"Common",{"normal":[199.99,350,350]},"Lightning"],
+["003/T","Jolteon",613950,"Common",{"normal":[199.99,350,383.78]},"Lightning"],
 ["004/T","Slowpoke",613951,"Common",{},"Psychic"],
 ["005/T","Slowbro",613952,"Common",{},"Psychic"],
 ["006/T","Slowking",613953,"Common",{},"Water"],
@@ -19,6 +19,6 @@
 ["019/T","Larvitar",613947,"Common",{},"Fighting"],
 ["020/T","Pupitar",613946,"Common",{"normal":[25,50,50]},"Fighting"],
 ["021/T","Tyranitar ex",613966,"Common",{},"Darkness"],
-["022/T","Imakuni?'s Whismur",613967,"Common",{},"Colorless"],
+["022/T","Imakuni?'s Whismur",613967,"Common",{"normal":[199.99,299.99,299.99]},"Colorless"],
 ["023/T","Imakuni?'s Loudred",613968,"Common",{},"Colorless"],
 ["024/T","Imakuni?'s Exploud ex",613969,"Common",{},"Colorless"]]}

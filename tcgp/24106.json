@@ -1,5 +1,5 @@
-{"id":24106,"lang":"ja","name":"Typhlosion Constructed Starter Deck","c":[["001/016","Cyndaquil",611981,"None",{"1stEdition":[4,9.99,9.99]},"Fire"],
-["002/016","Quilava",611980,"None",{"1stEdition":[4,2,2]},"Fire"],
+{"id":24106,"lang":"ja","name":"Typhlosion Constructed Starter Deck","c":[["001/016","Cyndaquil",611981,"None",{"1stEdition":[4,2.99,2.99]},"Fire"],
+["002/016","Quilava",611980,"None",{"1stEdition":[4,6.99,6.99]},"Fire"],
 ["003/016","Typhlosion ex",611977,"None",{"1stEditionHolofoil":[35,38.59,39.3]},"Fire"],
 ["004/016","Unown",611976,"None",{},"Psychic"],
 ["005/016","Wooper",611985,"None",{},"Fighting"],
@@ -13,4 +13,4 @@
 ["013/016","Professor Elm's Training Method",611975,"None",{},"Trainer"],
 ["014/016","Mary's Request",611979,"None",{},"Trainer"],
 ["015/016","Fluffy Berry",611978,"None",{"1stEdition":[null,8.67,8.67]},"Trainer"],
-["016/016","Cyclone Energy",611970,"None",{"1stEdition":[null,3,5.5]},"Energy"]]}
+["016/016","Cyclone Energy",611970,"None",{"1stEdition":[null,5,6.5]},"Energy"]]}

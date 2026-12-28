@@ -2,7 +2,7 @@
 ["002/019","Illumise",612945,"None",{"normal":[null,1,1.25]},"Grass"],
 ["003/019","Gulpin",612946,"None",{"normal":[4,1.2,8.1]},"Grass"],
 ["004/019","Swalot",612947,"None",{"normal":[null,1.2,5.6]},"Grass"],
-["005/019","Baltoy",612948,"None",{"normal":[6,20,20]},"Fighting"],
+["005/019","Baltoy",612948,"None",{"normal":[20,20,20]},"Fighting"],
 ["006/019","Claydol",612949,"None",{},"Fighting"],
 ["007/019","Groudon",612950,"None",{},"Fighting"],
 ["008/019","Zigzagoon",612951,"None",{"normal":[29.99,30,35]},"Colorless"],
